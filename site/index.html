@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Limita: Claude Code and Codex limits and your DeepSeek balance in your menu bar</title>
-  <meta name="description" content="Limita is a tiny menu-bar app for macOS and Windows that shows your Claude Code and Codex 5-hour and weekly limits, and your DeepSeek API balance, at a glance. Free and open source.">
+  <title>Limita: AI usage limits, API balances and spending</title>
+  <meta name="description" content="Limita is a tiny menu-bar app for macOS and Windows that shows AI subscription limits, API balances and spending, at a glance. Free and open source.">
   <link rel="canonical" href="https://limita.up.railway.app/">
   <link rel="alternate" hreflang="en" href="https://limita.up.railway.app/">
   <link rel="alternate" hreflang="ru" href="https://limita.up.railway.app/ru/">
   <link rel="alternate" hreflang="x-default" href="https://limita.up.railway.app/">
   <meta name="theme-color" content="#000000">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Limita: Claude Code and Codex limits and your DeepSeek balance in your menu bar">
-  <meta property="og:description" content="See your 5-hour and weekly limits, and what is left on your DeepSeek balance, from the top of your Mac or the Windows tray.">
+  <meta property="og:title" content="Limita: AI usage limits, API balances and spending">
+  <meta property="og:description" content="See AI subscription limits, API balances and spending, from the top of your Mac or the Windows tray.">
   <meta property="og:url" content="https://limita.up.railway.app/">
   <meta property="og:image" content="https://limita.up.railway.app/assets/og.png">
   <meta property="og:locale" content="en_US">
@@ -56,8 +56,8 @@
 
   <main id="main">
     <section class="hero wrap">
-      <h1>Claude Code and Codex limits, one glance from the top of your Mac.</h1>
-      <p class="lede">Limita is a tiny menu-bar app that shows how much of your 5-hour and weekly limits you have, and how much is left on your DeepSeek balance, without opening a terminal. It runs on Windows too, in the tray.</p>
+      <h1>AI usage limits and spending at a glance.</h1>
+      <p class="lede">Track limits, balances and spending for Claude Code, Codex, DeepSeek, Z.ai, Qwen, OpenCode and OpenRouter from the macOS menu bar or Windows tray.</p>
       <div class="downloads">
         <a class="download mac" data-download="mac" href="https://github.com/realfamousbae/limita/releases/latest">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M11 3h2v10.17l3.59-3.58L18 11l-6 6-6-6 1.41-1.41L11 13.17zM5 19h14v2H5z"/></svg>
@@ -70,7 +70,7 @@
 
     <section class="section wrap" id="features" aria-labelledby="features-title">
       <h2 id="features-title">Out of the way until you need it</h2>
-      <p class="section-intro">No window to keep open and no Dock icon. Limita checks Claude every 3 minutes, Codex and DeepSeek every 5, and shows the numbers where you already look.</p>
+      <p class="section-intro">No window to keep open and no Dock icon. Limita checks Claude every 3 minutes and other connected providers every 5 by default, and shows the numbers where you already look.</p>
 
       <ul class="features">
         <li class="feature">
@@ -147,7 +147,7 @@
           </div>
           <div>
             <h3>Where the tokens went</h3>
-            <p>Activity graphs tokens per day for each service: the last week, a month calendar, or as many weeks as fit the column. Above it are your total tokens, favorite model and peak hour.</p>
+            <p>See tokens for Claude and Codex, and daily spending for API connections. Week uses spending bars. Month and All use the same calendar and show a summary above each card.</p>
           </div>
         </li>
 
@@ -216,7 +216,7 @@
 
     <section class="section wrap" id="privacy" aria-labelledby="privacy-title">
       <h2 id="privacy-title">Reads the numbers, nothing else</h2>
-      <p class="section-intro">Limita asks each service for your limits the way its own tools do. Your logins stay where they are.</p>
+      <p class="section-intro">Limita asks each service for your limits the way its own tools do. Limita stores its API keys and provider sign-ins in Keychain or Windows Credential Manager.</p>
 
       <div class="sources">
         <div class="source claude">
@@ -234,7 +234,7 @@
       </div>
 
       <ul class="promises">
-        <li>No accounts, no cookies, no analytics.</li>
+        <li>No separate Limita account or analytics.</li>
         <li>Prompts, transcripts, project paths and session IDs are ignored.</li>
         <li>Besides those, Limita asks GitHub for updates (you can turn that off in Settings), and asks <code>claude-resets.com</code> and <code>codex-reset.com</code> about resets for connected services. None of these requests carry anything about you or your usage.</li>
       </ul>
@@ -270,7 +270,7 @@
       <a href="https://github.com/realfamousbae/limita">Source on GitHub</a>
       <a href="https://github.com/realfamousbae/limita/blob/main/LICENSE">MIT license</a>
       <a href="/assets/OFL.txt">JetBrains Mono, SIL Open Font License</a>
-      <span>Limita is not affiliated with Anthropic, OpenAI or DeepSeek.</span>
+      <span>Limita is independent of the providers it supports.</span>
     </div>
   </footer>
 </body>

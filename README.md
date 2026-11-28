@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <b>Claude Code and Codex rate limits and your DeepSeek balance, one glance from the top of your Mac — or from the Windows tray.</b>
+  <b>AI usage limits, API balances and spending from the macOS menu bar or Windows tray.</b>
 </p>
 
 <p align="center">
@@ -23,26 +23,26 @@
 
 ---
 
-Limita is a tiny native menu-bar app that shows how much of your **Claude** and **Codex** 5-hour and weekly limits you have, and how much is left on your **DeepSeek** API balance, without opening a terminal.
+Limita shows AI subscription limits, API balances and spending from the macOS menu bar or Windows tray. It supports **Claude Code**, **Codex**, **DeepSeek**, **Z.ai**, **Qwen**, **OpenCode** and **OpenRouter**.
 
 ## Features
 
-- **Hover pill.** Rest the cursor at the top edge of any screen and a compact pill slides in with each service's 5-hour limit. Click it for the full dashboard.
+- **Hover pill.** Rest the cursor at the top edge of any screen and a compact pill slides in with a headline limit or balance for each service. Click it for the full dashboard.
 - **Stays away from the notch.** On macOS the hover pill leaves 80 pt clear on either side of the camera housing. The keyboard shortcut opens the dashboard below the menu bar.
 - **Menu bar.** Left-click the icon for the dashboard, right-click for the menu: **Show Limits**, **Refresh**, **Settings…** and **Quit**; the Windows tray icon works the same way. Clicking elsewhere closes it. On macOS the button next to **⚙** in the dashboard hides or shows the icon until Limita quits; the icon is back on every launch.
-- **Settings.** Everything you can change is in one window, opened with **Settings…** in the menu (⌘, on macOS) or the **⚙** button in the dashboard: **General** (hover pill, floating window, notifications, and the menu-bar icon on macOS or launch at login on Windows), **Providers** (connect and disconnect each service, how often its API is asked, the DeepSeek key and alert), **Shortcuts** and **Updates**.
+- **Settings.** Everything you can change is in one window, opened with **Settings…** in the menu (⌘, on macOS) or the **⚙** button in the dashboard: **General** (hover pill, floating window, notifications, and the menu-bar icon on macOS or launch at login on Windows), **Providers** (connect and disconnect each service, how often its API is asked, API keys, service sign-in and the DeepSeek low-balance alert), **Shortcuts** and **Updates**.
 - **Keyboard shortcuts.** **⌃⌥L** (**Ctrl+Alt+L** on Windows) opens the dashboard at the top centre of the screen under the cursor. Press it again to close it. **⌃⌥H** turns the hover pill on or off and **⌃⌥P** pins the floating window. Each one can be changed or turned off in **Settings → Shortcuts**; if another app already uses a combination, Limita says so there.
 - **Floating window.** **⌃⌥P** (**Ctrl+Alt+P** on Windows), the pin button in the dashboard or **Floating window** in Settings pins the dashboard as a window that stays on top, on every desktop, until you close it with ⌃⌥L, the menu-bar or tray icon, or the pin button. Opening it leaves keyboard focus in the current app. On macOS, click the floating panel and press **Globe (Fn) + Control + C** to centre it on its screen. Limita remembers the new position, just as it does after a drag.
 - **iTerm2 status bar.** An optional plugin shows your 5-hour and weekly limits in iTerm2's status bar while Claude Code or Codex runs in the tab, and a click on them opens the dashboard. See [iTerm2](#iterm2).
-- **Only what you use.** Connect or disconnect providers in **Settings → Providers**; disconnected services are neither shown nor queried. On first launch Limita connects whatever it finds installed; DeepSeek needs an API key, so it is never connected by itself.
-- **Live numbers.** Claude is queried every 3 minutes, Codex and DeepSeek every 5 minutes, and all of them on **Refresh**; local sources are re-read every minute. Each interval can be set from 1 to 30 minutes in **Settings → Providers**. If a service answers "too many requests", Limita leaves it alone for 5 minutes, doubling up to half an hour (or longer if it asks), and says when it will try again.
+- **Only what you use.** Connect or disconnect providers in **Settings → Providers**; disconnected services are neither shown nor queried. On first launch Limita can detect Claude Code and Codex. Connect other providers in Settings.
+- **Live numbers.** Claude is queried every 3 minutes, other connected providers every 5 minutes by default, and all of them on **Refresh**; local sources are re-read every minute. Each interval can be set from 1 to 30 minutes in **Settings → Providers**. If a service answers "too many requests", Limita leaves it alone for 5 minutes, doubling up to half an hour (or longer if it asks), and says when it will try again.
 - **DeepSeek balance.** DeepSeek gets a column of its own: how much of your last top-up is left, as a bar with the money beside it, how long it lasts at your pace, what you spent today and this month, the average per day, and what the balance is made of (topped up and granted, other currencies). Set a **low balance alert** and the dot turns red at it, with a notification once per drop and another if DeepSeek starts rejecting calls. See [DeepSeek](#deepseek).
 - **One row per limit.** Each limit is a row: its name on top, then the percentage, as tall as the bar and the reset countdown that follow it. On plans with a separate weekly limit for one model (Fable on Claude Max), that limit gets its own row. Its share of the weekly limit shows twice: as the first, lighter part of the **7 DAYS** bar, and right of its own bar, e.g. **12% OF WEEKLY · MAX 50%**, as in Claude's settings.
 - **Fold what you don't need.** On macOS the per-model limits (Fable) and the Claude credits have a **⌄** next to their name that folds them into a small capsule, e.g. **FABLE ⌃**, on the line of the **ACTIVITY** button; click the capsule to bring the row back. Folded rows stay folded across launches.
 - **Your plan.** Each column is titled with your plan, e.g. "Claude Ultra" or "Codex Pro 200". A plan without a 5-hour limit, such as a verified Ultra or any Codex Pro, gets a purple ∞ meter instead of the percentage.
 - **Balances.** Codex limit resets and credits (credits and USD, $1 = 25 credits). Claude usage credits and cloud session credits are rows like the limits, as in Claude's settings: the percentage and the bar show what is spent, and the dollars right of the bar what is left (e.g. "$163 OF $250 LEFT"). Cloud credits are a grant that ends, so their row says when they expire, or when it will disappear once all are spent, and goes away on that date. A balance a service does not report is hidden, and so are usage credits that are turned off.
 - **Readable at a glance.** Claude shows what is **used**, Codex what is **left**, and the dashboard labels which is which. Each service's dot follows its 5-hour limit: green, yellow from 70 % used (30 % left), red from 90 %; stale data keeps its colour, dimmed. Percentages stay plain white, and the dashboard counts down to each reset to the minute. If a live update fails, the reason is shown right in the dashboard.
-- **Activity.** **ACTIVITY** at the bottom right of the dashboard drops down a graph of tokens per day for each connected service, under its column; on macOS the button stays in place and the graph opens below it. **WEEK** shows the last 7 days, **MONTH** the last 5 weeks as a calendar, **ALL** as many recent weeks as fit the column; weeks start on Monday. The square cells stay the same size as the window changes width. Above the graph: total tokens, favorite model (e.g. "Opus 5.5", "Sol 6"), peak hour, input, output and cache reads. Hover a day (or click it) to see its date and a chip with its tokens in thousands. Each request is counted once, even when resumed sessions copy it into several transcripts, so totals can be lower than Claude Code's `/stats`. Claude Code deletes transcripts after 30 days by default, so Limita keeps the daily totals it has seen in `activity.json`.
+- **Activity.** **ACTIVITY** at the bottom right of the dashboard drops down token charts for Claude and Codex and spending charts for API connections, each under its own card; on macOS the button stays in place and the graph opens below it. **WEEK** shows the last 7 days, **MONTH** the last 5 weeks as a calendar, **ALL** as many recent weeks as fit the column; weeks start on Monday. The square cells stay the same size as the window changes width. Above the Claude and Codex graphs: total tokens, favorite model (e.g. "Opus 5.5", "Sol 6"), peak hour, input, output and cache reads. Hover a day (or click it) to see its date and a chip with its tokens in thousands. Each request is counted once, even when resumed sessions copy it into several transcripts, so totals can be lower than Claude Code's `/stats`. Claude Code deletes transcripts after 30 days by default, so Limita keeps the daily totals it has seen in `activity.json`.
 - **Prime time.** During a service's peak hours, when usage limits run out faster, the dashboard header shows a burning-gauge badge: "CLAUDE PEAK HOURS" with one service connected, the name in bold when only one of two connected services is in peak hours, "PEAK HOURS FOR ALL PROVIDERS" when every connected service is. DeepSeek has no peak hours, so with it connected the badge names the others, e.g. "CLAUDE & CODEX PEAK HOURS". The badge sits in the middle of the header. Claude: weekdays 5–11 AM Pacific time; Codex: weekdays 12:00–18:00 UTC. Both are shown in your local time.
 - **Limit resets.** Each column says when the service last reset limits for everyone, e.g. **RESET FOR EVERYONE · 5 HOURS AGO**, or **BANKED RESET · USE BY OCT 22** for a reset you apply yourself; click the line for the announcement. Limita also notices when your own weekly limit starts over early, and when Codex gives you a new limit reset to redeem. New resets come as a system notification; on macOS, click it for the dashboard. **Limit resets** in **Settings → General** turns them off. A line stays for 48 hours, a banked reset for as long as it can be applied. The first launch only records what is there, so an old reset is never announced. Global resets come from [codex-reset.com](https://codex-reset.com) and [claude-resets.com](https://claude-resets.com), credited under each line; see [Data sources](#data-sources).
 - **Opens where you can see it.** Starting Limita from Launchpad, Finder or the Start menu, or opening it again while it runs, shows the dashboard right away. Started at login, it waits in the menu bar or tray.
@@ -191,7 +191,7 @@ Open **Settings → Providers** to connect each plan or API account. Limita uses
 - **OpenCode Go** uses an OpenCode API key. For **OpenCode API**, enter a Console key with Usage read access and your workspace ID. For balance access, use a key with Billing read access or sign in as a workspace owner or admin.
 - **OpenRouter** accepts a standard key for its own usage, or a Management key for account credits and model history.
 
-Each API card defaults to **Money** and can switch to **Models** when model-level spending is available. Local activity stays in its own card. To disconnect a provider, choose **Disconnect** in its card menu or in Settings. API cards summarize spending for the visible days. **Week** uses bars. **Month** and **All** use the same calendar grid and hover details as the local activity cards. DeepSeek spending is estimated from balance changes.
+API cards show available balances and spending totals. A balance bar appears when the provider reports a reference amount, and an estimated runway appears when seven completed days of spending support it. Each API card defaults to **Money** and can switch to **Models** when model-level spending is available. Local activity stays in its own card. To disconnect a provider, choose **Disconnect** in its card menu or in Settings. The summary covers the visible days and shows total spend, top model by spending, peak day, average spend per reported day, days with spending and reported days. Missing data and reported zero spend have distinct tooltips. **Week** uses bars. **Month** and **All** use the same calendar grid and hover details as the local activity cards. DeepSeek spending is estimated from balance changes.
 
 To try the providers locally, run `scripts/fake-api.py serve` and launch Limita with `LIMITA_FAKE_PROVIDERS=1`. The script header lists the demo keys. Demo settings, history and keys use separate storage.
 
@@ -237,10 +237,10 @@ If the clock runs ahead, a 5-hour window that is still open looks reset: the 5-h
 
 ## Privacy
 
-- No accounts, cookies or passwords, and no analytics.
-- Besides Anthropic, OpenAI, DeepSeek (only once you connect it) and GitHub (for updates), Limita talks to `claude-resets.com` and `codex-reset.com` for the reset trackers, only for connected services. These requests carry nothing about you or your usage.
+- Limita requires no separate account and collects no analytics. Connected providers can require an API key, a CLI profile or a provider sign-in.
+- Limita sends usage and billing requests to the providers you connect and checks GitHub for updates. It talks to `claude-resets.com` and `codex-reset.com` for the reset trackers, only for connected services. These requests carry nothing about you or your usage.
 - The DeepSeek API key stays in your Keychain (the Credential Manager on Windows) and is only sent to `api.deepseek.com`. The balance history, `deepseek-balance.json` in `~/Library/Application Support/Limita/` (`%APPDATA%\Limita\` on Windows), holds dated balances and nothing else.
-- Only rate-limit numbers and balances are read. Prompts, transcripts, project paths and session IDs are ignored.
+- Limita stores its API keys and provider session credentials in Keychain or Windows Credential Manager. Its local spending history contains daily totals and model breakdowns. Disconnect removes the selected API connection and its local history. Claude and Codex activity is aggregated locally from session logs. Limita does not upload prompt or response text.
 - The Claude status-line cache (`~/Library/Application Support/Limita/claude-status.json`) holds only the two windows and a timestamp.
 - For the iTerm2 plugin, the app writes what the dashboard shows to `~/Library/Application Support/Limita/snapshot.json`: percentages, reset times, the DeepSeek balance and status, nothing else. The file is removed when Limita quits.
 
@@ -292,7 +292,7 @@ release.
 2. Run it; it installs for your user, no administrator rights needed. The installer is not
    signed yet: on the SmartScreen warning choose **More info → Run anyway**.
 
-DeepSeek, the Settings window and rebindable shortcuts work there as on macOS. The Windows
+Provider connections, spending charts, Settings and rebindable shortcuts are available on Windows. The Windows
 app is built with Tauri and Rust in [`windows/`](windows/README.md), which
 covers the differences from macOS, troubleshooting and building from source;
 [`docs/platform-parity.md`](docs/platform-parity.md) tracks every difference between the two apps.
@@ -301,4 +301,4 @@ covers the differences from macOS, troubleshooting and building from source;
 
 MIT, see [LICENSE](LICENSE). The bundled JetBrains Mono Nerd Font is under the SIL Open Font License 1.1, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Limita is not affiliated with OpenAI, Anthropic or DeepSeek. Their logos only name the service whose numbers are shown; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Limita is not affiliated with the providers it supports. Provider logos only name the service whose numbers are shown; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

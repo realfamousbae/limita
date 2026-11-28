@@ -1,8 +1,6 @@
 # Limita for Windows
 
-A port of Limita to Windows 10/11: Claude Code and Codex rate limits and the DeepSeek
-balance in the tray, a dashboard next to the tray icon, the hover pill at the top edge of
-the screen, and a Settings window.
+Limita for Windows 10 and 11 shows AI subscription limits, API balances and spending in a tray dashboard. The hover pill opens from the top edge of the screen.
 Built with [Tauri 2](https://tauri.app) (Rust + WebView2); the macOS app in the repository
 root stays native Swift. Windows 10 and 11, x64.
 
@@ -23,8 +21,7 @@ onto the taskbar to keep it visible.
   click opens the menu: Show Limits, Refresh, **Settings…**, Quit.
 - **Settings.** Opened from the tray menu or the **⚙** button in the dashboard:
   **General** (hover pill, floating window, launch at login, notifications),
-  **Providers** (connect and disconnect Claude Code, Codex and DeepSeek, how often each
-  API is asked, the DeepSeek key and low-balance alert), **Shortcuts** and **Updates**
+  **Providers** (connect subscriptions and API accounts, set refresh intervals and configure the DeepSeek low-balance alert), **Shortcuts** and **Updates**
   (version, Check Now, automatic checks). Changes apply at once.
 - **The dot on the icon** follows the 5-hour limit of the connected services, the most
   severe one wins: green, yellow from 70 % used (30 % left), red from 90 %; faded when
@@ -43,6 +40,7 @@ onto the taskbar to keep it visible.
 - **DeepSeek.** Paste an API key in **Settings → Providers**; Limita checks it with
   DeepSeek and keeps it in the Windows Credential Manager. The column shows the balance,
   what you spent and how long it lasts; see [DeepSeek](../README.md#deepseek).
+- **Other providers.** Z.ai, Qwen, OpenCode and OpenRouter use the [same connections as macOS](../README.md#provider-subscriptions-and-api-billing). In Activity, each API card has its own spending summary and can offer a model breakdown. Use **⋯ → Disconnect** to remove one connection.
 
 What is shown, the refresh intervals, colours and countdowns match the macOS app; see the
 [main README](../README.md). A few things are macOS only for now: folding meters, hiding
@@ -56,6 +54,7 @@ the tray icon from the dashboard and the iTerm2 integration.
 | Claude login | `%USERPROFILE%\.claude\.credentials.json` (Claude Code keeps it there on Windows); no Keychain prompt |
 | Limita's files | `%APPDATA%\Limita\` — `settings.json`, `claude-status.json`, `activity.json` (tokens per day), `deepseek-balance.json` (the balance history), `wrapped-statusline.json`, `resets.json` (the limit resets already seen); the Claude hook also edits `~/.claude/settings.json` |
 | DeepSeek API key | the Windows Credential Manager, generic credential `Limita/deepseek-api-key` (`Limita/fake/deepseek-api-key` while `LIMITA_DEEPSEEK_API` points at the fake server); never in `settings.json`. **Disconnect** removes it |
+| API connections | Limita stores provider keys and session credentials in Windows Credential Manager. Daily spending history is stored in per-provider `*-spend.json` files under `%APPDATA%\Limita`. |
 | Status-line hook | `"<install dir>/limita-cli.exe" --capture-claude-status`; your own status line is kept in `wrapped-statusline.json` and run through Git Bash (or `cmd` without it) |
 | Updates | [Tauri's updater](https://v2.tauri.app/plugin/updater/) reads `latest.json` from the latest release, checks the installer's signature and runs it in passive mode, then Limita reopens |
 | Notifications | limit resets and a low or exhausted DeepSeek balance come as Windows notifications, through Tauri's notification plugin |

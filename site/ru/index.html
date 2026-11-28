@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Limita: лимиты Claude Code и Codex и баланс DeepSeek в строке меню</title>
-  <meta name="description" content="Limita — маленькое приложение для строки меню macOS и трея Windows: показывает 5-часовые и недельные лимиты Claude Code и Codex и баланс API DeepSeek. Бесплатно, с открытым кодом.">
+  <title>Limita: лимиты, баланс и расходы на ИИ</title>
+  <meta name="description" content="Limita — маленькое приложение для строки меню macOS и трея Windows: показывает лимиты подписок, баланс API и расходы. Бесплатно, с открытым кодом.">
   <link rel="canonical" href="https://limita.up.railway.app/ru/">
   <link rel="alternate" hreflang="en" href="https://limita.up.railway.app/">
   <link rel="alternate" hreflang="ru" href="https://limita.up.railway.app/ru/">
   <link rel="alternate" hreflang="x-default" href="https://limita.up.railway.app/">
   <meta name="theme-color" content="#000000">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Limita: лимиты Claude Code и Codex и баланс DeepSeek в строке меню">
-  <meta property="og:description" content="5-часовые и недельные лимиты и остаток баланса DeepSeek — у верхнего края экрана Mac или в трее Windows.">
+  <meta property="og:title" content="Limita: лимиты, баланс и расходы на ИИ">
+  <meta property="og:description" content="Лимиты подписок, баланс API и расходы — у верхнего края экрана Mac или в трее Windows.">
   <meta property="og:url" content="https://limita.up.railway.app/ru/">
   <meta property="og:image" content="https://limita.up.railway.app/assets/og.png">
   <meta property="og:locale" content="ru_RU">
@@ -56,8 +56,8 @@
 
   <main id="main">
     <section class="hero wrap">
-      <h1>Лимиты Claude Code и Codex — одним взглядом на верх экрана Mac.</h1>
-      <p class="lede">Limita — маленькое приложение для строки меню. Оно показывает, сколько осталось от 5-часового и недельного лимита и от баланса DeepSeek, без терминала. Есть и версия для Windows, в трее.</p>
+      <h1>Лимиты и расходы на ИИ в одном окне.</h1>
+      <p class="lede">Лимиты, баланс и расходы Claude Code, Codex, DeepSeek, Z.ai, Qwen, OpenCode и OpenRouter в строке меню macOS или трее Windows.</p>
       <div class="downloads">
         <a class="download mac" data-download="mac" href="https://github.com/realfamousbae/limita/releases/latest">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M11 3h2v10.17l3.59-3.58L18 11l-6 6-6-6 1.41-1.41L11 13.17zM5 19h14v2H5z"/></svg>
@@ -70,7 +70,7 @@
 
     <section class="section wrap" id="features" aria-labelledby="features-title">
       <h2 id="features-title">Не мешает, пока не понадобится</h2>
-      <p class="section-intro">Ни окна, которое надо держать открытым, ни значка в Dock. Limita проверяет Claude каждые 3 минуты, Codex и DeepSeek — каждые 5 и показывает цифры там, куда вы и так смотрите.</p>
+      <p class="section-intro">Ни окна, которое надо держать открытым, ни значка в Dock. Limita проверяет Claude каждые 3 минуты, других провайдеров — каждые 5 минут по умолчанию и показывает цифры там, куда вы и так смотрите.</p>
 
       <ul class="features">
         <li class="feature">
@@ -147,7 +147,7 @@
           </div>
           <div>
             <h3>Куда ушли токены</h3>
-            <p>Activity показывает токены по дням для каждого сервиса: за неделю, календарём за месяц или за столько недель, сколько помещается в колонке. Над графиком — всего токенов, любимая модель и самый загруженный час.</p>
+            <p>В Activity видны токены Claude и Codex и расходы по API. В Week расходы показаны столбцами. В Month и All используется общая календарная сетка со сводкой над графиком.</p>
           </div>
         </li>
 
@@ -216,7 +216,7 @@
 
     <section class="section wrap" id="privacy" aria-labelledby="privacy-title">
       <h2 id="privacy-title">Читает цифры, и больше ничего</h2>
-      <p class="section-intro">Limita спрашивает лимиты у каждого сервиса так же, как его собственные инструменты. Ваши логины остаются на месте.</p>
+      <p class="section-intro">Limita спрашивает лимиты у каждого сервиса так же, как его собственные инструменты. Ключи и данные входа Limita хранит в Связке ключей macOS или Диспетчере учётных данных Windows.</p>
 
       <div class="sources">
         <div class="source claude">
@@ -234,7 +234,7 @@
       </div>
 
       <ul class="promises">
-        <li>Без аккаунтов, cookies и аналитики.</li>
+        <li>У Limita нет отдельного аккаунта и аналитики.</li>
         <li>Промпты, транскрипты, пути проектов и ID сессий не читаются.</li>
         <li>Кроме них Limita спрашивает GitHub об обновлениях (это можно выключить в настройках), а <code>claude-resets.com</code> и <code>codex-reset.com</code> — о сбросах подключённых сервисов. Ничего о вас и вашем использовании в этих запросах нет.</li>
       </ul>
@@ -270,7 +270,7 @@
       <a href="https://github.com/realfamousbae/limita">Код на GitHub</a>
       <a href="https://github.com/realfamousbae/limita/blob/main/LICENSE">Лицензия MIT</a>
       <a href="/assets/OFL.txt">JetBrains Mono, SIL Open Font License</a>
-      <span>Limita не связана с Anthropic, OpenAI и DeepSeek.</span>
+      <span>Limita не связана с провайдерами, которые поддерживает.</span>
     </div>
   </footer>
 </body>
