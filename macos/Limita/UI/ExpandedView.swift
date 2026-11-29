@@ -1357,7 +1357,7 @@ private struct ConnectPrompt: View {
 // MARK: - Update
 
 /// Shown in the header only while a newer Limita is out: an arrow down to a line,
-/// in the healthy green, tinted like the prime-time badge. Installing swaps the app
+/// in a neutral capsule. Installing swaps the app
 /// and reopens it; a spinner stands in meanwhile.
 ///
 /// The first time the dashboard shows a release, the button spells it out for a few
@@ -1372,8 +1372,8 @@ private struct UpdateButton: View {
             updater.install()
         } label: {
             ZStack {
-                Circle().fill(DashboardStyle.healthy.opacity(0.14))
-                Circle().strokeBorder(DashboardStyle.healthy.opacity(0.35), lineWidth: 1)
+                Circle().fill(Color.white.opacity(0.14))
+                Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
                 glyph
             }
             .frame(width: ExpandedView.headerButtonSize, height: ExpandedView.headerButtonSize)
@@ -1396,11 +1396,11 @@ private struct UpdateButton: View {
     @ViewBuilder
     private var glyph: some View {
         if updater.phase == .installing {
-            ProgressView().controlSize(.mini).tint(DashboardStyle.healthy)
+            ProgressView().controlSize(.mini).tint(Color.white)
         } else {
             Image(systemName: "arrow.down.to.line")
                 .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(DashboardStyle.healthy)
+                .foregroundStyle(Color.white)
         }
     }
 
@@ -1420,7 +1420,7 @@ private struct UpdateButton: View {
                 .lineLimit(1)
                 .fixedSize()
                 ZStack {
-                    Circle().fill(DashboardStyle.healthy.opacity(0.18))
+                    Circle().fill(Color.white.opacity(0.18))
                     glyph
                 }
                 .frame(width: ExpandedView.headerButtonSize, height: ExpandedView.headerButtonSize)
@@ -1428,8 +1428,8 @@ private struct UpdateButton: View {
             .padding(.leading, 14)
             .padding(.trailing, 4)
             .padding(.vertical, 4)
-            .background(Capsule().fill(Color(red: 0.05, green: 0.16, blue: 0.10)))
-            .overlay(Capsule().stroke(DashboardStyle.healthy.opacity(0.45), lineWidth: 1))
+            .background(Capsule().fill(DashboardStyle.raised))
+            .overlay(Capsule().stroke(DashboardStyle.border, lineWidth: 1))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -1454,13 +1454,15 @@ enum DashboardStyle {
     static let healthy = Color(red: 0.32, green: 0.92, blue: 0.58)
     /// The prime-time badge's outline, matching the flames of its animation.
     static let primeTime = Color(red: 1, green: 0.45, blue: 0.18)
+    static let raised = Color(red: 23.0 / 255, green: 26.0 / 255, blue: 30.0 / 255)
+    static let border = Color(red: 41.0 / 255, green: 46.0 / 255, blue: 52.0 / 255)
     static let cornerRadius: CGFloat = 16
 
-    /// Small uppercase labels. Sized and tinted for ~4.5:1 contrast on black.
+    /// Small uppercase labels on the dark dashboard.
     static let captionSize: CGFloat = 9.5
-    static let caption = Color.white.opacity(0.62)
+    static let caption = Color(red: 182.0 / 255, green: 187.0 / 255, blue: 194.0 / 255)
     /// The least important line, e.g. "UPDATED …".
-    static let faintCaption = Color.white.opacity(0.48)
+    static let faintCaption = Color(red: 133.0 / 255, green: 141.0 / 255, blue: 150.0 / 255)
     static let captionTracking: CGFloat = 0.3
     /// The meters' titles and countdowns, a little larger than other captions.
     static let meterCaptionSize: CGFloat = 10.5
@@ -1475,7 +1477,7 @@ enum DashboardStyle {
         switch service {
         case .codex: Color(red: 0.31, green: 0.67, blue: 1)
         case .claude: Color(red: 1, green: 0.58, blue: 0.30)
-        // DeepSeek's blue, lifted a little to read on black.
+        case .deepseek: Color(red: 91.0 / 255, green: 156.0 / 255, blue: 189.0 / 255)
         default: Color(red: 0.42, green: 0.53, blue: 1)
         }
     }

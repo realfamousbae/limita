@@ -2,7 +2,7 @@
 
 ## JetBrains Mono Nerd Font Mono
 
-Limita bundles `JetBrainsMonoNerdFontMono-Regular.ttf` for all interface text.
+Limita bundles `JetBrainsMonoNerdFontMono-Regular.ttf` for the Dashboard and hover pill. The site serves the web version with its license at `site/assets/OFL.txt`.
 
 - JetBrains Mono — © 2020 The JetBrains Mono Project Authors, <https://github.com/JetBrains/JetBrainsMono>
 - Nerd Fonts patch — <https://github.com/ryanoasis/nerd-fonts>

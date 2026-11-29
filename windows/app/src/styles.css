@@ -12,21 +12,22 @@
   --claude-soft: rgba(255, 148, 77, 0.72);
   --codex: rgb(79, 171, 255);
   --codex-soft: rgba(79, 171, 255, 0.72);
-  /* DeepSeek's blue, lifted a little to read on black. */
-  --deepseek: rgb(107, 135, 255);
-  --deepseek-soft: rgba(107, 135, 255, 0.72);
+  --deepseek-rgb: 91, 156, 189;
+  --deepseek: rgb(var(--deepseek-rgb));
+  --deepseek-soft: rgba(var(--deepseek-rgb), 0.72);
+  --provider-default-soft: rgba(107, 135, 255, 0.72);
   /* A model's share of the weekly limit, lighter than the bar it sits on. */
   --claude-share: rgb(255, 199, 148);
   --codex-share: rgb(158, 209, 255);
-  --deepseek-share: rgb(173, 189, 255);
+  --deepseek-share: #9fc2d3;
   --unlimited: rgb(176, 107, 255);
   --healthy: rgb(82, 235, 148);
   --yellow: #ffd60a;
   --orange: #ff9f0a;
   --red: #ff453a;
-  --caption: rgba(255, 255, 255, 0.62);
-  --faint: rgba(255, 255, 255, 0.48);
-  --line: rgba(255, 255, 255, 0.08);
+  --caption: #b6bbc2;
+  --faint: #858d96;
+  --line: #292e34;
   font-family: "JetBrains Mono", ui-monospace, monospace;
   color: #fff;
 }
@@ -309,11 +310,10 @@ header {
   cursor: default;
 }
 
-/* The update button: the healthy green, tinted like the prime-time badge. */
 .round.update {
-  color: var(--healthy);
-  background: rgba(82, 235, 148, 0.14);
-  box-shadow: inset 0 0 0 1px rgba(82, 235, 148, 0.35);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 
 /* Holds the update button and, for a few seconds, the capsule that spells it out. */
@@ -332,8 +332,8 @@ header {
   gap: 10px;
   padding: 4px 4px 4px 14px;
   border-radius: 999px;
-  background: rgb(13, 41, 26);
-  box-shadow: inset 0 0 0 1px rgba(82, 235, 148, 0.45);
+  background: #171a1e;
+  box-shadow: inset 0 0 0 1px #292e34;
   white-space: nowrap;
   color: #fff;
 }
@@ -370,13 +370,13 @@ header {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--healthy);
-  background: rgba(82, 235, 148, 0.18);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .announce-glyph .spinner {
-  border-color: rgba(82, 235, 148, 0.3);
-  border-top-color: var(--healthy);
+  border-color: rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
 }
 
 .prime-time.covered {
@@ -384,8 +384,8 @@ header {
 }
 
 .round.update .spinner {
-  border-color: rgba(82, 235, 148, 0.3);
-  border-top-color: var(--healthy);
+  border-color: rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
 }
 
 .spinner {
@@ -502,7 +502,7 @@ header {
 
 .badge.claude { color: var(--claude); background: rgba(255, 148, 77, 0.14); }
 .badge.codex { color: var(--codex); background: rgba(79, 171, 255, 0.14); }
-.badge.deepseek { color: var(--deepseek); background: rgba(107, 135, 255, 0.14); }
+.badge.deepseek { color: var(--deepseek); background: rgba(var(--deepseek-rgb), 0.14); }
 
 /* One row per meter, with empty space between rows. */
 .meters {
@@ -608,7 +608,7 @@ header {
 }
 
 .claude .fill.accent { background: var(--claude); }
-.fill.accentSoft { background: var(--deepseek-soft); }
+.fill.accentSoft { background: var(--provider-default-soft); }
 .claude .fill.accentSoft { background: var(--claude-soft); }
 .codex .fill.accent { background: var(--codex); }
 .codex .fill.accentSoft { background: var(--codex-soft); }
@@ -792,6 +792,7 @@ button.reset-title:hover .caption,
 
 .column.activity.claude { --shade: 255, 148, 77; }
 .column.activity.codex { --shade: 79, 171, 255; }
+.column.activity.deepseek { --shade: var(--deepseek-rgb); }
 
 /* A service without local logs (DeepSeek): a line instead of the graph. */
 .activity-message {

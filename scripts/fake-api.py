@@ -9,9 +9,10 @@ All responses are made up. To run Limita against them:
     LIMITA_DEEPSEEK_API=http://127.0.0.1:8377/ds-normal LIMITA_FAKE_PROVIDERS=1 \
     path/to/Limita.app/Contents/MacOS/Limita
 
-With either variable set the app keeps its settings in `com.limita.fake`; run `defaults
-delete com.limita.fake` between plans, or it takes the change for a limit reset. The
-throwaway home does the same for its files. The path after the port picks the Claude plan and `LIMITA_FAKE_CODEX` the Codex one;
+On macOS the demo command uses the `com.limita.fake.providers` settings suite. If you
+set only one of the Claude, Codex or DeepSeek overrides, the app uses `com.limita.fake`.
+The throwaway home isolates local files. The URL path picks the Claude plan and
+`LIMITA_FAKE_CODEX` picks the Codex plan;
 the keys of CLAUDE and CODEX below list them, and DEEPSEEK the DeepSeek balances. Each
 balance request spends a little, so the dashboard has spending to show; a DeepSeek
 key of "bad" is rejected with a 401. The app calls this script as `codex app-server`,

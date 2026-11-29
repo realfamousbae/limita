@@ -9,13 +9,12 @@
   color-scheme: dark;
   --claude: rgb(255, 148, 77);
   --codex: rgb(79, 171, 255);
-  --deepseek: rgb(107, 135, 255);
-  --healthy: rgb(82, 235, 148);
+  --deepseek-rgb: 91, 156, 189;
   --red: #ff6961;
-  --caption: rgba(255, 255, 255, 0.62);
-  --faint: rgba(255, 255, 255, 0.48);
-  --line: rgba(255, 255, 255, 0.08);
-  --surface: rgba(255, 255, 255, 0.04);
+  --caption: #b6bbc2;
+  --faint: #858d96;
+  --line: #292e34;
+  --surface: #171a1e;
   --control: rgba(255, 255, 255, 0.1);
   --accent: rgb(79, 171, 255);
   font-family: "JetBrains Mono", ui-monospace, monospace;
@@ -27,7 +26,7 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: #0c0c0d;
+  background: #0b0d10;
   cursor: default;
 }
 
@@ -215,7 +214,7 @@ label.row {
 
 .badge.claude { background: rgba(255, 148, 77, 0.14); }
 .badge.codex { background: rgba(79, 171, 255, 0.14); }
-.badge.deepseek { background: rgba(107, 135, 255, 0.14); }
+.badge.deepseek { background: rgba(var(--deepseek-rgb), 0.14); }
 
 /* Controls */
 
@@ -346,7 +345,7 @@ select option {
 }
 
 .switch:checked {
-  background: var(--healthy);
+  background: #858d96;
 }
 
 .switch:checked::after {

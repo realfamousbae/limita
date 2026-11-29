@@ -13,7 +13,11 @@ struct SpendingColumn: View {
     @State private var selected: DayKey?
     @State private var visibleWeeks: Int?
 
-    private static let colors: [Color] = [.init(red: 0.39, green: 0.68, blue: 0.96), .orange, .mint, .purple, .pink, .yellow, .cyan]
+    private static let colors: [Color] = [
+        .init(red: 0.39, green: 0.68, blue: 0.96), .orange, .mint,
+        .init(red: 168.0 / 255, green: 174.0 / 255, blue: 184.0 / 255),
+        .pink, .yellow, .cyan,
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {

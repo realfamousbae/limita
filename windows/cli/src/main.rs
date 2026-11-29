@@ -3,7 +3,7 @@
 //! - `--capture-claude-status`: Claude Code's status-line command (see `statusline`).
 //!   A GUI executable has no usable stdout on Windows, hence this separate console tool.
 //! - `--dump`: reads every source once and prints what Limita would show.
-//! - `--remove-hook`: restores Claude Code's own status line; run by the uninstaller.
+//! - `--remove-hook`: restores Claude Code's own status line before a manual uninstall.
 
 use std::io::{Read, Write};
 

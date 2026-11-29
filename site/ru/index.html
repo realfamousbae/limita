@@ -50,7 +50,7 @@
     <p class="stage-hint" data-touch="Нажмите на значок-спидометр в строке меню, чтобы открыть дашборд.">Подведите курсор к верхнему краю или нажмите на значок-спидометр в строке меню.</p>
     <div class="pill-slot"></div>
     <div class="dash-slot" aria-label="Живая демонстрация дашборда Limita">
-      <noscript><img class="stage-fallback" src="/assets/dashboard.webp" width="956" height="694" alt="Дашборд Limita с лимитами Claude и Codex"></noscript>
+      <noscript><img class="stage-fallback" src="/assets/dashboard.webp" width="956" height="460" alt="Дашборд Limita с лимитами Claude и Codex и расходами OpenRouter"></noscript>
     </div>
   </div>
 
@@ -65,7 +65,7 @@
         </a>
         <a class="download win" data-download="win" href="https://github.com/realfamousbae/limita/releases/latest">Скачать для Windows</a>
       </div>
-      <p class="download-note">Версия <span data-version>0.17.0</span> для macOS 14 и новее и Windows 10 или 11. Бесплатно, <a href="https://github.com/realfamousbae/limita">открытый код</a>.</p>
+      <p class="download-note"><span data-release-version hidden>Версия <span data-version></span> · </span>macOS 14 и новее (Apple silicon и Intel) · Windows 10 или 11 (x64). Бесплатно, <a href="https://github.com/realfamousbae/limita">открытый код</a>.</p>
     </section>
 
     <section class="section wrap" id="features" aria-labelledby="features-title">
@@ -147,20 +147,20 @@
           </div>
           <div>
             <h3>Куда ушли токены</h3>
-            <p>В Activity видны токены Claude и Codex и расходы по API. В Week расходы показаны столбцами. В Month и All используется общая календарная сетка со сводкой над графиком.</p>
+            <p>В Activity видны токены Claude и Codex и расходы по API. Карточки API открываются в режиме Money. Режим Models доступен, когда провайдер сообщает расходы по моделям. Week показывает расходы по дням столбцами, Month и All — календарём со сводкой.</p>
           </div>
         </li>
 
         <li class="feature">
           <div class="visual limita" aria-hidden="true">
             <span class="update-announce">
-              <span class="announce-lines"><span>LIMITA <span data-version>0.17.0</span> IS OUT</span><span class="muted">CLICK TO UPDATE</span></span>
+              <span class="announce-lines"><span data-update-announcement>UPDATE AVAILABLE</span><span class="muted">CLICK TO UPDATE</span></span>
               <span class="announce-glyph"><span class="icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 3h2v10.17l3.59-3.58L18 11l-6 6-6-6 1.41-1.41L11 13.17zM5 19h14v2H5z"/></svg></span></span>
             </span>
           </div>
           <div>
             <h3>Обновление в один клик</h3>
-            <p>Когда выходит новая версия, в дашборде появляется зелёная кнопка. Нажмите её — Limita скачает обновление, проверит подпись, установит его и перезапустится.</p>
+            <p>Когда выходит новая версия, в дашборде появляется кнопка обновления. Нажмите её — Limita скачает обновление, проверит подпись, установит его и перезапустится.</p>
           </div>
         </li>
         <li class="feature">
@@ -190,11 +190,11 @@
 
         <li class="feature">
           <div class="visual settings-demo">
-            <img src="/assets/settings.webp" width="545" height="560" loading="lazy" alt="Окно настроек Limita, вкладка Providers: Claude Code, Codex и DeepSeek с частотой опроса">
+            <img src="/assets/settings.webp" width="560" height="578" loading="lazy" alt="Настройки Limita, вкладка Providers">
           </div>
           <div>
             <h3>Все настройки в одном окне</h3>
-            <p>Всё, что можно поменять, собрано в одном месте: подключение сервисов, как часто спрашивать каждый, свои сочетания клавиш и проверка обновлений. В меню остаётся то, чем пользуетесь каждый день.</p>
+            <p>Всё, что можно поменять, собрано в одном месте: подключение сервисов, как часто спрашивать каждый, свои сочетания клавиш и проверка обновлений. В меню остаётся то, чем пользуетесь каждый день. Требования к подключениям есть в <a href="https://github.com/realfamousbae/limita#provider-subscriptions-and-api-billing">руководстве по провайдерам</a>.</p>
           </div>
         </li>
 
@@ -221,7 +221,7 @@
       <div class="sources">
         <div class="source claude">
           <h3><img src="/assets/claude.png" alt="">Claude Code</h3>
-          <p>Limita берёт логин Claude Code из Связки ключей (macOS спросит один раз) и отправляет его только на <code>api.anthropic.com</code> — тот же запрос, что делает <code>/usage</code> в Claude Code. Логин она не хранит и не продлевает. Если запрос не удался, цифры берутся из строки состояния Claude Code.</p>
+          <p>Limita берёт логин Claude Code из Связки ключей на macOS или из локального файла учётных данных Claude Code на Windows и отправляет его только на <code>api.anthropic.com</code> — тот же запрос, что делает <code>/usage</code> в Claude Code. Логин она не хранит и не продлевает. Если запрос не удался, цифры берутся из строки состояния Claude Code.</p>
         </div>
         <div class="source codex">
           <h3><img src="/assets/codex.png" alt="">Codex</h3>
@@ -235,7 +235,7 @@
 
       <ul class="promises">
         <li>У Limita нет отдельного аккаунта и аналитики.</li>
-        <li>Промпты, транскрипты, пути проектов и ID сессий не читаются.</li>
+        <li>Активность Claude и Codex считается по локальным журналам сессий. Limita не отправляет промпты, ответы и журналы.</li>
         <li>Кроме них Limita спрашивает GitHub об обновлениях (это можно выключить в настройках), а <code>claude-resets.com</code> и <code>codex-reset.com</code> — о сбросах подключённых сервисов. Ничего о вас и вашем использовании в этих запросах нет.</li>
       </ul>
     </section>
@@ -258,7 +258,7 @@
           <ol class="steps">
             <li>Скачайте <a data-download="win" href="https://github.com/realfamousbae/limita/releases/latest">установщик</a>.</li>
             <li>Запустите его. Он ставит приложение для вашего пользователя, без прав администратора. Установщик пока не подписан: в предупреждении SmartScreen выберите <strong>Подробнее → Выполнить в любом случае</strong>.</li>
-            <li>Limita ждёт в трее. Задержите курсор посередине верхнего края экрана, чтобы выехала пилюля.</li>
+            <li>Откройте Limita из меню «Пуск», чтобы показать дашборд. Значок приложения также доступен в трее. Задержите курсор посередине верхнего края экрана, чтобы выехала пилюля.</li>
           </ol>
         </div>
       </div>

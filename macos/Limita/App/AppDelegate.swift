@@ -94,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = item.button {
             let image = NSImage(named: "StatusIcon")
-                ?? NSImage(systemSymbolName: "gauge.with.dots.needle.50percent", accessibilityDescription: "Limita")
+                ?? NSImage(systemSymbolName: "l.square", accessibilityDescription: "Limita")
             image?.isTemplate = true
             image?.size = NSSize(width: 18, height: 18)
             image?.accessibilityDescription = "Limita"

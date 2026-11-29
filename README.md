@@ -17,7 +17,7 @@
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-000?logo=apple">
   <img alt="Windows 10+" src="https://img.shields.io/badge/Windows-10%2B-0078D4?logo=windows">
   <img alt="Swift 5.9" src="https://img.shields.io/badge/Swift-5.9-F05138?logo=swift&logoColor=white">
-  <img alt="Status" src="https://img.shields.io/badge/status-pre--release-7C3AED">
+  <a href="https://github.com/realfamousbae/limita/releases/latest"><img alt="Latest stable release" src="https://img.shields.io/github/v/release/realfamousbae/limita?color=171A1E"></a>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-22D3EE">
 </p>
 
@@ -42,44 +42,28 @@ Limita shows AI subscription limits, API balances and spending from the macOS me
 - **Your plan.** Each column is titled with your plan, e.g. "Claude Ultra" or "Codex Pro 200". A plan without a 5-hour limit, such as a verified Ultra or any Codex Pro, gets a purple ∞ meter instead of the percentage.
 - **Balances.** Codex limit resets and credits (credits and USD, $1 = 25 credits). Claude usage credits and cloud session credits are rows like the limits, as in Claude's settings: the percentage and the bar show what is spent, and the dollars right of the bar what is left (e.g. "$163 OF $250 LEFT"). Cloud credits are a grant that ends, so their row says when they expire, or when it will disappear once all are spent, and goes away on that date. A balance a service does not report is hidden, and so are usage credits that are turned off.
 - **Readable at a glance.** Claude shows what is **used**, Codex what is **left**, and the dashboard labels which is which. Each service's dot follows its 5-hour limit: green, yellow from 70 % used (30 % left), red from 90 %; stale data keeps its colour, dimmed. Percentages stay plain white, and the dashboard counts down to each reset to the minute. If a live update fails, the reason is shown right in the dashboard.
-- **Activity.** **ACTIVITY** at the bottom right of the dashboard drops down token charts for Claude and Codex and spending charts for API connections, each under its own card; on macOS the button stays in place and the graph opens below it. **WEEK** shows the last 7 days, **MONTH** the last 5 weeks as a calendar, **ALL** as many recent weeks as fit the column; weeks start on Monday. The square cells stay the same size as the window changes width. Above the Claude and Codex graphs: total tokens, favorite model (e.g. "Opus 5.5", "Sol 6"), peak hour, input, output and cache reads. Hover a day (or click it) to see its date and a chip with its tokens in thousands. Each request is counted once, even when resumed sessions copy it into several transcripts, so totals can be lower than Claude Code's `/stats`. Claude Code deletes transcripts after 30 days by default, so Limita keeps the daily totals it has seen in `activity.json`.
+- **Activity.** **ACTIVITY** at the bottom right of the dashboard drops down token charts for Claude and Codex and spending charts for API connections, each under its own card; on macOS the button stays in place and the graph opens below it. **WEEK** shows the last 7 days, **MONTH** the last 5 weeks as a calendar, **ALL** as many recent weeks as fit the column; weeks start on Monday. In **ALL**, square cells keep their size as the window changes width. Above the Claude and Codex graphs: total tokens, favorite model (e.g. "Opus 5.5", "Sol 6"), peak hour, input, output and cache reads. Hover a day (or click it) to see its date and a chip with its tokens in thousands. Each request is counted once, even when resumed sessions copy it into several transcripts, so totals can be lower than Claude Code's `/stats`. Claude Code deletes transcripts after 30 days by default, so Limita keeps the daily totals it has seen in `activity.json`.
 - **Prime time.** During a service's peak hours, when usage limits run out faster, the dashboard header shows a burning-gauge badge: "CLAUDE PEAK HOURS" with one service connected, the name in bold when only one of two connected services is in peak hours, "PEAK HOURS FOR ALL PROVIDERS" when every connected service is. DeepSeek has no peak hours, so with it connected the badge names the others, e.g. "CLAUDE & CODEX PEAK HOURS". The badge sits in the middle of the header. Claude: weekdays 5–11 AM Pacific time; Codex: weekdays 12:00–18:00 UTC. Both are shown in your local time.
 - **Limit resets.** Each column says when the service last reset limits for everyone, e.g. **RESET FOR EVERYONE · 5 HOURS AGO**, or **BANKED RESET · USE BY OCT 22** for a reset you apply yourself; click the line for the announcement. Limita also notices when your own weekly limit starts over early, and when Codex gives you a new limit reset to redeem. New resets come as a system notification; on macOS, click it for the dashboard. **Limit resets** in **Settings → General** turns them off. A line stays for 48 hours, a banked reset for as long as it can be applied. The first launch only records what is there, so an old reset is never announced. Global resets come from [codex-reset.com](https://codex-reset.com) and [claude-resets.com](https://claude-resets.com), credited under each line; see [Data sources](#data-sources).
 - **Opens where you can see it.** Starting Limita from Launchpad, Finder or the Start menu, or opening it again while it runs, shows the dashboard right away. Started at login, it waits in the menu bar or tray.
-- **Updates in one click.** When a new version is out, a green **⤓** button appears in the dashboard header next to the others; the first time you see it, it spells out the new version for a few seconds. Click it and Limita downloads the update, checks its signature, installs it and reopens. **Settings → Updates** shows the version, checks now, or stops the automatic checks. See [Updates](#updates).
+- **Updates in one click.** When a new version is out, an **⤓** button appears in the dashboard header next to the others; the first time you see it, it spells out the new version for a few seconds. Click it and Limita downloads the update, checks its signature, installs it and reopens. **Settings → Updates** shows the version, checks now, or stops the automatic checks. See [Updates](#updates).
 - Multiple displays and full-screen Spaces. JetBrains Mono everywhere.
 
 ## Screenshots
 
-This is how Limita looks on your Mac.
+Limita on macOS, with example data. The dashboard shows Claude and Codex limits, and OpenRouter spending with Models selected.
 
-<!-- Window screenshots (⌘⇧4, Space) with the system shadow, taken at 2x. The pills sit
-     on one line with no whitespace between them, their shadows keep them apart, and
-     314 + 506 = 820. The two- and one-column dashboards are at the same scale: 820 px
-     for two columns, 429 px for one; the three-column one is fitted to 820 px. -->
 <p align="center">
-  <img src="docs/screenshots/dashboard-all.png" alt="Dashboard with Claude, Codex and DeepSeek: limits, the DeepSeek balance with spending and a forecast, and the peak-hours badge" width="820">
+  <img src="docs/screenshots/dashboard-all.png" alt="Limita Dashboard with Claude, Codex and OpenRouter, with the monthly activity calendars and OpenRouter's spending summary" width="1000">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/pill-claude.png" alt="Hover pill with Claude" width="314"><img src="docs/screenshots/pill-both.png" alt="Hover pill with both services" width="506">
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dashboard-both.png" alt="Dashboard with Claude and Codex: Fable's share of the weekly limit, a Codex reset for everyone and the activity graph" width="820">
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dashboard-claude.png" alt="Dashboard with Claude only, with the activity graph" width="429">
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/settings-providers.png" alt="Settings, Providers tab: Claude Code, Codex and DeepSeek with their polling intervals, the DeepSeek key and the low-balance alert" width="429">
+  <img src="docs/screenshots/settings-providers.png" alt="Limita Settings, Providers tab showing Claude Code, Codex, DeepSeek and Z.ai Coding Plan" width="560">
 </p>
 
 ## Install
 
-1. Download `Limita-<version>.dmg` from [Releases](../../releases). Take the latest release; anything from 0.13.0 on updates itself from then on, while older versions can't and are not worth installing.
+1. Download `Limita-<version>.dmg` from [Releases](https://github.com/realfamousbae/limita/releases/latest). Take the latest release; anything from 0.13.0 on updates itself from then on, while older versions can't and are not worth installing.
 2. Open it and drag **Limita** into **Applications**.
 3. The build is not notarized yet, so macOS blocks the first launch. On macOS 14, right-click **Limita** in Applications → **Open** → **Open**. On macOS 15 or later, open Limita once, close the warning, then click **System Settings → Privacy & Security → Open Anyway** and confirm with your password. If that doesn't work, see [If macOS won't open Limita](#if-macos-wont-open-limita).
 
@@ -106,7 +90,7 @@ As a last resort, you can turn off Gatekeeper, the check that blocks the app, fo
 
 ## Updates
 
-Limita checks GitHub Releases at launch and every 3 hours. You can turn that off, or check right away, in **Settings → Updates**. While a newer version is out, a green **⤓** button shows in the dashboard header. The first time the dashboard shows it after launch, the button spells out the new version for 8 seconds ("LIMITA 0.15.0 IS OUT · CLICK TO UPDATE") and then folds back; nothing else changes until you click it.
+Limita checks GitHub Releases at launch and every 3 hours. You can turn that off, or check right away, in **Settings → Updates**. While a newer version is out, an **⤓** button shows in the dashboard header. The first time the dashboard shows it after launch, the button spells out the new version for 8 seconds with a **CLICK TO UPDATE** prompt and then folds back; nothing else changes until you click it.
 
 Updates are installed only after their signature checks out:
 
@@ -131,7 +115,7 @@ takes no room. When the bar is short of room only the 5-hour limits are shown. A
 opens the Limita dashboard. The plugin reads what the running app shows, so Limita must
 be running; without it the component says `Limita: not running`.
 
-1. Download `limita.py` from [Releases](../../releases).
+1. Download `limita.py` from [Releases](https://github.com/realfamousbae/limita/releases/latest).
 2. In iTerm2, open **Settings → General → Magic** and turn on **Enable Python API**.
 3. Put the plugin into iTerm2's AutoLaunch folder, so it starts with iTerm2:
 
@@ -258,7 +242,7 @@ xcodebuild -project Limita.xcodeproj -scheme Limita -configuration Release build
 
 `macos/Limita.xcodeproj` is generated from `macos/project.yml`. Run `xcodegen generate` after adding or removing files.
 
-`macos/scripts/make-dmg.sh` builds a Release copy and packages it as `macos/build/Limita-<version>.dmg` with the drag-to-install window, and signs it for the updater with `macos/scripts/sign-update.sh` (the key is read from `~/.limita-signing/macos-ed25519.key` or `LIMITA_SIGNING_KEY`). To try plans you do not have, `scripts/fake-api.py` serves made-up limits, balances and spending. See [Provider subscriptions and API billing](#provider-subscriptions-and-api-billing). To try an update locally, serve a release JSON shaped like GitHub's and start Limita with `LIMITA_UPDATE_FEED=<its URL>`; `LIMITA_UPDATE_INSTALL=1` installs it without a click. Its background is rendered from `assets/design/dmg-background-source.webp` by `macos/scripts/dmg-background.py` (needs Pillow); rerun that after changing the layout. The prime-time badge animation, `prime-time.webp` for both apps, is built from `assets/design/prime-time-source.webm` by `scripts/prime-time-sprite.sh` (needs ffmpeg and cwebp). Artwork both apps use (that animation, the status glyph, the service logos) lives once in `assets/shared/`; `scripts/sync-assets.sh` copies it to the asset catalog and the Windows folders, and `--check` verifies the copies.
+`macos/scripts/make-dmg.sh` builds a Release copy and packages it as `macos/build/Limita-<version>.dmg` with the drag-to-install window, and signs it for the updater with `macos/scripts/sign-update.sh` (the key is read from `~/.limita-signing/macos-ed25519.key` or `LIMITA_SIGNING_KEY`). To try plans you do not have, `scripts/fake-api.py` serves made-up limits, balances and spending. See [Provider subscriptions and API billing](#provider-subscriptions-and-api-billing). To try an update locally, serve a release JSON shaped like GitHub's and start Limita with `LIMITA_UPDATE_FEED=<its URL>`; `LIMITA_UPDATE_INSTALL=1` installs it without a click. Its background is rendered from `assets/design/dmg-background-source.webp` by `macos/scripts/dmg-background.py` (needs Pillow); rerun that after changing the layout. The prime-time badge animation, `prime-time.webp` for both apps, is built from `assets/design/prime-time-source.webm` by `scripts/prime-time-sprite.sh` (needs ffmpeg and cwebp). Artwork both apps use (that animation, the status glyph, the service logos) lives once in `assets/shared/`; `scripts/sync-assets.sh` copies it to the asset catalog and the Windows folders, and `--check` verifies the copies, including the status glyph and app icons used by the site. Run `scripts/render-brand-icons.sh` on macOS to regenerate the icons from `assets/design/limita-mark.svg`. It requires `rsvg-convert`, ImageMagick and `iconutil`.
 
 Live-update failures are logged: `log show --predicate 'subsystem == "com.limita.app"' --last 1h`.
 
@@ -288,7 +272,7 @@ pill stays out of the corners, where menus and window buttons are, and never app
 full-screen apps and games, borderless ones included. Both apps share one version and one
 release.
 
-1. Download `Limita_<version>_x64-setup.exe` from the latest of the [Releases](../../releases); as on macOS, 0.13.0 and later update themselves.
+1. Download `Limita_<version>_x64-setup.exe` from the latest of the [Releases](https://github.com/realfamousbae/limita/releases/latest); as on macOS, 0.13.0 and later update themselves.
 2. Run it; it installs for your user, no administrator rights needed. The installer is not
    signed yet: on the SmartScreen warning choose **More info → Run anyway**.
 

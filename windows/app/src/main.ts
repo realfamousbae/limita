@@ -284,7 +284,7 @@ function spendingColumn(entry: SpendingGrid, mode: ChartMode): HTMLElement {
       : positive(amounts);
   }));
   const details = el("div", "caption spend-detail");
-  const palette = ["#64adf5", "#f69b5a", "#72d4b4", "#ac8cea", "#e787ae", "#efcf67", "#68cadc"];
+  const palette = ["#64adf5", "#f69b5a", "#72d4b4", "#a8aeb8", "#e787ae", "#efcf67", "#68cadc"];
   const models = [...new Set(Object.keys(days).sort().flatMap((day) => Object.keys(days[day]).filter(Boolean).sort()))];
   const modelColors = new Map(models.map((model, index) => [model, palette[index % palette.length]]));
   const graph = el("div", "spend-bars");

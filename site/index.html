@@ -50,7 +50,7 @@
     <p class="stage-hint" data-touch="Tap the gauge in the menu bar to open the dashboard.">Move the pointer to the top edge, or click the gauge in the menu bar.</p>
     <div class="pill-slot"></div>
     <div class="dash-slot" aria-label="Live demo of the Limita dashboard">
-      <noscript><img class="stage-fallback" src="/assets/dashboard.webp" width="956" height="694" alt="The Limita dashboard with Claude and Codex limits"></noscript>
+      <noscript><img class="stage-fallback" src="/assets/dashboard.webp" width="956" height="460" alt="Limita dashboard showing Claude and Codex limits and OpenRouter spending"></noscript>
     </div>
   </div>
 
@@ -65,7 +65,7 @@
         </a>
         <a class="download win" data-download="win" href="https://github.com/realfamousbae/limita/releases/latest">Download for Windows</a>
       </div>
-      <p class="download-note">Version <span data-version>0.17.0</span> for macOS 14 or later and Windows 10 or 11. Free and <a href="https://github.com/realfamousbae/limita">open source</a>.</p>
+      <p class="download-note"><span data-release-version hidden>Version <span data-version></span> · </span>macOS 14 or later (Apple silicon and Intel) · Windows 10 or 11 (x64). Free and <a href="https://github.com/realfamousbae/limita">open source</a>.</p>
     </section>
 
     <section class="section wrap" id="features" aria-labelledby="features-title">
@@ -147,20 +147,20 @@
           </div>
           <div>
             <h3>Where the tokens went</h3>
-            <p>See tokens for Claude and Codex, and daily spending for API connections. Week uses spending bars. Month and All use the same calendar and show a summary above each card.</p>
+            <p>See token activity for Claude and Codex and daily spending for API connections. Each API card opens in Money and offers Models when the provider reports spending by model. Week shows daily spending bars. Month and All show a calendar with a summary above it.</p>
           </div>
         </li>
 
         <li class="feature">
           <div class="visual limita" aria-hidden="true">
             <span class="update-announce">
-              <span class="announce-lines"><span>LIMITA <span data-version>0.17.0</span> IS OUT</span><span class="muted">CLICK TO UPDATE</span></span>
+              <span class="announce-lines"><span data-update-announcement>UPDATE AVAILABLE</span><span class="muted">CLICK TO UPDATE</span></span>
               <span class="announce-glyph"><span class="icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 3h2v10.17l3.59-3.58L18 11l-6 6-6-6 1.41-1.41L11 13.17zM5 19h14v2H5z"/></svg></span></span>
             </span>
           </div>
           <div>
             <h3>Updates in one click</h3>
-            <p>When a new version is out, a green button appears in the dashboard. Click it and Limita downloads the update, checks its signature, installs it and reopens.</p>
+            <p>The update button appears in the dashboard when a new version is available. Click it and Limita downloads the update, checks its signature, installs it and reopens.</p>
           </div>
         </li>
         <li class="feature">
@@ -190,11 +190,11 @@
 
         <li class="feature">
           <div class="visual settings-demo">
-            <img src="/assets/settings.webp" width="545" height="560" loading="lazy" alt="Limita's Settings window, Providers tab: Claude Code, Codex and DeepSeek with their polling intervals">
+            <img src="/assets/settings.webp" width="560" height="578" loading="lazy" alt="Limita Settings, Providers tab">
           </div>
           <div>
             <h3>Settings in one window</h3>
-            <p>Everything you can change is in one place: connect and disconnect services, choose how often each one is asked, pick your own shortcuts, and decide whether Limita checks for updates. The menu keeps what you use every day.</p>
+            <p>Everything you can change is in one place: connect and disconnect services, choose how often each one is asked, pick your own shortcuts, and decide whether Limita checks for updates. The menu keeps what you use every day. See the <a href="https://github.com/realfamousbae/limita#provider-subscriptions-and-api-billing">provider setup guide</a> for connection requirements.</p>
           </div>
         </li>
 
@@ -221,7 +221,7 @@
       <div class="sources">
         <div class="source claude">
           <h3><img src="/assets/claude.png" alt="">Claude Code</h3>
-          <p>Limita reads Claude Code's login from the Keychain (macOS asks once) and sends it only to <code>api.anthropic.com</code>, the same request Claude Code's <code>/usage</code> makes. It never stores or renews the login. If that fails, the numbers come from Claude Code's status line.</p>
+          <p>Limita reads Claude Code's login from Keychain on macOS or Claude Code's local credentials file on Windows, and sends it only to <code>api.anthropic.com</code>, the same request Claude Code's <code>/usage</code> makes. It never stores or renews the login. If that fails, the numbers come from Claude Code's status line.</p>
         </div>
         <div class="source codex">
           <h3><img src="/assets/codex.png" alt="">Codex</h3>
@@ -235,7 +235,7 @@
 
       <ul class="promises">
         <li>No separate Limita account or analytics.</li>
-        <li>Prompts, transcripts, project paths and session IDs are ignored.</li>
+        <li>Claude and Codex activity is calculated from local session logs. Limita does not upload prompts, responses or transcripts.</li>
         <li>Besides those, Limita asks GitHub for updates (you can turn that off in Settings), and asks <code>claude-resets.com</code> and <code>codex-reset.com</code> about resets for connected services. None of these requests carry anything about you or your usage.</li>
       </ul>
     </section>
@@ -258,7 +258,7 @@
           <ol class="steps">
             <li>Download <a data-download="win" href="https://github.com/realfamousbae/limita/releases/latest">the installer</a>.</li>
             <li>Run it. It installs for your user, with no administrator rights. The installer is not signed yet: on the SmartScreen warning choose <strong>More info → Run anyway</strong>.</li>
-            <li>Limita waits in the tray. Rest the pointer at the middle of the top edge of the screen for the pill.</li>
+            <li>Open Limita from Start to show the dashboard. It also lives in the tray. Rest the pointer at the middle of the top edge of the screen for the pill.</li>
           </ol>
         </div>
       </div>

@@ -6,8 +6,8 @@ root stays native Swift. Windows 10 and 11, x64.
 
 ## Install
 
-1. Download `Limita_<version>_x64-setup.exe` from [Releases](../../../releases). The
-   Windows and macOS apps share one version and one release.
+1. Download `Limita_<version>_x64-setup.exe` from [the latest release](https://github.com/realfamousbae/limita/releases/latest). The
+   Windows and macOS apps share a release. The installer targets x64.
 2. Run it. It installs for the current user, no administrator rights needed.
 3. The installer is not signed yet, so SmartScreen warns about it: **More info → Run anyway**.
 
@@ -40,7 +40,7 @@ onto the taskbar to keep it visible.
 - **DeepSeek.** Paste an API key in **Settings → Providers**; Limita checks it with
   DeepSeek and keeps it in the Windows Credential Manager. The column shows the balance,
   what you spent and how long it lasts; see [DeepSeek](../README.md#deepseek).
-- **Other providers.** Z.ai, Qwen, OpenCode and OpenRouter use the [same connections as macOS](../README.md#provider-subscriptions-and-api-billing). In Activity, each API card has its own spending summary and can offer a model breakdown. Use **⋯ → Disconnect** to remove one connection.
+- **Other providers.** Z.ai, Qwen, OpenCode and OpenRouter use the [same connections as macOS](../README.md#provider-subscriptions-and-api-billing). Each API card has its own spending summary. Money is the default and Models appears when model-level spending is available. Week shows daily bars, while Month and All use the calendar. Use **⋯ → Disconnect** to remove one connection.
 
 What is shown, the refresh intervals, colours and countdowns match the macOS app; see the
 [main README](../README.md). A few things are macOS only for now: folding meters, hiding
@@ -71,8 +71,7 @@ without the app and without changing anything:
 ```
 
 With DeepSeek connected it reads the balance with the stored key, but keeps the reading out
-of the balance history. `--remove-hook` puts Claude Code's own status line back, for when Limita was removed
-while Claude Code was still connected.
+of the balance history. Disconnect Claude Code in Settings before uninstalling to restore its status line. If the app cannot open, run `limita-cli.exe --remove-hook` while the executable is still installed.
 
 ## Build from source
 

@@ -9,7 +9,7 @@ This file lists every known difference between the two, so the Windows port can 
 How to read it:
 
 - **Notes** starts with a status: **Same** (equivalent behaviour, listed so nobody re-checks it), **Differs** (both have it, but not alike), **Missing on Windows**, **Missing on macOS**, or **Platform-specific** (follows from the operating system and needs no port).
-- Code references are file paths plus a symbol, constant or string to search for, not line numbers: line numbers rot with the next commit. All facts were checked against the code at version 0.23.1 (commit `d685286`) with later updates for DeepSeek, Settings and the 0.26.0 provider and activity features.
+- Code references are file paths plus a symbol, constant or string to search for, not line numbers: line numbers rot with the next commit. The comparison describes the 0.26.0 provider and activity features and the current shared artwork pipeline. Historical measurements cite the changes that produced them.
 - A few facts could not be verified from this repository (they live in a third-party crate) and are marked *unverified*.
 
 ## Contents
@@ -18,7 +18,6 @@ How to read it:
 2. [Feature comparison](#feature-comparison)
 3. [Memory and performance](#memory-and-performance)
 4. [Porting checklist for Windows](#porting-checklist-for-windows)
-5. [Documentation that no longer matches the code](#documentation-that-no-longer-matches-the-code)
 
 ## The differences that matter most
 
@@ -52,7 +51,7 @@ DeepSeek, the Settings window, rebindable shortcuts, polling intervals and the u
 | DeepSeek API key | Login Keychain, generic password `com.limita.app.deepseek`; checked with DeepSeek before it is stored, removed on Disconnect (`macos/Limita/Data/KeychainStore.swift`) | Windows Credential Manager, generic credential `Limita/deepseek-api-key`, persisted for the user on this machine; checked before it is stored, removed on Disconnect (`windows/core/src/secrets.rs`, `CredentialStore`) | **Platform-specific.** Never in settings or events on either; Settings only sees "sk-…1a2b". A development build on macOS keeps the key in memory. |
 | Global reset trackers | `codex-reset.com/api/forecast`, `claude-resets.com/api/resets`, 15 min, at most one request per minute per service (`macos/Limita/Data/ResetFeed.swift`, `macos/Limita/Data/ResetWatcher.swift`, `pollInterval`) | Same URLs and interval (`windows/core/src/resets.rs`, `POLL_INTERVAL`, `CODEX_URL`, `CLAUDE_URL`) | **Same.** |
 | Environment overrides for testing | `LIMITA_CLAUDE_API`, `LIMITA_CODEX_CLI`, `LIMITA_DEEPSEEK_API`, `LIMITA_RESET_FEED_CODEX`, `LIMITA_RESET_FEED_CLAUDE`, `LIMITA_UPDATE_FEED`, `LIMITA_UPDATE_INSTALL` | The first five (the reset feeds also accept `file://`), plus `CLAUDE_CODE_GIT_BASH_PATH` | **Differs.** No `LIMITA_UPDATE_*` on Windows (see Updates). |
-| Fake backends for tests | `scripts/fake-api.py` serves a fake Claude API, a fake `codex app-server` and a fake DeepSeek balance (`ds-normal`, `ds-low`, `ds-empty`, `ds-multi`; no key needed); with any `LIMITA_*` API variable set, macOS also switches to a separate UserDefaults suite, `com.limita.fake`, and its own Keychain item (`macos/Limita/Data/ServiceSettings.swift`) | The same three variables point at the fake servers (`windows/core/src/claude_live.rs`, `codex_live.rs`, `deepseek_live.rs`); with `LIMITA_DEEPSEEK_API` the key goes to a credential of its own, `Limita/fake/deepseek-api-key`, but settings and files stay where they are; the script's instructions are written for macOS | **Differs.** A Windows run against the fakes would touch the real `%APPDATA%\Limita`, the DeepSeek balance history included. |
+| Fake backends for tests | `scripts/fake-api.py` provides Claude, Codex, DeepSeek and newer provider fixtures. `LIMITA_FAKE_PROVIDERS=1` uses the `com.limita.fake.providers` settings suite. For an isolated app run, use the temporary home shown in the script | `LIMITA_FAKE_PROVIDERS=1` uses a separate `Limita Demo` app-data directory and fixture connections. A standalone DeepSeek endpoint override uses a separate credential but does not switch the app-data directory | **Differs.** Use the documented demo configuration for an isolated test. |
 
 ### Polling and errors
 
@@ -169,9 +168,9 @@ DeepSeek, the Settings window, rebindable shortcuts, polling intervals and the u
 | Version | `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml` | `windows/Cargo.toml`, `windows/app/src-tauri/tauri.conf.json`, `windows/app/package.json` | **Differs.** `windows-release.yml` checks the tag against `tauri.conf.json` and `project.yml` only, not `Cargo.toml` or `package.json`. |
 | Installer | Drag-to-install DMG, `macos/scripts/make-dmg.sh`; the update signature by `macos/scripts/sign-update.sh` | NSIS per-user installer, no administrator rights; `limita-cli` bundled as a sidecar by `windows/app/scripts/sidecar.mjs` | **Platform-specific.** |
 | Code signing | Not notarized, no Developer ID; documented Open Anyway and `xattr` workarounds | No Authenticode signature; SmartScreen warns. The updater signature is separate and present | **Same** state. |
-| Architectures | Whatever Xcode builds | x64 only | **Windows gap**: no ARM64 build. |
+| Architectures | Apple silicon and Intel in the published 0.26.0 DMG | x64 only | **Windows gap**: no ARM64 build. |
 | Fonts and artwork | `assets/shared/` copied by `scripts/sync-assets.sh` | Same script; CI runs `--check` | **Same.** |
-| Unit tests | 112 XCTest tests in two files (`macos/Tests/LimitaTests/LimitaTests.swift`, `DeepSeekTests.swift`) | About 136 Rust tests: 127 in `windows/core` (the `DeepSeekTests.swift` cases among them; the Credential Manager test runs against the real store on Windows), 9 in the app crate (`placement.rs`, `tray_icon.rs`, `settings_window.rs`), none in `limita-cli` or the frontend | **Differs.** Windows leaves `panel.rs`, `platform.rs`, `tray.rs`, `updater.rs`, the registering thread in `hotkeys.rs` and `lib.rs` untested. |
+| Unit tests | XCTest suites for the app, DeepSeek and provider integrations in `macos/Tests/LimitaTests/` | Rust core tests plus app tests for placement, tray rendering and Settings. The fake-provider integration test needs the local fixture server and `LIMITA_FAKE_PROVIDERS=1` | **Differs.** Windows panel, platform and updater glue still rely on manual testing. |
 | CI | None | `.github/workflows/windows.yml` (core tests, asset check, clippy, installer build) and `windows-release.yml` (version check, `latest.json`, upload) | **Missing on macOS.** The release and the DMG are made by hand; `windows-release.yml` waits for the hand-made release. |
 
 ## Memory and performance
@@ -209,10 +208,3 @@ Ordered by impact. Items marked *measure* come first because the answer decides 
 9. **Hide the tray icon from the dashboard** (macOS has a header button). Low priority, and probably not worth porting: Windows manages tray icons itself.
 
 Not a Windows task, but found on the way: macOS has no CI. A workflow that runs `swift test` on every pull request would close the largest process gap between the platforms.
-
-## Documentation that no longer matches the code
-
-Small mismatches found while comparing that still need a decision; fixed ones are removed.
-
-- `windows/cli/src/main.rs` says the uninstaller runs `--remove-hook`, but `tauri.conf.json` has no uninstall hook; the README treats it as a manual step. After an uninstall `limita-cli.exe` is probably gone as well (*inferred*), so the manual step may no longer work.
-

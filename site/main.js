@@ -157,7 +157,7 @@
     },
   ];
 
-  let version = document.querySelector("[data-version]")?.textContent.trim() || "";
+  let version = "";
   let hoverPill = true;
   let activityOpen = false;
   let refreshedAt = loadedAt;
@@ -515,9 +515,16 @@
       const win = find(/_x64-setup\.exe$/);
       if (mac) document.querySelectorAll('[data-download="mac"]').forEach((a) => { a.href = mac.url; });
       if (win) document.querySelectorAll('[data-download="win"]').forEach((a) => { a.href = win.url; });
-      if (mac) {
-        version = mac.version;
-        document.querySelectorAll("[data-version]").forEach((node) => { node.textContent = version; });
+      const release = mac ?? win;
+      if (release) {
+        version = release.version;
+        if (mac?.version === win?.version) {
+          document.querySelectorAll("[data-version]").forEach((node) => { node.textContent = version; });
+          document.querySelectorAll("[data-release-version]").forEach((node) => { node.hidden = false; });
+        }
+        document.querySelectorAll("[data-update-announcement]").forEach((node) => {
+          node.textContent = `LIMITA ${version} IS OUT`;
+        });
         if (dashRoot) render();
       }
     } catch {
