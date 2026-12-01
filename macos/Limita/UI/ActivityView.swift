@@ -3,15 +3,17 @@ import SwiftUI
 /// A shared period, with each provider choosing its own chart.
 struct ActivitySection: View {
     let store: LimitsStore
+    let services: [Service]
 
     var body: some View {
+        let showsChartModes = services.contains { $0.kind == .balance && store.spendHistory($0)?.hasModelBreakdown == true }
         HStack(alignment: .top, spacing: 0) {
-            ForEach(Array(store.enabledServices.enumerated()), id: \.element) { index, service in
+            ForEach(Array(services.enumerated()), id: \.element) { index, service in
                 if index > 0 {
                     Rectangle().fill(Color.white.opacity(0.08))
                         .frame(width: 1).frame(maxHeight: .infinity).padding(.vertical, 12)
                 }
-                column(service, showsPeriod: index == 0)
+                column(service, showsChartModes: showsChartModes)
                     .padding(.horizontal, ExpandedView.columnPadding)
                     .padding(.top, 6)
                     .padding(.bottom, 14)
@@ -21,24 +23,21 @@ struct ActivitySection: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func column(_ service: Service, showsPeriod: Bool) -> some View {
+    private func column(_ service: Service, showsChartModes: Bool) -> some View {
         let history = service.kind == .balance ? store.spendHistory(service) : nil
         let offersModels = history?.hasModelBreakdown == true
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                if showsPeriod {
-                    ChartSwitch(values: ActivityPeriod.allCases, selection: Binding(
-                        get: { store.activity.period }, set: { store.activity.period = $0 }
-                    ), label: "Period", title: \.title)
+            if showsChartModes {
+                HStack {
+                    if offersModels {
+                        ChartSwitch(values: SpendingMode.allCases, selection: Binding(
+                            get: { store.spendingModes[service] ?? .money },
+                            set: { store.spendingModes[service] = $0 }
+                        ), label: "\(service.displayName) graph", title: \.title)
+                    }
                 }
-                if offersModels {
-                    ChartSwitch(values: SpendingMode.allCases, selection: Binding(
-                        get: { store.spendingModes[service] ?? .money },
-                        set: { store.spendingModes[service] = $0 }
-                    ), label: "\(service.displayName) graph", title: \.title)
-                }
+                .frame(height: 24)
             }
-            .frame(height: 24)
 
             if service.kind == .balance {
                 SpendingColumn(service: service, history: history,
@@ -86,38 +85,51 @@ private struct ChartSwitch<Value: Hashable>: View {
     }
 }
 
-/// A small capsule at the bottom right of the dashboard, in line with the columns'
-/// right edge, that opens and closes the panel below it. The folded meters' capsules
-/// share its line, each under its own column.
-struct ActivityToggle: View {
+/// Folded meters stay with their provider while the dashboard slides.
+struct FoldedMetersRow: View {
     let store: LimitsStore
-    var showButton = true
+    let services: [Service]
+
+    var body: some View {
+        let folded = services.map { ExpandedView.foldedMeters(service: $0, store: store) }
+        if folded.contains(where: { !$0.isEmpty }) {
+            HStack(spacing: 0) {
+                ForEach(Array(services.enumerated()), id: \.element) { index, service in
+                    HStack {
+                        if !folded[index].isEmpty {
+                            FoldedMeters(names: folded[index]) { store.setCollapsed(false, $0, of: service) }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, ExpandedView.columnPadding)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.top, 2)
+        }
+    }
+}
+
+struct ActivityControls: View {
+    let store: LimitsStore
 
     var body: some View {
         let expanded = store.activity.isExpanded
-        HStack(alignment: .bottom, spacing: 0) {
-            ForEach(store.enabledServices, id: \.self) { service in
-                let folded = ExpandedView.foldedMeters(service: service, store: store)
-                HStack(alignment: .bottom, spacing: 6) {
-                    if !folded.isEmpty {
-                        FoldedMeters(names: folded) { store.setCollapsed(false, $0, of: service) }
-                    }
-                    Spacer(minLength: 0)
-                    if showButton && service == store.enabledServices.last {
-                        button(expanded: expanded)
-                    }
-                }
-                .padding(.horizontal, ExpandedView.columnPadding)
-                .frame(maxWidth: .infinity)
+        HStack(spacing: 8) {
+            if expanded {
+                ChartSwitch(values: ActivityPeriod.allCases, selection: Binding(
+                    get: { store.activity.period }, set: { store.activity.period = $0 }
+                ), label: "Period", title: \.title)
             }
+            Spacer(minLength: 0)
+            button(expanded: expanded)
         }
-        // The columns' divider is 1 pt wide; keep the cells under their columns.
-        .padding(.horizontal, store.enabledServices.count > 1 ? 0.5 : 0)
+        .padding(.horizontal, ExpandedView.columnPadding)
         .padding(.top, 2)
         .padding(.bottom, expanded ? 6 : 12)
     }
 
-    func button(expanded: Bool) -> some View {
+    private func button(expanded: Bool) -> some View {
         Button {
             store.activity.isExpanded.toggle()
             store.activity.refresh(store.enabledServices, ifOlderThan: 60)

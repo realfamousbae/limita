@@ -8,10 +8,11 @@ import { icons } from "./icons";
 import { providerUsesSettings, reportsSpending } from "./view";
 import type { Service } from "./view";
 
-type Tab = "general" | "providers" | "shortcuts" | "updates";
+type Tab = "general" | "dashboard" | "providers" | "shortcuts" | "updates";
 
 const TABS: { id: Tab; title: string }[] = [
   { id: "general", title: "General" },
+  { id: "dashboard", title: "Dashboard" },
   { id: "providers", title: "Providers" },
   { id: "shortcuts", title: "Shortcuts" },
   { id: "updates", title: "Updates" },
@@ -45,6 +46,7 @@ interface Shortcut {
 }
 
 interface SettingsState {
+  providersAtOnce: number | null;
   general: { hoverPill: boolean; floating: boolean; launchAtLogin: boolean; resetNotifications: boolean; balanceAlerts: boolean };
   providers: Provider[];
   deepseek: { keyHint: string | null; fake: boolean; lowBalance: string | null; currency: string };
@@ -159,6 +161,22 @@ function general(s: SettingsState): HTMLElement[] {
       ),
     ),
   ];
+}
+
+function dashboard(s: SettingsState): HTMLElement[] {
+  const select = document.createElement("select");
+  select.id = "providers-at-once";
+  select.setAttribute("aria-label", "Providers at once");
+  select.append(new Option("All", ""));
+  const connected = s.providers.filter((provider) => provider.enabled).length;
+  const counts = new Set(Array.from({ length: Math.max(1, connected) }, (_, index) => index + 1));
+  if (s.providersAtOnce !== null) counts.add(s.providersAtOnce);
+  for (const count of counts) select.append(new Option(String(count), String(count)));
+  select.value = s.providersAtOnce === null ? "" : String(s.providersAtOnce);
+  select.addEventListener("change", () =>
+    invoke("set_providers_at_once", { count: select.value ? Number(select.value) : null }),
+  );
+  return [section(null, row("Providers at once", "The dashboard shows as many full-size cards as fit on the screen.", select))];
 }
 
 // MARK: - Providers
@@ -514,7 +532,7 @@ function render() {
   const selection = focusId && "selectionStart" in focused! ? [focused!.selectionStart, focused!.selectionEnd] : null;
   const scroll = document.querySelector(".content")?.scrollTop ?? 0;
 
-  const pages: Record<Tab, (s: SettingsState) => HTMLElement[]> = { general, providers, shortcuts, updates };
+  const pages: Record<Tab, (s: SettingsState) => HTMLElement[]> = { general, dashboard, providers, shortcuts, updates };
   const content = el("main", "content", ...pages[tab](state));
   root.replaceChildren(tabBar(), content);
   content.scrollTop = scroll;

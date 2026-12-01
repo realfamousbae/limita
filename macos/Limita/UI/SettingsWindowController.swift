@@ -4,6 +4,7 @@ import SwiftUI
 /// The tabs of the Settings window.
 enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
     case general
+    case dashboard
     case providers
     case shortcuts
     case updates
@@ -13,6 +14,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .general: "General"
+        case .dashboard: "Dashboard"
         case .providers: "Providers"
         case .shortcuts: "Shortcuts"
         case .updates: "Updates"
@@ -22,6 +24,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
     var symbol: String {
         switch self {
         case .general: "gearshape"
+        case .dashboard: "rectangle.split.3x1"
         case .providers: "square.stack.3d.up"
         case .shortcuts: "keyboard"
         case .updates: "arrow.down.circle"

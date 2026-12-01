@@ -23,7 +23,15 @@ let reported = "";
 let activity: ActivityPanel = { expanded: false, period: "all", grids: [], spending: [] };
 type ChartMode = "models" | "money";
 const chartModes = new Map<ServiceView["id"], ChartMode>();
-let scrollLeft = 0;
+let providersAtOnce: number | null = null;
+let workWidth: number | null = null;
+let columnWidth = 0;
+const navigationWidth = 24;
+let firstProvider: ServiceView["id"] | undefined;
+let providerOrder: ServiceView["id"][] = [];
+let slide: { step: number; target: ServiceView["id"]; animations: Animation[] } | null = null;
+const pendingSteps: number[] = [];
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let shownWeeks = 0;
 let requestedWeeks = 0;
 let resizeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -87,6 +95,88 @@ function pill(current: PanelView): HTMLElement {
 }
 
 // MARK: - Dashboard
+
+function visibleProviderCount(connected: number): number {
+  const available = (workWidth ?? screen.availWidth) - 24;
+  const requested = Math.min(connected, providersAtOnce ?? connected);
+  const fit = (rails: number) => Math.floor((available - 2 - rails + 1) / (columnWidth + 1));
+  const rails = connected > Math.min(requested, fit(0)) ? 2 * navigationWidth : 0;
+  return Math.min(requested, Math.max(1, fit(rails)));
+}
+
+function reconcileProviders(services: ServiceView[]) {
+  const order = services.map(({ id }) => id);
+  if (!firstProvider || !order.includes(firstProvider)) {
+    const index = firstProvider ? providerOrder.indexOf(firstProvider) : -1;
+    const successors = [...providerOrder.slice(index + 1), ...providerOrder.slice(0, Math.max(0, index))];
+    firstProvider = successors.find((id) => order.includes(id)) ?? order[0];
+  }
+  providerOrder = order;
+}
+
+function stopSlide() {
+  const running = slide;
+  slide = null;
+  pendingSteps.length = 0;
+  running?.animations.forEach((animation) => animation.cancel());
+}
+
+function pageProviders(step: number) {
+  if (mode !== "dashboard" || !view || visibleProviderCount(view.services.length) >= view.services.length) return;
+  if (slide) {
+    pendingSteps.push(step);
+    return;
+  }
+  const index = Math.max(0, providerOrder.findIndex((id) => id === firstProvider));
+  const target = providerOrder[(index + step + providerOrder.length) % providerOrder.length];
+  if (reduceMotion.matches) {
+    firstProvider = target;
+    render();
+    return;
+  }
+  const running = { step, target, animations: [] as Animation[] };
+  slide = running;
+  render(false, true);
+  const tracks = app.querySelectorAll<HTMLElement>(".provider-viewport .provider-track");
+  const viewport = app.querySelector<HTMLElement>(".provider-viewport");
+  if (tracks.length && viewport) {
+    const stride = (viewport.getBoundingClientRect().width + 1) / visibleProviderCount(providerOrder.length);
+    const displaced = `translateX(${-stride}px)`;
+    const frames = step === 1 ? [{ transform: "translateX(0)" }, { transform: displaced }]
+      : [{ transform: displaced }, { transform: "translateX(0)" }];
+    const startTime = document.timeline.currentTime;
+    running.animations = Array.from(tracks, (track) => {
+      track.inert = true;
+      const animation = track.animate(frames, {
+        duration: 220, easing: "cubic-bezier(0.33, 1, 0.68, 1)", fill: "both",
+      });
+      animation.startTime = startTime;
+      return animation;
+    });
+    Promise.all(running.animations.map((animation) => animation.finished)).then(finish, () => {});
+  } else {
+    finish();
+  }
+
+  function finish() {
+    if (slide !== running) return;
+    firstProvider = running.target;
+    slide = null;
+    const next = pendingSteps.shift();
+    if (next === undefined) render();
+    else pageProviders(next);
+  }
+}
+
+function providerNavigation(step: number): HTMLElement {
+  const label = step === 1 ? "Next provider" : "Previous provider";
+  const button = el("button", "provider-navigation", icon("chevron"));
+  button.id = step === 1 ? "next-provider" : "previous-provider";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.addEventListener("click", () => pageProviders(step));
+  return button;
+}
 
 function dashboard(current: PanelView): HTMLElement {
   const refresh = el("button", "round", current.isRefreshing ? el("span", "spinner") : icon("refresh"));
@@ -158,47 +248,69 @@ function dashboard(current: PanelView): HTMLElement {
     el("div", "header-side end", install, hover, pin, settings, current.services.length > 0 && refresh),
   );
 
-  const body =
-    current.services.length === 0
-      ? connectPrompt(current)
-      : el("div", "columns", ...current.services.flatMap((service, index) => [
-          index > 0 ? el("div", "divider vertical") : null,
-          column(service),
-        ]));
+  const all = current.services;
+  const visible = visibleProviderCount(all.length);
+  const paging = visible < all.length;
+  const start = Math.max(0, all.findIndex(({ id }) => id === firstProvider));
+  const offset = slide?.step === -1 ? -1 : 0;
+  const services = paging
+    ? Array.from({ length: visible + (slide ? 1 : 0) }, (_, index) =>
+      all[(start + offset + index + all.length) % all.length])
+    : all;
 
-  const wide = current.services.length > 3 || (current.services.length > 1 && screen.availWidth < 850);
-  const dashboard = el("div", wide ? "dashboard wide" : "dashboard", header, el("div", "divider horizontal"));
-  const cards = el("div", wide ? "provider-scroll" : "", body);
-  dashboard.append(cards);
-  if (current.services.some(({ id }) => reportsSpending(id) || !providerUsesSettings(id))) {
-    if (activity.expanded && activity.grids.length > 0) {
-      const graphRow = el("div", "columns", ...current.services.flatMap(({ id, name }, index) => {
-        const spending = activity.spending.find((entry) => entry.grid.id === id);
-        const grid = activity.grids.find((entry) => entry.id === id);
-        const supportsModels = spending?.history
-          && Object.values(spending.history.days).some((models) => Object.keys(models).some(Boolean));
-        const mode = supportsModels ? chartModes.get(id) ?? "money" : "money";
-        const chart = reportsSpending(id) && spending
-          ? spendingColumn(spending, mode)
-          : grid && !providerUsesSettings(id) ? activityColumn(grid) : el("section", `column activity ${id}`);
-        chart.prepend(el("div", "activity-controls", index === 0 && periodSwitch(),
-          Boolean(supportsModels) && chartModeSwitch(id, name, mode)));
-        return [index > 0 ? el("div", "divider vertical") : null, chart];
-      }));
-      dashboard.append(el("div", "divider horizontal"), el("div", wide ? "provider-scroll" : "", graphRow));
-    }
-    dashboard.append(activityToggle());
+  const body = all.length === 0
+    ? connectPrompt(current)
+    : el("div", "columns", ...services.flatMap((service, index) => [
+      index > 0 ? el("div", "divider vertical") : null,
+      column(service),
+    ]));
+
+  const dashboard = el("div", "dashboard", header, el("div", "divider horizontal"));
+  const content = el("div", "provider-content");
+  const appendTrack = (row: HTMLElement) => {
+    const track = el("div", "provider-track", row);
+    content.append(paging ? el("div", "provider-viewport", track) : track);
+  };
+  appendTrack(body);
+  const canShowActivity = all.some(({ id }) => reportsSpending(id) || !providerUsesSettings(id));
+  if (canShowActivity) {
+    content.append(el("div", "activity-toggle-row", activity.expanded && periodSwitch(), activityToggle()));
   }
-  if (wide) {
-    dashboard.style.maxWidth = `min(${Math.max(310, screen.availWidth - 24)}px, calc(3 * (2 * var(--meter) + 46px) + 4px))`;
-    const scrolls = Array.from(dashboard.querySelectorAll<HTMLElement>(".provider-scroll"));
-    for (const scroll of scrolls) {
-      scroll.addEventListener("scroll", () => {
-        if (scroll.scrollLeft === scrollLeft) return;
-        scrollLeft = scroll.scrollLeft;
-        for (const other of scrolls) if (other !== scroll) other.scrollLeft = scrollLeft;
-      });
-    }
+  if (canShowActivity && activity.expanded && activity.grids.length > 0) {
+    const columns = services.map(({ id, name }) => {
+      const spending = activity.spending.find((entry) => entry.grid.id === id);
+      const grid = activity.grids.find((entry) => entry.id === id);
+      const supportsModels = Boolean(spending?.history
+        && Object.values(spending.history.days).some((models) => Object.keys(models).some(Boolean)));
+      const mode = supportsModels ? chartModes.get(id) ?? "money" : "money";
+      const chart = reportsSpending(id) && spending
+        ? spendingColumn(spending, mode)
+        : grid && !providerUsesSettings(id) ? activityColumn(grid) : el("section", `column activity ${id}`);
+      return { chart, control: supportsModels ? chartModeSwitch(id, name, mode) : null };
+    });
+    const alignControls = columns.some(({ control }) => control);
+    const graphRow = el("div", "columns", ...columns.flatMap(({ chart, control }, index) => {
+      if (alignControls) chart.prepend(el("div", "activity-controls", control));
+      return [index > 0 ? el("div", "divider vertical") : null, chart];
+    }));
+    content.append(el("div", "divider horizontal"));
+    appendTrack(graphRow);
+  }
+
+  if (paging) {
+    const strip = el("div", "provider-strip", providerNavigation(-1), content, providerNavigation(1));
+    strip.style.setProperty("--navigation-width", `${navigationWidth}px`);
+    strip.style.setProperty("--visible-cards", String(visible));
+    strip.style.setProperty("--track-cards", String(services.length));
+    dashboard.append(strip);
+  } else {
+    dashboard.append(content);
+  }
+  if (visible > 0) {
+    const available = Math.max(1, (workWidth ?? screen.availWidth) - 24);
+    const minimum = visible * (columnWidth + 1) + 1 + (paging ? 2 * navigationWidth : 0);
+    dashboard.style.width = `${Math.min(available, minimum)}px`;
+    dashboard.style.maxWidth = `${available}px`;
   }
   return dashboard;
 }
@@ -324,8 +436,7 @@ function spendingColumn(entry: SpendingGrid, mode: ChartMode): HTMLElement {
   return node;
 }
 
-/** A small capsule at the bottom right, in line with the columns' right edge, that opens
- * and closes the panel. */
+/** Opens and closes the graphs below the dashboard controls. */
 function activityToggle(): HTMLElement {
   const button = el("button", `activity-toggle${activity.expanded ? " open" : ""}`, el("span", "", "ACTIVITY"), icon("chevron"));
   button.setAttribute("aria-label", activity.expanded ? "Hide activity" : "Show activity");
@@ -340,7 +451,7 @@ function activityToggle(): HTMLElement {
     activity = await invoke<ActivityPanel>("set_activity_expanded", { expanded });
     render();
   });
-  return el("div", "activity-toggle-row", button);
+  return button;
 }
 
 function activitySummary(items: ActivityGrid["summary"]): HTMLElement {
@@ -616,18 +727,29 @@ function meter(m: Meter, stale: boolean): HTMLElement {
 
 // MARK: - Rendering and sizing
 
-function render(modeChanged = false) {
+function render(modeChanged = false, startingSlide = false) {
+  if (slide && !startingSlide) return;
   if (!view || mode === "hidden") {
     app.replaceChildren();
     hovered = null;
     reported = "";
     return;
   }
+  const focused = document.activeElement?.id;
+  reconcileProviders(view.services);
   app.replaceChildren(mode === "pill" ? pill(view) : dashboard(view));
+  if (focused === "next-provider" || focused === "previous-provider") document.getElementById(focused)?.focus();
   if (mode === "dashboard") {
+    const dashboard = app.querySelector<HTMLElement>(".dashboard");
+    const header = dashboard?.querySelector("header");
+    if (dashboard?.style.width && header) {
+      header.style.width = "max-content";
+      const headerWidth = Math.ceil(header.getBoundingClientRect().width) + 2;
+      header.style.removeProperty("width");
+      dashboard.style.width = `${Math.max(parseFloat(dashboard.style.width), headerWidth)}px`;
+    }
     hideCoveredBadge();
     restoreActivity();
-    for (const row of app.querySelectorAll<HTMLElement>(".provider-scroll")) row.scrollLeft = scrollLeft;
     scheduleActivityWidth();
   }
   // Measured right away: a hidden window gets no animation frames, and it stays hidden
@@ -672,19 +794,23 @@ window.addEventListener("resize", scheduleActivityWidth);
 function sizeMeters(longest: string) {
   const probe = el("span", "caption meter-caption probe", longest);
   document.body.append(probe);
-  document.documentElement.style.setProperty("--meter", `${Math.ceil(probe.getBoundingClientRect().width) + 4}px`);
+  const meterWidth = Math.ceil(probe.getBoundingClientRect().width) + 4;
+  columnWidth = 2 * meterWidth + 46;
+  document.documentElement.style.setProperty("--meter", `${meterWidth}px`);
   probe.remove();
 }
 
 async function start() {
   await document.fonts.load('10px "JetBrains Mono"');
-  const current = await invoke<{ mode: Mode; hoverPill: boolean; floating: boolean; version: string; view: PanelView; update: typeof update }>(
+  const current = await invoke<{ mode: Mode; workWidth: number | null; providersAtOnce: number | null; hoverPill: boolean; floating: boolean; version: string; view: PanelView; update: typeof update }>(
     "current",
   );
   version = current.version;
   update = current.update;
   view = current.view;
   mode = current.mode;
+  workWidth = current.workWidth;
+  providersAtOnce = current.providersAtOnce;
   hoverPill = current.hoverPill;
   floating = current.floating;
   sizeMeters(view.longestResetText);
@@ -694,6 +820,7 @@ async function start() {
   await listen<PanelView>("view", async (event) => {
     const previous = view?.services.map(({ id }) => id).join(",");
     view = event.payload;
+    if (previous !== view.services.map(({ id }) => id).join(",")) stopSlide();
     for (const id of chartModes.keys()) {
       if (!view.services.some((service) => service.id === id)) chartModes.delete(id);
     }
@@ -723,8 +850,20 @@ async function start() {
     update = event.payload;
     render();
   });
-  await listen<{ mode: Mode }>("panel-mode", (event) => {
+  await listen<number | null>("providers-at-once", (event) => {
+    stopSlide();
+    providersAtOnce = event.payload;
+    render();
+  });
+  await listen<number | null>("panel-work-width", (event) => {
+    stopSlide();
+    workWidth = event.payload;
+    render();
+  });
+  await listen<{ mode: Mode; workWidth: number | null }>("panel-mode", (event) => {
+    stopSlide();
     mode = event.payload.mode;
+    workWidth = event.payload.workWidth;
     render(true);
     if (mode === "dashboard") loadActivity();
   });
@@ -733,6 +872,10 @@ async function start() {
     if (!floating || mode !== "dashboard" || event.button !== 0) return;
     if ((event.target as Element).closest("button, a, input, summary")) return;
     invoke("start_drag");
+  });
+  reduceMotion.addEventListener("change", () => {
+    stopSlide();
+    render();
   });
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") invoke("hide_panel");

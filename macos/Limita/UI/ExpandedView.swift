@@ -3,6 +3,13 @@ import SwiftUI
 /// The dashboard: one column per connected service, or a prompt to connect one.
 struct ExpandedView: View {
     let store: LimitsStore
+    let model: PanelModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var motion: ProviderMotion?
+    @State private var pendingSteps: [Int] = []
+
+    static let navigationWidth: CGFloat = 24
+
 
     static let columnPadding: CGFloat = 18
     static let meterSpacing: CGFloat = 10
@@ -28,27 +35,18 @@ struct ExpandedView: View {
                 if store.enabledServices.isEmpty {
                     ConnectPrompt(store: store)
                 } else {
-                    if store.enabledServices.count > 3 {
-                        ScrollView(.horizontal) {
-                            dashboardColumns(now: context.date, showActivityButton: false)
-                                .frame(width: BezelPanelController.columnWidth * CGFloat(store.enabledServices.count))
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                        if hasActivityCharts {
-                            HStack {
-                                Spacer()
-                                ActivityToggle(store: store).button(expanded: store.activity.isExpanded)
-                            }
-                            .padding(.horizontal, Self.columnPadding)
-                            .padding(.vertical, 8)
-                        }
-                    } else {
-                        dashboardColumns(now: context.date)
-                    }
+                    providers(now: context.date)
                 }
             }
         }
-        .onAppear { store.activity.refresh(store.enabledServices, ifOlderThan: 60) }
+        .onAppear {
+            reconcileProviders()
+            store.activity.refresh(store.enabledServices, ifOlderThan: 60)
+        }
+        .onChange(of: store.enabledServices) { reconcileProviders() }
+        .onChange(of: model.visibleProviders) { cancelMotion() }
+        .onChange(of: model.dashboardWidth) { cancelMotion() }
+        .onChange(of: reduceMotion) { if reduceMotion { cancelMotion() } }
         // Height follows the content; the panel controller sizes the window to it.
         .frame(maxWidth: .infinity)
         .fixedSize(horizontal: false, vertical: true)
@@ -64,10 +62,126 @@ struct ExpandedView: View {
         store.enabledServices.contains { $0.kind == .balance || !$0.usesProviderConnection }
     }
 
-    private func dashboardColumns(now: Date, showActivityButton: Bool = true) -> some View {
+    private var visibleCount: Int {
+        min(max(1, model.visibleProviders), store.enabledServices.count)
+    }
+
+    private var firstIndex: Int {
+        let services = store.enabledServices
+        guard let first = model.firstProvider else { return 0 }
+        if let index = services.firstIndex(of: first) { return index }
+        if let oldIndex = model.previousProviders.firstIndex(of: first) {
+            let order = model.previousProviders
+            for offset in 1..<order.count {
+                if let index = services.firstIndex(of: order[(oldIndex + offset) % order.count]) { return index }
+            }
+        }
+        return 0
+    }
+
+    private func reconcileProviders() {
+        cancelMotion()
+        model.firstProvider = store.enabledServices.indices.contains(firstIndex) ? store.enabledServices[firstIndex] : nil
+        model.previousProviders = store.enabledServices
+    }
+
+    private func cancelMotion() {
+        motion = nil
+        pendingSteps.removeAll()
+    }
+
+    private func move(_ step: Int) {
+        let services = store.enabledServices
+        guard visibleCount < services.count else { return }
+        if motion != nil {
+            pendingSteps.append(step)
+            return
+        }
+        let current = firstIndex
+        let target = (current + step + services.count) % services.count
+        if reduceMotion {
+            model.firstProvider = services[target]
+        } else {
+            motion = ProviderMotion(step: step, target: services[target])
+        }
+    }
+
+    private func finish(_ completed: ProviderMotion) {
+        guard motion?.id == completed.id else { return }
+        model.firstProvider = completed.target
+        motion = nil
+        if !pendingSteps.isEmpty { move(pendingSteps.removeFirst()) }
+    }
+
+    @ViewBuilder
+    private func providers(now: Date) -> some View {
+        let all = store.enabledServices
+        let showsGraphs = hasActivityCharts && store.activity.isExpanded
+        if visibleCount == all.count {
+            dashboardLimits(all, now: now)
+            if hasActivityCharts { ActivityControls(store: store) }
+            if showsGraphs { ActivitySection(store: store, services: all) }
+        } else {
+            let width = max(1, model.dashboardWidth - 2 * Self.navigationWidth)
+            let stride = (width + 1) / CGFloat(visibleCount)
+            let start = (firstIndex + (motion?.step == -1 ? -1 : 0) + all.count) % all.count
+            let count = visibleCount + (motion == nil ? 0 : 1)
+            let services = (0..<count).map { all[(start + $0) % all.count] }
+            let trackWidth = stride * CGFloat(count) - 1
+            ProviderSlide(stride: stride, motion: motion, onFinish: finish) { offset in
+                VStack(spacing: 0) {
+                    providerViewport(width: width, offset: offset) {
+                        dashboardLimits(services, now: now)
+                            .frame(width: trackWidth)
+                    }
+                    if hasActivityCharts { ActivityControls(store: store) }
+                    if showsGraphs {
+                        providerViewport(width: width, offset: offset) {
+                            ActivitySection(store: store, services: services)
+                                .frame(width: trackWidth)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, Self.navigationWidth)
+            .overlay(alignment: .leading) { navigationButton(-1) }
+            .overlay(alignment: .trailing) { navigationButton(1) }
+        }
+    }
+
+    private func providerViewport<Content: View>(
+        width: CGFloat, offset: CGFloat, @ViewBuilder content: () -> Content
+    ) -> some View {
+        content()
+            .offset(x: offset)
+            .frame(width: width, alignment: .leading)
+            .clipped()
+            .contentShape(Rectangle())
+            .allowsHitTesting(motion == nil)
+            .accessibilityHidden(motion != nil)
+    }
+
+    private func navigationButton(_ step: Int) -> some View {
+        let label = step == 1 ? "Next provider" : "Previous provider"
+        return Button {
+            move(step)
+        } label: {
+            Image(systemName: step == 1 ? "chevron.right" : "chevron.left")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(DashboardStyle.caption)
+                .frame(width: Self.navigationWidth)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+
+    private func dashboardLimits(_ services: [Service], now: Date) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                ForEach(Array(store.enabledServices.enumerated()), id: \.element) { index, service in
+                ForEach(Array(services.enumerated()), id: \.element) { index, service in
                     if index > 0 {
                         divider.frame(width: 1).frame(maxHeight: .infinity).padding(.vertical, 14)
                     }
@@ -75,8 +189,7 @@ struct ExpandedView: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-            ActivityToggle(store: store, showButton: showActivityButton && hasActivityCharts)
-            if hasActivityCharts && store.activity.isExpanded { ActivitySection(store: store) }
+            FoldedMetersRow(store: store, services: services)
         }
     }
 
@@ -1523,5 +1636,80 @@ extension Text {
         font(.app(size))
             .tracking(DashboardStyle.captionTracking)
             .foregroundStyle(faint ? DashboardStyle.faintCaption : DashboardStyle.caption)
+    }
+}
+
+
+private struct ProviderMotion {
+    let id = UUID()
+    let step: Int
+    let target: Service
+}
+
+private struct ProviderSlide<Content: View>: View {
+    let stride: CGFloat
+    let motion: ProviderMotion?
+    let onFinish: (ProviderMotion) -> Void
+    @ViewBuilder let content: (CGFloat) -> Content
+
+    @State private var progress: (id: UUID, position: CGFloat)?
+
+    var body: some View {
+        let position = motion.map { active in
+            progress?.id == active.id ? progress?.position ?? 0 : (active.step == -1 ? 1 : 0)
+        } ?? 0
+        content(-stride * position)
+            .background {
+                if let motion {
+                    ProviderAnimationClock { fraction in
+                        let eased = 1 - pow(1 - fraction, 3)
+                        progress = (motion.id, motion.step == 1 ? eased : 1 - eased)
+                        if fraction >= 1 { onFinish(motion) }
+                    }
+                    .id(motion.id)
+                }
+            }
+    }
+}
+
+/// Runs only while the track is moving and follows the window's display cadence.
+private struct ProviderAnimationClock: NSViewRepresentable {
+    let tick: (CGFloat) -> Void
+
+    func makeNSView(context: Context) -> ClockView { ClockView() }
+
+    func updateNSView(_ view: ClockView, context: Context) { view.tick = tick }
+
+    static func dismantleNSView(_ view: ClockView, coordinator: ()) { view.stop() }
+
+    final class ClockView: NSView {
+        var tick: ((CGFloat) -> Void)?
+        private var link: CADisplayLink?
+        private var start: CFTimeInterval?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            stop()
+            guard window != nil else { return }
+            let link = displayLink(target: self, selector: #selector(frame(_:)))
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+            link.add(to: .main, forMode: .common)
+            self.link = link
+        }
+
+        func stop() {
+            link?.invalidate()
+            link = nil
+            start = nil
+        }
+
+        @objc private func frame(_ link: CADisplayLink) {
+            let time = link.targetTimestamp
+            let start = self.start ?? link.timestamp
+            self.start = start
+            let fraction = min(1, max(0, (time - start) / 0.22))
+            tick?(fraction)
+            if fraction >= 1 { stop() }
+        }
     }
 }

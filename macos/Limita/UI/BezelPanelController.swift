@@ -14,6 +14,10 @@ enum PanelState: Equatable {
 @MainActor
 final class PanelModel {
     var state: PanelState = .hidden
+    var visibleProviders = 0
+    var dashboardWidth: CGFloat = 300
+    var firstProvider: Service?
+    var previousProviders: [Service] = []
 }
 
 /// Owns the floating panel.
@@ -50,7 +54,7 @@ final class BezelPanelController {
     /// room than the columns.
     static func expandedSize(services: Int, primeTime: PrimeTimeNotice? = nil, updateButton: Bool = false) -> CGSize {
         guard services > 0 else { return CGSize(width: 300, height: 210) }
-        var width = columnWidth * CGFloat(min(services, 3))
+        var width = columnWidth * CGFloat(services) + CGFloat(services - 1)
         if primeTime != nil || updateButton {
             width = max(width, ExpandedView.headerWidth(primeTime: primeTime, updateButton: updateButton).rounded(.up))
         }
@@ -124,6 +128,7 @@ final class BezelPanelController {
         hosting.autoresizingMask = [.width, .height]
         panel.contentView = hosting
 
+        store.onHoverAreaChange = { [weak self] in self?.hoverAreaChanged() }
         setHoverEnabled(store.hoverEnabled)
         floating = store.floatingEnabled
         pinnedTopLeft = store.floatingOrigin
@@ -187,11 +192,33 @@ final class BezelPanelController {
     private func size(for state: PanelState) -> CGSize {
         let count = store.enabledServices.count
         if state == .pill { return Self.pillSize(services: count) }
+        let workWidth = dashboardScreenWidth() - 2 * PanelLayout.screenInset
+        let requested = min(count, store.providersAtOnce ?? count)
+        let fits = Int((workWidth + 1) / (Self.columnWidth + 1))
+        let needsPaging = count > min(requested, fits)
+        let railWidth = needsPaging ? 2 * ExpandedView.navigationWidth : 0
+        let capacity = Int((workWidth - railWidth + 1) / (Self.columnWidth + 1))
+        let visible = min(requested, max(1, capacity))
         var size = Self.expandedSize(
-            services: count, primeTime: store.primeTimeNotice, updateButton: store.updater.available != nil
+            services: visible, primeTime: store.primeTimeNotice, updateButton: store.updater.available != nil
         )
+        size.width = min(max(1, workWidth), size.width + railWidth)
+        model.visibleProviders = visible
+        model.dashboardWidth = size.width
         if let measuredHeight { size.height = measuredHeight }
         return size
+    }
+
+    private func dashboardScreenWidth() -> CGFloat {
+        let screens = NSScreen.screens
+        if floating {
+            let origin = pinnedTopLeft ?? defaultPinnedTopLeft(size: CGSize(width: Self.columnWidth, height: 0))
+            if let frame = PanelLayout.nearestVisibleFrame(to: origin, in: screens.map(\.visibleFrame)) {
+                return frame.width
+            }
+        }
+        let current = screens.first { $0.frame == layout?.screenFrame }
+        return current?.visibleFrame.width ?? NSScreen.main?.visibleFrame.width ?? 1024
     }
 
     /// Height the dashboard content actually needs, as last reported by SwiftUI.
@@ -209,6 +236,7 @@ final class BezelPanelController {
     private func observeServices() {
         withObservationTracking {
             _ = store.enabledServices
+            _ = store.providersAtOnce
             _ = store.primeTimeServices
             _ = store.updater.available
         } onChange: { [weak self] in
@@ -260,6 +288,9 @@ final class BezelPanelController {
     private func panelMoved() {
         guard !isPlacing, isFloatingShown else { return }
         rememberFloatingPosition()
+        let previous = model.dashboardWidth
+        let size = size(for: .expanded)
+        if size.width != previous { relayout() }
     }
 
     private func rememberFloatingPosition() {
@@ -420,8 +451,14 @@ final class BezelPanelController {
         }
     }
 
+    private func hoverAreaChanged() {
+        cancel(&dwellTimer)
+        if model.state == .pill { hide(animated: false) }
+        if store.hoverEnabled, model.state == .hidden { updateDwell(at: NSEvent.mouseLocation) }
+    }
+
     private func updateDwell(at point: CGPoint) {
-        let atEdge = screenContaining(point).map { PanelLayout(screen: $0).isTrigger(point) } ?? false
+        let atEdge = screenContaining(point).map { PanelLayout(screen: $0).isTrigger(point, area: store.hoverArea) } ?? false
         guard atEdge else {
             cancel(&dwellTimer)
             return
@@ -440,7 +477,7 @@ final class BezelPanelController {
               let screen = screenContaining(point)
         else { return }
         let layout = PanelLayout(screen: screen)
-        guard layout.isTrigger(point) else { return }
+        guard layout.isTrigger(point, area: store.hoverArea) else { return }
 
         self.layout = layout
         anchorX = point.x
@@ -583,7 +620,7 @@ struct PanelRootView: View {
                     .onTapGesture(perform: onExpand)
                     .transition(.scale(scale: 0.9, anchor: .top).combined(with: .opacity))
             case .expanded:
-                ExpandedView(store: store)
+                ExpandedView(store: store, model: model)
                     .background(GeometryReader { geometry in
                         Color.clear.preference(key: DashboardHeightKey.self, value: geometry.size.height)
                     })

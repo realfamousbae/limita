@@ -1,5 +1,17 @@
 import Foundation
 
+enum HoverArea: String, CaseIterable {
+    case bothSides
+    case rightOfNotch
+
+    var title: String {
+        switch self {
+        case .bothSides: "Top edge (both sides)"
+        case .rightOfNotch: "Right of the notch"
+        }
+    }
+}
+
 /// Which services Limita tracks, persisted in `UserDefaults`.
 ///
 /// On first launch the set is auto-detected from what is installed; after that the
@@ -43,6 +55,20 @@ struct ServiceSettings: @unchecked Sendable {
     var hoverEnabled: Bool {
         get { defaults.object(forKey: Self.hoverKey) as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: Self.hoverKey) }
+    }
+
+    var providersAtOnce: Int? {
+        get {
+            guard let count = defaults.object(forKey: "providersAtOnce") as? Int,
+                  (1...Service.allCases.count).contains(count) else { return nil }
+            return count
+        }
+        nonmutating set { defaults.set(newValue, forKey: "providersAtOnce") }
+    }
+
+    var hoverArea: HoverArea {
+        get { defaults.string(forKey: "hoverArea").flatMap(HoverArea.init(rawValue:)) ?? .bothSides }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: "hoverArea") }
     }
 
     /// Whether the dashboard floats where the user left it instead of hanging from the

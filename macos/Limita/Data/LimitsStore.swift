@@ -93,6 +93,17 @@ final class LimitsStore {
             onHoverEnabledChange?(hoverEnabled)
         }
     }
+    var providersAtOnce: Int? {
+        didSet { settings.providersAtOnce = providersAtOnce }
+    }
+    var hoverArea: HoverArea {
+        didSet {
+            guard hoverArea != oldValue else { return }
+            settings.hoverArea = hoverArea
+            onHoverAreaChange?()
+        }
+    }
+    @ObservationIgnored var onHoverAreaChange: (() -> Void)?
     @ObservationIgnored var onHoverEnabledChange: ((Bool) -> Void)?
     /// Whether the dashboard floats where the user put it: it stays open until closed by
     /// the shortcut, the menu-bar icon or this toggle, on every Space. Saved with its position.
@@ -191,6 +202,8 @@ final class LimitsStore {
             return detected
         }
         enabledServices = Service.allCases.filter(enabled.contains)
+        providersAtOnce = settings.providersAtOnce
+        hoverArea = settings.hoverArea
         hoverEnabled = settings.hoverEnabled
         floatingEnabled = settings.floatingEnabled
         collapsedMeters = settings.collapsedMeters

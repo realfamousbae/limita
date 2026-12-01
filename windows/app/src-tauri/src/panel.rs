@@ -117,8 +117,10 @@ pub struct FloatingPayload {
 }
 
 #[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ModePayload {
     pub mode: Mode,
+    pub work_width: Option<f64>,
 }
 
 impl Panel {
@@ -162,6 +164,20 @@ impl Panel {
 
     pub fn mode(&self) -> Mode {
         self.lock().mode
+    }
+
+    pub fn presentation(&self) -> ModePayload {
+        Self::mode_payload(&self.lock())
+    }
+
+    fn mode_payload(state: &State) -> ModePayload {
+        ModePayload {
+            mode: state.mode,
+            work_width: state.anchor.map(|anchor| {
+                let screen = anchor.screen();
+                screen.work.width / screen.scale
+            }),
+        }
     }
 
     pub fn hover_pill(&self) -> bool {
@@ -252,12 +268,17 @@ impl Panel {
         if frame.x.round() == x && frame.y.round() == y {
             return;
         }
+        let previous_width = Self::mode_payload(&state).work_width;
         state.frame = Some(Area::new(x, y, frame.width, frame.height));
         state.pinned = Some((x, y));
         if let Some(screen) = screen_containing(&self.screens(&mut state), x, y) {
             state.anchor = Some(Anchor::Pinned { screen, x, y });
         }
         self.store.set_floating_position((x as i32, y as i32));
+        let presentation = Self::mode_payload(&state);
+        if presentation.work_width != previous_width {
+            let _ = self.app.emit("panel-work-width", presentation.work_width);
+        }
     }
 
     /// Drags the floating dashboard by its header. The ordinary one stays put.
@@ -486,7 +507,7 @@ impl Panel {
                 state.frame = None;
                 let _ = window.hide();
                 self.store.dismiss_setup_message();
-                let _ = self.app.emit("panel-mode", ModePayload { mode });
+                let _ = self.app.emit("panel-mode", Self::mode_payload(state));
                 // A closed floating dashboard leaves the hover pill to watch for again.
                 self.wake_hover_thread();
             }
@@ -505,7 +526,7 @@ impl Panel {
             state.size = None;
             state.pending_show = true;
             state.mode_changed_at = Some(Instant::now());
-            let _ = self.app.emit("panel-mode", ModePayload { mode });
+            let _ = self.app.emit("panel-mode", Self::mode_payload(state));
             self.store.refresh_if_older(15.0);
         } else {
             self.place(state);

@@ -754,11 +754,13 @@ button.reset-title:hover .caption,
 
 .activity-toggle-row {
   display: flex;
-  justify-content: flex-end;
-  padding: 2px 18px 12px;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 18px 10px;
 }
 
 .activity-toggle {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -901,10 +903,31 @@ button.reset-title:hover .caption,
   pointer-events: none;
 }
 
-/* The cards and their graphs share a horizontal position when the panel reaches the screen edge. */
-.dashboard.wide .provider-scroll { overflow-x: auto; scrollbar-width: thin; }
-.dashboard.wide .provider-scroll > .columns { width: max-content; min-width: 100%; }
-.dashboard.wide .provider-scroll .column { flex: 0 0 auto; }
+/* Keep the controls outside the clipped track so every card remains clickable. */
+.provider-strip {
+  display: grid;
+  grid-template-columns: var(--navigation-width) minmax(0, 1fr) var(--navigation-width);
+}
+.provider-strip .provider-content { min-width: 0; }
+.provider-viewport { overflow: clip; }
+.provider-viewport .provider-track {
+  width: calc((100% + 1px) / var(--visible-cards) * var(--track-cards) - 1px);
+}
+.provider-viewport .column {
+  box-sizing: border-box;
+  width: calc((100% + 1px) / var(--track-cards) - 1px);
+  flex: none;
+  min-width: 0;
+}
+.provider-viewport .divider.vertical { flex: 0 0 1px; }
+.provider-navigation {
+  display: grid;
+  place-items: center;
+  color: var(--caption);
+}
+.provider-navigation:hover, .provider-navigation:focus-visible { background: rgba(255, 255, 255, 0.08); }
+.provider-navigation .icon { transform: rotate(-90deg); }
+.provider-navigation:first-child .icon { transform: rotate(90deg); }
 .provider-glyph { font-size: 12px; }
 .spend-bars { display: flex; gap: 4px; }
 .spend-day { flex: 1; min-width: 0; display: grid; gap: 6px; text-align: center; }

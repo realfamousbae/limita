@@ -28,7 +28,7 @@ use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_notification::NotificationExt;
 
 use hotkeys::HotKeyCenter;
-use panel::{Mode, Panel};
+use panel::Panel;
 use settings_window::SettingsState;
 use tray::Tray;
 use updater::{UpdateView, Updater};
@@ -41,7 +41,9 @@ use updater::{UpdateView, Updater};
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Current {
-    mode: Mode,
+    #[serde(flatten)]
+    presentation: panel::ModePayload,
+    providers_at_once: Option<usize>,
     hover_pill: bool,
     floating: bool,
     /// Shown next to the app name, so a screenshot tells which version it is.
@@ -53,7 +55,8 @@ struct Current {
 #[tauri::command(async)]
 fn current(app: AppHandle, panel: State<'_, Arc<Panel>>, store: State<'_, Store>, updater: State<'_, Updater>) -> Current {
     Current {
-        mode: panel.mode(),
+        presentation: panel.presentation(),
+        providers_at_once: store.settings().providers_at_once(),
         hover_pill: panel.hover_pill(),
         floating: panel.floating(),
         version: app.package_info().version.to_string(),
@@ -215,6 +218,13 @@ fn settings_state(
 #[tauri::command(async)]
 fn set_hover_pill(enabled: bool, app: AppHandle, panel: State<'_, Arc<Panel>>) {
     panel.set_hover_pill(enabled);
+    settings_window::changed(&app);
+}
+
+#[tauri::command(async)]
+fn set_providers_at_once(count: Option<usize>, app: AppHandle, store: State<'_, Store>) {
+    store.settings().set_providers_at_once(count);
+    let _ = app.emit("providers-at-once", store.settings().providers_at_once());
     settings_window::changed(&app);
 }
 
@@ -499,6 +509,7 @@ pub fn run() {
             open_settings,
             settings_state,
             set_hover_pill,
+            set_providers_at_once,
             set_floating,
             set_launch_at_login,
             set_reset_notifications,

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import WebKit
 
-/// Every setting of the app, in four tabs. Changes apply at once; there is no Save.
+/// Changes made in Settings apply immediately.
 struct SettingsView: View {
     let store: LimitsStore
     let hotKeys: HotKeyCenter
@@ -13,6 +13,9 @@ struct SettingsView: View {
             GeneralSettings(store: store)
                 .tabItem { Label(SettingsTab.general.title, systemImage: SettingsTab.general.symbol) }
                 .tag(SettingsTab.general)
+            DashboardSettings(store: store)
+                .tabItem { Label(SettingsTab.dashboard.title, systemImage: SettingsTab.dashboard.symbol) }
+                .tag(SettingsTab.dashboard)
             ProviderSettings(store: store)
                 .tabItem { Label(SettingsTab.providers.title, systemImage: SettingsTab.providers.symbol) }
                 .tag(SettingsTab.providers)
@@ -63,6 +66,36 @@ private struct GeneralSettings: View {
                 }
             } header: {
                 Text("Notifications")
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct DashboardSettings: View {
+    @Bindable var store: LimitsStore
+
+    var body: some View {
+        let options = Set(1...max(1, store.enabledServices.count)).union([store.providersAtOnce].compactMap { $0 })
+        Form {
+            Section {
+                Picker("Providers at once", selection: $store.providersAtOnce) {
+                    Text("All").tag(Int?.none)
+                    ForEach(options.sorted(), id: \.self) { count in
+                        Text(count.formatted()).tag(Optional(count))
+                    }
+                }
+            } footer: {
+                Text("The dashboard shows as many full-size cards as fit on the screen.")
+            }
+            Section {
+                Picker("Hover area", selection: $store.hoverArea) {
+                    ForEach(HoverArea.allCases, id: \.self) { area in
+                        Text(area.title).tag(area)
+                    }
+                }
+            } footer: {
+                Text("On screens without a notch, the right-side preset uses the right half of the top edge.")
             }
         }
         .formStyle(.grouped)

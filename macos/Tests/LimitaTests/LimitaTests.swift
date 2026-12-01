@@ -739,6 +739,36 @@ final class LimitaTests: XCTestCase {
         XCTAssertFalse(layout.isTrigger(CGPoint(x: 200, y: 900)), "not at the edge")
     }
 
+    func testRightHoverAreaUsesNotchClearanceOrScreenMidpoint() {
+        let frame = CGRect(x: -1512, y: 120, width: 1512, height: 982)
+        let notched = PanelLayout(screenFrame: frame, menuBarHeight: 37, notchSpan: -852 ... -660)
+        let external = PanelLayout(screenFrame: frame, menuBarHeight: 24, notchSpan: nil)
+        let y = frame.maxY - 1
+        XCTAssertTrue(notched.isTrigger(CGPoint(x: -1100, y: y)))
+        XCTAssertFalse(notched.isTrigger(CGPoint(x: -1100, y: y), area: .rightOfNotch))
+        XCTAssertFalse(notched.isTrigger(CGPoint(x: -615, y: y), area: .rightOfNotch))
+        XCTAssertTrue(notched.isTrigger(CGPoint(x: -570, y: y), area: .rightOfNotch))
+        XCTAssertFalse(external.isTrigger(CGPoint(x: frame.midX - 1, y: y), area: .rightOfNotch))
+        XCTAssertTrue(external.isTrigger(CGPoint(x: frame.midX, y: y), area: .rightOfNotch))
+        XCTAssertFalse(external.isTrigger(CGPoint(x: frame.midX, y: y - 10), area: .rightOfNotch))
+    }
+
+    func testDashboardSettingsSurviveServiceChanges() throws {
+        let suite = "LimitaTests.dashboard." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = ServiceSettings(defaults: defaults)
+        XCTAssertNil(settings.providersAtOnce)
+        XCTAssertEqual(settings.hoverArea, .bothSides)
+        settings.providersAtOnce = 2
+        settings.hoverArea = .rightOfNotch
+        settings.save([.codex])
+        XCTAssertEqual(ServiceSettings(defaults: defaults).providersAtOnce, 2)
+        XCTAssertEqual(ServiceSettings(defaults: defaults).hoverArea, .rightOfNotch)
+        settings.providersAtOnce = nil
+        XCTAssertNil(settings.providersAtOnce)
+    }
+
     func testFrameStaysOutOfNotchAndOnScreen() {
         let layout = PanelLayout(
             screenFrame: CGRect(x: 0, y: 0, width: 1512, height: 982),
@@ -905,7 +935,7 @@ final class LimitaTests: XCTestCase {
 
     @MainActor
     func testPanelSizesFollowConnectedServices() {
-        XCTAssertEqual(BezelPanelController.expandedSize(services: 2).width, 2 * BezelPanelController.expandedSize(services: 1).width)
+        XCTAssertEqual(BezelPanelController.expandedSize(services: 2).width, 2 * BezelPanelController.expandedSize(services: 1).width + 1)
         XCTAssertLessThan(BezelPanelController.pillSize(services: 1).width, BezelPanelController.pillSize(services: 2).width)
         XCTAssertGreaterThan(BezelPanelController.expandedSize(services: 0).width, 0)
     }

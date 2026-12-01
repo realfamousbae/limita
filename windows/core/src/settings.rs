@@ -33,6 +33,7 @@ struct Stored {
     enabled_services: Option<Vec<String>>,
     /// Absent means on.
     hover_pill: Option<bool>,
+    providers_at_once: Option<serde_json::Value>,
     /// Whether the activity panel under the dashboard is open. Absent means closed.
     activity_expanded: Option<bool>,
     /// "week", "month" or "all". Absent means all.
@@ -81,6 +82,17 @@ impl ServiceSettings {
     pub fn set_hover_pill(&self, enabled: bool) {
         let mut stored = self.read();
         stored.hover_pill = Some(enabled);
+        self.write(&stored);
+    }
+
+    pub fn providers_at_once(&self) -> Option<usize> {
+        let count = self.read().providers_at_once?.as_u64()?;
+        usize::try_from(count).ok().filter(|count| (1..=Service::ALL.len()).contains(count))
+    }
+
+    pub fn set_providers_at_once(&self, count: Option<usize>) {
+        let mut stored = self.read();
+        stored.providers_at_once = count.filter(|count| (1..=Service::ALL.len()).contains(count)).map(serde_json::Value::from);
         self.write(&stored);
     }
 
@@ -251,6 +263,21 @@ mod tests {
 
         settings.save(&BTreeSet::new());
         assert_eq!(settings.load(|| [Service::Claude].into()), BTreeSet::new(), "an empty choice is kept");
+    }
+
+    #[test]
+    fn provider_count_survives_service_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = ServiceSettings { file: dir.path().join("settings.json") };
+        assert_eq!(settings.providers_at_once(), None);
+        settings.set_providers_at_once(Some(2));
+        settings.save(&[Service::Codex].into());
+        assert_eq!(settings.providers_at_once(), Some(2));
+        settings.set_providers_at_once(None);
+        assert_eq!(settings.providers_at_once(), None);
+        std::fs::write(&settings.file, r#"{"providersAtOnce":"invalid","hoverPill":false}"#).unwrap();
+        assert_eq!(settings.providers_at_once(), None);
+        assert!(!settings.hover_pill());
     }
 
     #[test]

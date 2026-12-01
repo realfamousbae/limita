@@ -19,7 +19,7 @@ use crate::panel::Panel;
 use crate::updater::Updater;
 
 pub const WINDOW: &str = "settings";
-const TABS: [&str; 4] = ["general", "providers", "shortcuts", "updates"];
+const TABS: [&str; 5] = ["general", "dashboard", "providers", "shortcuts", "updates"];
 
 /// Opens the window on `tab` ("general", "providers", "shortcuts" or "updates"), or
 /// where it was left. Call it off the main thread: on Windows, making a webview from a
@@ -76,6 +76,7 @@ pub fn changed(app: &AppHandle) {
 #[serde(rename_all = "camelCase")]
 pub struct SettingsState {
     general: General,
+    providers_at_once: Option<usize>,
     providers: Vec<view::ProviderRow>,
     deepseek: DeepSeek,
     shortcuts: Vec<ShortcutView>,
@@ -131,6 +132,7 @@ pub fn state(app: &AppHandle, store: &Store, panel: &Panel, hotkeys: &HotKeyCent
         .and_then(|data| data.balance.as_ref())
         .map_or("CNY".to_string(), |balance| balance.currency.clone());
     SettingsState {
+        providers_at_once: store.settings().providers_at_once(),
         general: General {
             hover_pill: panel.hover_pill(),
             floating: panel.floating(),

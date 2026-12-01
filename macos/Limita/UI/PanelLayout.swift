@@ -35,11 +35,15 @@ struct PanelLayout: Equatable {
         )
     }
 
-    func isTrigger(_ point: CGPoint) -> Bool {
+    func isTrigger(_ point: CGPoint, area: HoverArea = .bothSides) -> Bool {
         guard point.y >= screenFrame.maxY - Self.triggerHeight,
               point.x >= screenFrame.minX, point.x <= screenFrame.maxX
         else { return false }
-        return !(excludedSpan?.contains(point.x) ?? false)
+        guard !(excludedSpan?.contains(point.x) ?? false) else { return false }
+        if area == .rightOfNotch {
+            return point.x >= (excludedSpan?.upperBound ?? screenFrame.midX)
+        }
+        return true
     }
 
     /// A frame below the menu bar. A supplied anchor avoids the notch; without an
@@ -78,13 +82,17 @@ struct PanelLayout: Equatable {
     /// corner. A screen that has since gone leaves the window on the nearest one left.
     static func pinnedFrame(size: CGSize, topLeft: CGPoint, visibleFrames: [CGRect]) -> CGRect {
         let unclamped = CGRect(x: topLeft.x, y: topLeft.y - size.height, width: size.width, height: size.height)
-        guard let screen = visibleFrames.min(by: { distance(topLeft, $0) < distance(topLeft, $1) }) else {
+        guard let screen = nearestVisibleFrame(to: topLeft, in: visibleFrames) else {
             return unclamped
         }
         // A window larger than the screen keeps its top-left corner on it.
         let x = max(screen.minX, min(topLeft.x, screen.maxX - size.width))
         let top = min(screen.maxY, max(topLeft.y, screen.minY + size.height))
         return CGRect(x: x, y: top - size.height, width: size.width, height: size.height)
+    }
+
+    static func nearestVisibleFrame(to point: CGPoint, in frames: [CGRect]) -> CGRect? {
+        frames.min { distance(point, $0) < distance(point, $1) }
     }
 
     private static func distance(_ point: CGPoint, _ rect: CGRect) -> CGFloat {
