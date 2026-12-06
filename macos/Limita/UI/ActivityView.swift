@@ -187,7 +187,7 @@ private struct ActivityColumn: View {
 struct ActivityCalendar: View {
     let grid: ActivityGrid
     let service: Service
-    var chipText: (ActivityGrid.Day) -> String = { TokenFormat.thousands($0.tokens) }
+    var chipText: (ActivityGrid.Day) -> String = { TokenFormat.count($0.tokens) }
     var dayDetails: ((ActivityGrid.Day) -> String?)?
     let onWidthChange: (CGFloat) -> Void
 

@@ -1312,13 +1312,10 @@ final class LimitaTests: XCTestCase {
     }
 
     func testTokenFormats() {
-        XCTAssertEqual(TokenFormat.compact(950), "950")
-        XCTAssertEqual(TokenFormat.compact(12_340), "12.3K")
-        XCTAssertEqual(TokenFormat.compact(185_862_783), "186M")
-        XCTAssertEqual(TokenFormat.compact(2_000_000), "2M")
-        XCTAssertEqual(TokenFormat.thousands(0), "0K")
-        XCTAssertEqual(TokenFormat.thousands(300), "<1K")
-        XCTAssertEqual(TokenFormat.thousands(12_345_678), "12,346K")
+        XCTAssertEqual(TokenFormat.count(0), "0")
+        XCTAssertEqual(TokenFormat.count(300), "300")
+        XCTAssertEqual(TokenFormat.count(12_340), "12,340")
+        XCTAssertEqual(TokenFormat.count(12_345_678), "12,345,678")
     }
 
     func testDayStatsReadsTheOldFormatAndMergesUpwards() throws {

@@ -635,7 +635,7 @@ pub fn grid_with_weeks(service: Service, days: &Days, period: Period, today: Nai
     for day in grid.cells.iter_mut().flatten().flatten() {
         let tokens = days.get(&day.key).map_or(0, |stats| stats.tokens);
         day.level = level(tokens, &active);
-        day.chip = thousands(tokens);
+        day.chip = grouped(tokens);
     }
     grid.summary = summary(&shown_days);
     grid
@@ -846,19 +846,6 @@ fn gpt_model_name(rest: &str) -> Option<String> {
     Some(format!("{name} {}", versions[0]))
 }
 
-/// "950", "12.3K", "4.5M", "1.2B".
-pub fn compact(tokens: u64) -> String {
-    let value = tokens as f64;
-    for (size, suffix) in [(1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")] {
-        if value >= size {
-            let scaled = value / size;
-            let text = if scaled >= 100.0 { format!("{scaled:.0}") } else { format!("{scaled:.1}").replace(".0", "") };
-            return text + suffix;
-        }
-    }
-    tokens.to_string()
-}
-
 /// "3,685".
 pub fn grouped(value: u64) -> String {
     let digits = value.to_string();
@@ -870,15 +857,6 @@ pub fn grouped(value: u64) -> String {
         out.push(ch);
     }
     out
-}
-
-/// Thousands with separators, for the chip over a hovered day: "0K", "<1K", "12,346K".
-pub fn thousands(tokens: u64) -> String {
-    match tokens {
-        0 => "0K".into(),
-        1..500 => "<1K".into(),
-        _ => grouped((tokens + 500) / 1000) + "K",
-    }
 }
 
 #[cfg(test)]
@@ -1038,14 +1016,10 @@ mod tests {
 
     #[test]
     fn token_formats() {
-        assert_eq!(compact(950), "950");
-        assert_eq!(compact(12_340), "12.3K");
-        assert_eq!(compact(185_862_783), "186M");
-        assert_eq!(compact(2_000_000), "2M");
-        assert_eq!(thousands(0), "0K");
-        assert_eq!(thousands(300), "<1K");
-        assert_eq!(thousands(12_345_678), "12,346K");
-        assert_eq!(thousands(999_400), "999K");
+        assert_eq!(grouped(0), "0");
+        assert_eq!(grouped(300), "300");
+        assert_eq!(grouped(12_340), "12,340");
+        assert_eq!(grouped(12_345_678), "12,345,678");
         assert_eq!(grouped(3685), "3,685");
     }
 

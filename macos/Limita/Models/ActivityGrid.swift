@@ -246,28 +246,6 @@ extension Calendar {
 }
 
 enum TokenFormat {
-    /// "950", "12.3K", "4.5M", "1.2B".
-    static func compact(_ tokens: Int) -> String {
-        let value = Double(tokens)
-        let units: [(Double, String)] = [(1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")]
-        for (size, suffix) in units where value >= size {
-            let scaled = value / size
-            let text = scaled >= 100
-                ? String(format: "%.0f", scaled)
-                : String(format: "%.1f", scaled).replacingOccurrences(of: ".0", with: "")
-            return text + suffix
-        }
-        return "\(tokens)"
-    }
-
-    /// Thousands with separators, for the chip over a hovered day: "0K", "<1K", "12,346K".
-    static func thousands(_ tokens: Int) -> String {
-        if tokens == 0 { return "0K" }
-        if tokens < 500 { return "<1K" }
-        let value = (tokens + 500) / 1000
-        return value.formatted(.number.locale(.english).grouping(.automatic)) + "K"
-    }
-
     /// "3,685".
     static func count(_ value: Int) -> String {
         value.formatted(.number.locale(.english).grouping(.automatic))
