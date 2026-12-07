@@ -2,6 +2,8 @@
 // bar, download links from the latest GitHub release, and the language choice.
 // The replica is always in English, like the app.
 
+import { mountSnowify } from "./snowify.mjs";
+
 (() => {
   "use strict";
 
@@ -449,7 +451,7 @@
     // Clicking elsewhere or Escape closes the dashboard, as in the app.
     document.addEventListener("pointerdown", (event) => {
       if (stage.dataset.state !== "dashboard" || !finePointer.matches) return;
-      if (event.target.closest(".dashboard, .mb-glyph, .pill")) return;
+      if (event.target.closest(".dashboard, .mb-glyph, .mb-snow, .pill")) return;
       setState("hidden");
     });
     document.addEventListener("keydown", (event) => {
@@ -537,5 +539,8 @@
   renderHeatmaps();
   renderSchedule();
   startStage();
+  const snowToggle = document.querySelector(".mb-snow");
+  mountSnowify(snowToggle, { defaultEnabled: true });
+  snowToggle.hidden = false;
   resolveDownloads();
 })();

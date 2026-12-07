@@ -23,6 +23,7 @@
   --peak: #ff732e;
   --gutter: 16px;
   --measure: 64ch;
+  --snowify-z-index: 11;
   font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 15px;
   line-height: 1.6;
@@ -108,6 +109,8 @@ a { color: inherit; }
 .menubar a:hover,
 .menubar button:hover { background: rgba(255, 255, 255, 0.12); }
 
+.menubar .mb-snow[hidden] { display: none; }
+
 .mb-app { font-weight: 700; }
 
 .mb-menus { display: flex; gap: 2px; }
@@ -119,7 +122,8 @@ a { color: inherit; }
   gap: 4px;
 }
 
-.mb-glyph {
+.mb-glyph,
+.mb-snow {
   font: inherit;
   background: none;
   border: 0;
@@ -132,7 +136,8 @@ a { color: inherit; }
   filter: invert(1);
 }
 
-.mb-glyph[aria-expanded="true"] { background: rgba(255, 255, 255, 0.18); }
+.mb-glyph[aria-expanded="true"],
+.mb-snow[aria-pressed="true"] { background: rgba(255, 255, 255, 0.18); }
 
 /* The language, drawn like the input-source indicator: the current one is filled. */
 .mb-lang {
