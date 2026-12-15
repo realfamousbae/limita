@@ -7,13 +7,19 @@ on:
   pull_request:
     paths: ["macos/**", "assets/**", "scripts/**", ".github/workflows/macos.yml"]
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS image for testing and packaging
+        type: choice
+        options: [macos-15, macos-26, macos-26-intel]
+        default: macos-15
 
 permissions:
   contents: read
 
 jobs:
   swift:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     steps:
       - uses: actions/checkout@v4
       - name: Test the macOS app
