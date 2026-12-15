@@ -14,7 +14,9 @@
 //! Windows are classified by `window_minutes` rather than by the `primary`/`secondary`
 //! key, since those names describe ordering, not duration.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use serde::Deserialize;
 
@@ -30,48 +32,60 @@ pub const STALE_AFTER: f64 = 30.0 * 60.0;
 pub struct CodexLimitsReader {
     pub sessions_dir: PathBuf,
     pub archived_sessions_dir: PathBuf,
+    cache: Arc<Mutex<HashMap<PathBuf, Rollout>>>,
+}
+
+#[derive(Debug)]
+struct Rollout {
+    modified: Timestamp,
+    size: u64,
+    snapshot: Option<LimitSnapshot>,
 }
 
 impl Default for CodexLimitsReader {
     fn default() -> Self {
         let codex = paths::codex_dir();
-        Self {
-            sessions_dir: codex.join("sessions"),
-            archived_sessions_dir: codex.join("archived_sessions"),
-        }
+        Self::new(codex.join("sessions"), codex.join("archived_sessions"))
     }
 }
 
 impl CodexLimitsReader {
+    pub fn new(sessions_dir: PathBuf, archived_sessions_dir: PathBuf) -> Self {
+        Self { sessions_dir, archived_sessions_dir, cache: Arc::default() }
+    }
+
     /// Never fails: every failure is `Unavailable` with a reason for the user.
     pub fn read(&self, now: Timestamp) -> ServiceState {
         let files = self.session_files_newest_first();
+        let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        // Retain only the newest candidate and any newer empty rollouts.
+        let mut previous = std::mem::take(&mut *cache);
         if files.is_empty() {
             return ServiceState::Unavailable("Codex CLI not found or has no sessions yet".into());
         }
-        for (path, modified) in files {
-            if let Some(snapshot) = last_snapshot(&path, modified.unwrap_or(now)) {
+        for (path, metadata) in files {
+            let Some((modified, size)) = metadata else { continue };
+            let entry = previous.remove(&path)
+                .filter(|item| item.modified == modified && item.size == size)
+                .unwrap_or_else(|| Rollout { modified, size, snapshot: last_snapshot(&path, modified) });
+            let snapshot = entry.snapshot.clone();
+            cache.insert(path, entry);
+            if let Some(snapshot) = snapshot {
                 return ServiceState::from_snapshot(snapshot, STALE_AFTER, now);
             }
         }
         ServiceState::Unavailable("Codex sessions contain no limit data yet".into())
     }
 
-    fn session_files_newest_first(&self) -> Vec<(PathBuf, Option<Timestamp>)> {
+    fn session_files_newest_first(&self) -> Vec<(PathBuf, Option<(Timestamp, u64)>)> {
         let mut files = Vec::new();
         collect_rollouts(&self.sessions_dir, true, &mut files);
         collect_rollouts(&self.archived_sessions_dir, false, &mut files);
-        let mut dated: Vec<_> = files
-            .into_iter()
-            .map(|path| {
-                let modified = std::fs::metadata(&path)
-                    .and_then(|m| m.modified())
-                    .ok()
-                    .map(Timestamp::from);
-                (path, modified)
-            })
-            .collect();
-        dated.sort_by_key(|entry| std::cmp::Reverse(entry.1));
+        let mut dated: Vec<_> = files.into_iter().map(|path| {
+            let stamp = std::fs::metadata(&path).ok().and_then(|meta| Some((meta.modified().ok()?.into(), meta.len())));
+            (path, stamp)
+        }).collect();
+        dated.sort_by_key(|entry| std::cmp::Reverse(entry.1.map(|(date, _)| date)));
         dated
     }
 }
@@ -243,14 +257,17 @@ mod tests {
         set_file_mtime(&valid, FileTime::from_unix_time(100, 0)).unwrap();
         set_file_mtime(&empty, FileTime::from_unix_time(200, 0)).unwrap();
 
-        let reader = CodexLimitsReader {
-            sessions_dir: root.path().join("sessions"),
-            archived_sessions_dir: archived,
-        };
+        let reader = CodexLimitsReader::new(root.path().join("sessions"), archived);
         let state = reader.read(from_unix(200.0).unwrap());
         let snapshot = state.snapshot().unwrap();
         assert_eq!(snapshot.five_hour.unwrap().used_percent, 42.0);
         assert_eq!(snapshot.seven_day.unwrap().used_percent, 73.0);
+        assert_eq!(reader.cache.lock().unwrap().len(), 2);
+        assert!(reader.read(from_unix(4000.0).unwrap()).is_stale());
+        std::fs::write(&empty, std::fs::read(&valid).unwrap()).unwrap();
+        set_file_mtime(&empty, FileTime::from_unix_time(200, 0)).unwrap();
+        assert_eq!(reader.read(from_unix(201.0).unwrap()).snapshot().unwrap().captured_at, from_unix(200.0).unwrap());
+        assert_eq!(reader.cache.lock().unwrap().len(), 1);
     }
 
     #[test]
@@ -265,10 +282,7 @@ mod tests {
         ];
         std::fs::write(sessions.join("rollout-a.jsonl"), lines.join("\n")).unwrap();
 
-        let reader = CodexLimitsReader {
-            sessions_dir: sessions,
-            archived_sessions_dir: root.path().join("missing"),
-        };
+        let reader = CodexLimitsReader::new(sessions, root.path().join("missing"));
         let state = reader.read(parse_flexible("2026-09-23T11:35:00Z").unwrap());
         let snapshot = state.snapshot().unwrap();
         assert_eq!(snapshot.five_hour.unwrap().used_percent, 1.0);

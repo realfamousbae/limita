@@ -2,7 +2,7 @@
 //!
 //! - `--capture-claude-status`: Claude Code's status-line command (see `statusline`).
 //!   A GUI executable has no usable stdout on Windows, hence this separate console tool.
-//! - `--dump`: reads every source once and prints what Limita would show.
+//! - `--dump`: reports installation paths. Only a fixture profile queries providers.
 //! - `--remove-hook`: restores Claude Code's own status line before a manual uninstall.
 
 use std::io::{Read, Write};
@@ -10,7 +10,7 @@ use std::io::{Read, Write};
 use chrono::Utc;
 use limita_core::statusline::{self, Configurator};
 use limita_core::store::{Sources, Store};
-use limita_core::{claude_cache::ClaudeStatusCache, codex_live::CodexLiveClient, locator, paths, view, Service};
+use limita_core::{claude_cache::ClaudeStatusCache, codex_live::CodexLiveClient, locator, paths, view};
 
 fn main() {
     let arguments: Vec<String> = std::env::args().collect();
@@ -57,41 +57,47 @@ fn remove_hook() -> i32 {
 fn dump() -> i32 {
     println!("home:            {}", paths::home().display());
     println!("app data:        {}", paths::app_data().display());
-    println!("claude CLI:      {}", describe(locator::find("claude")));
-    println!("codex CLI:       {}", describe(locator::find("codex")));
+    if !limita_core::providers::is_demo() {
+        println!("claude CLI:      {}", describe(locator::find("claude")));
+        println!("codex CLI:       {}", describe(locator::find("codex")));
+    }
     println!("codex to start:  {}", describe(CodexLiveClient::default().find_executable()));
     let credentials = paths::claude_dir().join(".credentials.json");
     println!("claude login:    {} ({})", credentials.display(), if credentials.is_file() { "found" } else { "missing" });
     #[cfg(windows)]
     println!("git bash:        {}", describe(statusline::git_bash()));
+    let demo = limita_core::providers::is_demo();
     if let Ok(executable) = std::env::current_exe() {
         let configurator = Configurator::new(executable);
-        println!("status line:     {:?}", configurator.status());
+        if demo {
+            println!("status line:     {}", status_label(configurator.status()));
+        }
         println!("stable location: {}", configurator.is_running_from_stable_location());
     }
     println!();
+    if !demo {
+        // Do not construct production Sources. Even a refresh with an in-memory
+        // ledger can read account secrets and spawn a signed-in Codex CLI.
+        println!("Discovery only. Set LIMITA_FAKE_PROVIDERS=1 for a fixture dashboard.");
+        println!();
+        println!("{}", serde_json::json!({
+            "mode": "discovery",
+            "version": env!("CARGO_PKG_VERSION"),
+            "arch": std::env::consts::ARCH,
+            "services": []
+        }));
+        return 0;
+    }
 
-    // All services, and settings and seen resets in throwaway files so the app's are
-    // untouched: a reset seen here must still be announced by the app. The DeepSeek
-    // balance is read with the stored key, but its history stays in memory, so a dump
-    // never adds a reading to the app's.
-    let mut sources = Sources::standard(None);
-    let temp = |name: &str| std::env::temp_dir().join(format!("limita-dump-{name}-{}.json", std::process::id()));
-    sources.settings.file = temp("settings");
-    sources.resets_file = temp("resets");
-    sources.ledger_file = None;
-    let files = [sources.settings.file.clone(), sources.resets_file.clone()];
-    let store = Store::new(sources, || Service::ALL.into(), || {});
+    // Keep settings, seen resets and spending in memory. A diagnostic read must
+    // never rotate a provider session or change what the app would announce.
+    let store = Store::diagnostic(Sources::standard(None));
     if let Some(worker) = store.refresh(true) {
         let _ = worker.join();
     }
     for worker in store.refresh_resets() {
         let _ = worker.join();
     }
-    for file in files {
-        let _ = std::fs::remove_file(file);
-    }
-
     let snapshot = store.snapshot();
     let now = Utc::now();
     println!("{}", view::tray(&snapshot, now).tooltip);
@@ -103,6 +109,30 @@ fn dump() -> i32 {
     0
 }
 
+/// An existing command may contain API keys or personal shell arguments.
+fn status_label(status: Result<statusline::Status, String>) -> &'static str {
+    match status {
+        Ok(statusline::Status::NotConfigured) => "not configured",
+        Ok(statusline::Status::Foreign(_)) => "custom command",
+        Ok(statusline::Status::Installed { wrapped: Some(_), .. }) => "Limita with a custom command",
+        Ok(statusline::Status::Installed { .. }) => "Limita",
+        Err(_) => "could not read settings",
+    }
+}
+
 fn describe(path: Option<std::path::PathBuf>) -> String {
     path.map_or("not found".into(), |p| p.display().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn status_does_not_print_shell_commands() {
+        let command = "custom-command private-value".to_owned();
+        assert_eq!(status_label(Ok(statusline::Status::Foreign(command.clone()))), "custom command");
+        let installed = statusline::Status::Installed { executable: "Limita".into(), wrapped: Some(command) };
+        assert_eq!(status_label(Ok(installed)), "Limita with a custom command");
+    }
 }

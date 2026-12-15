@@ -310,7 +310,11 @@ impl Configurator {
     }
 
     fn load_settings(&self) -> Result<Map<String, Value>, String> {
-        let Ok(data) = std::fs::read(&self.settings_file) else { return Ok(Map::new()) };
+        let data = match std::fs::read(&self.settings_file) {
+            Ok(data) => data,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Map::new()),
+            Err(error) => return Err(format!("Could not read Claude Code settings: {error}")),
+        };
         if data.iter().all(u8::is_ascii_whitespace) {
             return Ok(Map::new());
         }
@@ -530,6 +534,17 @@ mod tests {
         assert!(!fixture.configurator("/Apps/Limita/target/release/limita-cli").is_running_from_stable_location());
         assert!(!fixture.configurator("/Downloads/limita-cli.exe").is_running_from_stable_location());
         assert!(!fixture.configurator("/Appsx/limita-cli.exe").is_running_from_stable_location());
+    }
+
+    #[test]
+    fn unreadable_settings_are_not_treated_as_an_empty_config() {
+        let fixture = Fixture::new();
+        std::fs::create_dir(fixture.root.join("settings.json")).unwrap();
+        let config = fixture.configurator(APP);
+        assert!(config.status().is_err());
+        assert!(config.install().is_err());
+        assert!(config.uninstall().is_err());
+        assert!(config.settings_file.is_dir());
     }
 
     #[test]

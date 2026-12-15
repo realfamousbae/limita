@@ -1,4 +1,4 @@
-// The Settings window: General, Providers, Shortcuts and Updates, as on macOS
+// The Settings window: General, Dashboard, Providers, Shortcuts and Updates, as on macOS
 // (`SettingsView.swift`). Changes apply at once; Rust owns every value and sends the
 // whole state back after each change (`settings_window.rs`).
 
@@ -46,6 +46,7 @@ interface Shortcut {
 }
 
 interface SettingsState {
+  saveError?: string | null;
   providersAtOnce: number | null;
   general: { hoverPill: boolean; floating: boolean; launchAtLogin: boolean; resetNotifications: boolean; balanceAlerts: boolean };
   providers: Provider[];
@@ -64,6 +65,7 @@ interface SettingsState {
 
 const root = document.getElementById("settings")!;
 let state: SettingsState | null = null;
+let commandError: string | null = null;
 /** Rust names the tab to open on (`settings_window.rs`, `open`). */
 let tab: Tab = tabFrom((window as { __LIMITA_SETTINGS_TAB__?: string }).__LIMITA_SETTINGS_TAB__ ?? location.hash) ?? "general";
 
@@ -77,6 +79,8 @@ let thresholdDraft: string | null = null;
 /** The shortcut being recorded, and why the last key press was not taken. */
 let recording: string | null = null;
 let recordError: string | null = null;
+let recorderSession = 0;
+let recordingPending = false;
 
 function tabFrom(text: string): Tab | null {
   const id = text.replace(/^#/, "");
@@ -108,12 +112,27 @@ function button(text: string | Node, className: string, onClick: () => void, dis
 }
 
 /** A switch with its title and what it does. */
-function toggle(title: string, detail: string, checked: boolean, change: (on: boolean) => void): HTMLElement {
+function toggle(title: string, detail: string, checked: boolean, change: (on: boolean) => Promise<unknown>): HTMLElement {
   const input = document.createElement("input");
   input.type = "checkbox";
   input.className = "switch";
+  input.id = `switch-${title.toLowerCase().replace(/ /g, "-")}`;
   input.checked = checked;
-  input.addEventListener("change", () => change(input.checked));
+  input.addEventListener("click", (event) => {
+    if (input.getAttribute("aria-busy") === "true") event.preventDefault();
+  });
+  input.addEventListener("change", async () => {
+    input.setAttribute("aria-busy", "true");
+    commandError = null;
+    try {
+      await change(input.checked);
+    } catch (error) {
+      commandError = String(error);
+      render();
+    } finally {
+      input.removeAttribute("aria-busy");
+    }
+  });
   return el("label", "row", el("div", "row-text", el("div", "row-title", title), el("div", "row-detail", detail)), input);
 }
 
@@ -126,7 +145,7 @@ function section(title: string | null, ...rows: (Node | null | false)[]): HTMLEl
 }
 
 function badge(service: Service): HTMLElement {
-  if (providerUsesSettings(service)) return el("span", "badge", reportsSpending(service) ? "$" : "◷");
+  if (providerUsesSettings(service)) return el("span", "badge external", reportsSpending(service) ? "$" : "◷");
   const img = document.createElement("img");
   img.className = "logo";
   img.src = `/logos/${service}.png`;
@@ -141,10 +160,10 @@ function general(s: SettingsState): HTMLElement[] {
   return [
     section(
       "Dashboard",
-      toggle("Hover pill", "Resting the cursor at the top edge of a screen shows a pill with the limits.", g.hoverPill, (on) =>
+      toggle("Hover pill", "Rest the cursor near the middle of the top edge of a screen to see your limits.", g.hoverPill, (on) =>
         invoke("set_hover_pill", { enabled: on }),
       ),
-      toggle("Floating window", "The dashboard stays open where you drag it, above other windows.", g.floating, (on) =>
+      toggle("Floating window", "Keep the dashboard above other windows. Drag it to move it, or press Ctrl+Alt+C in the dashboard to center it.", g.floating, (on) =>
         invoke("set_floating", { enabled: on }),
       ),
       toggle("Launch at login", "Limita starts with Windows and waits in the tray.", g.launchAtLogin, (on) =>
@@ -171,7 +190,7 @@ function dashboard(s: SettingsState): HTMLElement[] {
   const connected = s.providers.filter((provider) => provider.enabled).length;
   const counts = new Set(Array.from({ length: Math.max(1, connected) }, (_, index) => index + 1));
   if (s.providersAtOnce !== null) counts.add(s.providersAtOnce);
-  for (const count of counts) select.append(new Option(String(count), String(count)));
+  for (const count of [...counts].sort((a, b) => a - b)) select.append(new Option(String(count), String(count)));
   select.value = s.providersAtOnce === null ? "" : String(s.providersAtOnce);
   select.addEventListener("change", () =>
     invoke("set_providers_at_once", { count: select.value ? Number(select.value) : null }),
@@ -188,11 +207,18 @@ function providers(s: SettingsState): HTMLElement[] {
       : (provider.id === "deepseek" || providerUsesSettings(provider.id))
         ? null
         : button("Connect", "button primary", () => invoke("connect", { service: provider.id }));
+    if (action) {
+      action.id = `connection-${provider.id}`;
+      action.setAttribute("aria-label", `${action.textContent} ${provider.name}`);
+      action.disabled = saving.has(provider.id) || (provider.id === "opencode-api" && openCodeSignIn);
+    }
+    const status = el("div", `row-detail${provider.failed ? " failed" : ""}`, provider.status);
+    status.id = `status-${provider.id}`;
     const head = el(
       "div",
       "provider-head",
       badge(provider.id),
-      el("div", "row-text", el("div", "provider-name", provider.name), el("div", `row-detail${provider.failed ? " failed" : ""}`, provider.status)),
+      el("div", "row-text", el("div", "provider-name", provider.name), status),
       action,
     );
     const rows: (HTMLElement | null)[] = [head];
@@ -205,30 +231,53 @@ function providers(s: SettingsState): HTMLElement[] {
       rows.push(el("div", "row", el("p", "message", provider.setupMessage), button("OK", "button", () => invoke("dismiss_setup"))));
     }
     if (provider.interval) rows.push(intervalRow(provider.id, provider.interval));
-    return section(null, ...rows);
+    const group = section(null, ...rows);
+    group.setAttribute("aria-label", provider.name);
+    return group;
   });
 }
 
 let openCodeSignIn = false;
 let openCodeCode: string | null = null;
 const externalErrors = new Map<Service, string>();
+const saving = new Set<Service>();
+
+// Keep unsent credentials in their password inputs only, never in the Settings
+// snapshot, storage, URLs or events. Drop these nodes on success/cancel/close.
+const connectionFields = new Map<Service, { key: HTMLInputElement; workspace: HTMLInputElement; editing: boolean }>();
+
+function clearConnection(service: Service) {
+  const fields = connectionFields.get(service);
+  if (fields) fields.key.value = fields.workspace.value = "";
+  connectionFields.delete(service);
+  externalErrors.delete(service);
+}
 
 function externalProvider(provider: Provider): HTMLElement {
   const node = el("div", "external-provider");
+  const actions = el("div", "provider-actions");
   const open = button(provider.id === "zai-api" ? "Open billing" : "Provider setup", "link",
     () => invoke("open_link", { link: provider.id }));
+  open.append(icon("external"));
+  const help = (hint: string) => el("div", "provider-help", hint && el("p", "row-detail", hint), open);
   if (provider.id === "zai-api") {
     const error = el("p", "row-detail failed", externalErrors.get(provider.id) ?? "");
+    error.setAttribute("role", "status");
     const run = async (command: string) => {
+      if (saving.has(provider.id)) return;
+      saving.add(provider.id);
       externalErrors.delete(provider.id);
+      render();
       try { await invoke(command); }
       catch (failure) { externalErrors.set(provider.id, String(failure)); }
+      saving.delete(provider.id);
       await load();
     };
-    node.append(el("p", "row-detail", "Sign in to Z.ai and return here once Billing opens."),
-      button("Sign in to Z.ai", "button", () => run("begin_zai_sign_in")), " ",
-      button(provider.enabled ? "Reconnect" : "Finish connection", "button primary", () => run("finish_zai_sign_in")),
-      error, open);
+    actions.append(
+      button("Sign in to Z.ai", "button", () => run("begin_zai_sign_in"), saving.has(provider.id)),
+      button(provider.enabled ? "Reconnect" : "Finish connection", "button primary", () => run("finish_zai_sign_in"), saving.has(provider.id)),
+    );
+    node.append(actions, error, help("Sign in to Z.ai and return here once Billing opens."));
     return node;
   }
   if (provider.id === "opencode-api") {
@@ -244,6 +293,7 @@ function externalProvider(provider: Provider): HTMLElement {
         openCodeCode = await invoke<string>("begin_opencode_sign_in");
         render();
         await invoke("finish_opencode_sign_in");
+        clearConnection(provider.id);
       } catch (failure) {
         externalErrors.set(provider.id, String(failure));
       } finally {
@@ -251,50 +301,84 @@ function externalProvider(provider: Provider): HTMLElement {
         openCodeSignIn = false;
         await load();
       }
-    });
-    node.append(auth,
-      el("p", "row-detail", openCodeCode ? `OpenCode sign-in code: ${openCodeCode}` : ""),
-      el("p", "row-detail failed", externalErrors.get(provider.id) ?? ""));
+    }, saving.has(provider.id));
+    auth.id = "opencode-sign-in";
+    actions.append(auth);
   }
   const cli = provider.id.startsWith("qwen-");
-  const key = document.createElement("input");
-  key.type = "password";
-  key.autocomplete = "off";
-  key.placeholder = "API key";
-  key.setAttribute("aria-label", "API key");
-  const workspace = document.createElement("input");
-  workspace.placeholder = provider.id === "qwen-api" ? "CLI profile (optional)" : "Workspace ID";
-  workspace.setAttribute("aria-label", workspace.placeholder);
-  const message = el("p", "row-detail failed");
-  message.setAttribute("role", "status");
+  let fields = connectionFields.get(provider.id);
+  if (!fields) {
+    const key = document.createElement("input");
+    key.id = `key-${provider.id}`;
+    key.type = "password";
+    key.autocomplete = "off";
+    key.placeholder = "API key";
+    key.setAttribute("aria-label", `${provider.name} API key`);
+    const workspace = document.createElement("input");
+    workspace.id = `workspace-${provider.id}`;
+    workspace.placeholder = provider.id === "qwen-api" ? "CLI profile (optional)" : "Workspace ID";
+    workspace.setAttribute("aria-label", `${provider.name} ${workspace.placeholder}`);
+    fields = { key, workspace, editing: false };
+    connectionFields.set(provider.id, fields);
+  }
+  const { key, workspace } = fields;
+  const busy = saving.has(provider.id) || (provider.id === "opencode-api" && openCodeSignIn);
+  key.disabled = workspace.disabled = busy;
   const form = el("div", "external-provider-form");
   const connect = button(provider.enabled ? "Save connection" : "Connect", "button primary", async () => {
-    if (connect instanceof HTMLButtonElement) connect.disabled = true;
+    if (busy || saving.has(provider.id) || (!cli && !key.value.trim())) return;
+    saving.add(provider.id);
+    externalErrors.delete(provider.id);
+    render();
     try {
       await invoke("connect_provider", { service: provider.id, key: key.value, workspace: workspace.value });
-      key.value = "";
-      await load();
+      clearConnection(provider.id);
     } catch (error) {
-      message.textContent = String(error);
-      if (connect instanceof HTMLButtonElement) connect.disabled = false;
+      externalErrors.set(provider.id, String(error));
+    } finally {
+      saving.delete(provider.id);
+      await load();
     }
+  }, busy || (!cli && !key.value.trim()));
+  connect.id = `save-${provider.id}`;
+  connect.setAttribute("aria-label", `${connect.textContent} ${provider.name}`);
+  key.oninput = () => { connect.disabled = busy || !key.value.trim(); };
+  form.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.target instanceof HTMLInputElement && !event.isComposing) connect.click();
   });
   if (!cli) form.append(key);
   if (provider.id === "qwen-api" || provider.id === "opencode-api") form.append(workspace);
-  form.append(connect, message);
-  form.hidden = provider.enabled;
-  if (provider.enabled) node.append(button("Change connection", "button", () => { form.hidden = !form.hidden; }));
+  form.append(connect);
+  form.hidden = provider.enabled && !fields.editing;
+  if (provider.enabled) {
+    const edit = button(fields.editing ? "Cancel" : "Change connection", "button", () => {
+      const startEditing = !fields.editing;
+      if (startEditing) fields.editing = true;
+      else clearConnection(provider.id);
+      render();
+      if (startEditing) document.getElementById(cli ? workspace.id : key.id)?.focus();
+    }, busy);
+    edit.id = `edit-${provider.id}`;
+    actions.append(edit);
+  }
+  if (actions.childElementCount) node.append(actions);
+  if (provider.id === "opencode-api" && openCodeCode) {
+    node.append(el("p", "row-detail", `OpenCode sign-in code: ${openCodeCode}`));
+  }
+  const message = el("p", "row-detail failed", externalErrors.get(provider.id) ?? "");
+  message.setAttribute("role", "status");
   const hint = provider.id === "qwen-api" ? "Use an Alibaba Cloud CLI profile with read access to billing."
     : cli ? "Install Bailian CLI and sign in to the international console."
     : provider.id === "openrouter" ? "A Management key also shows account credits and model history."
     : provider.id === "opencode-api" ? "Use a Console key with Usage read access." : "";
-  node.append(form, el("p", "row-detail", hint, hint && " ", open));
+  node.append(form, message, help(hint));
   return node;
 }
 
 function intervalRow(service: Service, picker: IntervalPicker): HTMLElement {
   const select = document.createElement("select");
   select.id = `interval-${service}`;
+  select.setAttribute("aria-label", picker.label);
   for (const choice of picker.choices) {
     const option = document.createElement("option");
     option.value = String(choice.seconds);
@@ -321,6 +405,7 @@ function deepseekRows(s: SettingsState, provider: Provider): HTMLElement[] {
   if (provider.enabled) {
     const input = document.createElement("input");
     input.id = "low-balance";
+    input.setAttribute("aria-label", "Low balance alert");
     input.className = "amount";
     input.inputMode = "decimal";
     input.placeholder = "Off";
@@ -349,6 +434,7 @@ function deepseekRows(s: SettingsState, provider: Provider): HTMLElement[] {
 function keyEntry(connected: boolean): HTMLElement {
   const input = document.createElement("input");
   input.id = "deepseek-key";
+  input.setAttribute("aria-label", "DeepSeek API key");
   input.type = "password";
   input.className = "key";
   input.placeholder = "sk-…";
@@ -409,9 +495,13 @@ function shortcuts(s: SettingsState): HTMLElement[] {
         const recorder = button(isRecording ? "Press keys…" : shortcut.text, `button recorder${isRecording ? " recording" : ""}`, () =>
           isRecording ? stopRecording() : startRecording(shortcut.id),
         );
+        recorder.id = `record-${shortcut.id}`;
+        recorder.setAttribute("aria-label", `${shortcut.title}, ${recorder.textContent}`);
         const off = button(icon("close"), "button icon-button", () => invoke("clear_hotkey", { action: shortcut.id }), shortcut.off);
+        off.id = `clear-${shortcut.id}`;
         off.title = "Turn this shortcut off";
         const reset = button(icon("reset"), "button icon-button", () => invoke("reset_hotkey", { action: shortcut.id }), shortcut.isDefault);
+        reset.id = `reset-${shortcut.id}`;
         reset.title = `Back to ${shortcut.defaultText}`;
         const problem = isRecording && recordError ? recordError : shortcut.failed ? "Another app uses this shortcut; pick another one." : null;
         return el(
@@ -436,8 +526,10 @@ function onRecordKey(event: KeyboardEvent) {
     stopRecording();
     return;
   }
-  if (MODIFIER_KEYS.includes(event.key)) return;
+  if (MODIFIER_KEYS.includes(event.key) || event.repeat || recordingPending) return;
   const action = recording;
+  const session = recorderSession;
+  recordingPending = true;
   invoke("set_hotkey", {
     action,
     keyCode: event.keyCode,
@@ -446,25 +538,30 @@ function onRecordKey(event: KeyboardEvent) {
     shift: event.shiftKey,
     win: event.metaKey,
   })
-    .then(() => stopRecording())
+    .then(() => { if (recorderSession === session) stopRecording(); })
     .catch((error) => {
+      if (recorderSession !== session) return;
+      recordingPending = false;
       recordError = String(error);
       render();
     });
 }
 
 function startRecording(action: string) {
-  stopRecording();
+  // Switching recorders keeps registration suspended, without racing a
+  // resume command against a second suspend.
+  if (!recording) invoke("suspend_hotkeys", { suspended: true });
+  ++recorderSession;
+  recordingPending = false;
   recording = action;
   recordError = null;
-  // The current shortcuts must not fire while new keys are pressed.
-  invoke("suspend_hotkeys", { suspended: true });
   window.addEventListener("keydown", onRecordKey, true);
   render();
 }
 
 function stopRecording() {
   if (!recording) return;
+  ++recorderSession;
   recording = null;
   recordError = null;
   window.removeEventListener("keydown", onRecordKey, true);
@@ -498,7 +595,7 @@ function updates(s: SettingsState): HTMLElement[] {
         "div",
         "row",
         el("div", "row-text", el("div", "row-title", `Limita ${u.available} is out`), notes),
-        el("div", "row-controls", button(u.installing ? "Installing…" : "Install and Relaunch", "button primary", () => invoke("install_update"), u.installing)),
+        el("div", "row-controls", button(u.installing ? "Installing…" : "Install and Relaunch", "button primary", () => invoke("install_update"), u.installing || u.checking)),
       ),
     );
   }
@@ -508,20 +605,38 @@ function updates(s: SettingsState): HTMLElement[] {
 
 // MARK: - Rendering
 
+function selectTab(next: Tab) {
+  if (next === tab) return;
+  stopRecording();
+  tab = next;
+  history.replaceState(null, "", `#${tab}`);
+  invoke("remember_settings_tab", { tab });
+  render();
+  document.getElementById(`tab-${tab}`)?.focus();
+  if (tab === "providers" || tab === "updates") load(false);
+}
+
 function tabBar(): HTMLElement {
-  return el(
-    "nav",
-    "tabs",
-    ...TABS.map(({ id, title }) =>
-      button(title, id === tab ? "tab selected" : "tab", () => {
-        if (id === tab) return;
-        stopRecording();
-        tab = id;
-        history.replaceState(null, "", `#${id}`);
-        render();
-      }),
-    ),
-  );
+  const bar = el("nav", "tabs");
+  bar.setAttribute("role", "tablist");
+  bar.setAttribute("aria-label", "Settings");
+  for (const { id, title } of TABS) {
+    const item = button(title, id === tab ? "tab selected" : "tab", () => selectTab(id));
+    item.id = `tab-${id}`;
+    item.tabIndex = id === tab ? 0 : -1;
+    item.setAttribute("role", "tab");
+    item.setAttribute("aria-selected", String(id === tab));
+    item.setAttribute("aria-controls", "settings-page");
+    bar.append(item);
+  }
+  bar.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const step = event.key === "ArrowRight" ? 1 : -1;
+    const index = TABS.findIndex(({ id }) => id === tab);
+    selectTab(TABS[(index + step + TABS.length) % TABS.length].id);
+    event.preventDefault();
+  });
+  return bar;
 }
 
 function render() {
@@ -530,17 +645,26 @@ function render() {
   const focused = document.activeElement as HTMLInputElement | null;
   const focusId = focused?.id;
   const selection = focusId && "selectionStart" in focused! ? [focused!.selectionStart, focused!.selectionEnd] : null;
-  const scroll = document.querySelector(".content")?.scrollTop ?? 0;
+  const page = document.querySelector<HTMLElement>(".content");
+  const scroll = page?.dataset.tab === tab ? page.scrollTop : 0;
 
   const pages: Record<Tab, (s: SettingsState) => HTMLElement[]> = { general, dashboard, providers, shortcuts, updates };
   const content = el("main", "content", ...pages[tab](state));
-  root.replaceChildren(tabBar(), content);
+  content.id = "settings-page";
+  content.dataset.tab = tab;
+  content.setAttribute("role", "tabpanel");
+  content.setAttribute("aria-labelledby", `tab-${tab}`);
+  const notice = state.saveError || commandError;
+  const error = el("p", "save-error", notice);
+  error.setAttribute("role", "alert");
+  error.hidden = !notice;
+  root.replaceChildren(tabBar(), error, content);
   content.scrollTop = scroll;
 
   if (focusId) {
     const again = document.getElementById(focusId) as HTMLInputElement | null;
     if (again && !again.disabled) {
-      again.focus();
+      again.focus({ preventScroll: true });
       if (selection && typeof again.setSelectionRange === "function") {
         try {
           again.setSelectionRange(selection[0], selection[1]);
@@ -553,43 +677,77 @@ function render() {
 }
 
 let loading = false;
-let reloadAfter = false;
+let reloadAfter: boolean | undefined;
+
+// A countdown tick only changes labels. Keep native input selection, IME
+// composition, open selects and partially typed values untouched in that case.
+function samePage(a: SettingsState, b: SettingsState) {
+  const relevant = (s: SettingsState) => {
+    if (tab === "providers") return [s.deepseek, s.providers.map(({ id, enabled, setupMessage, interval }) =>
+      [id, enabled, setupMessage, interval])];
+    if (tab === "general") return s.general;
+    if (tab === "dashboard") return [s.providersAtOnce, s.providers.filter((p) => p.enabled).length];
+    return s[tab];
+  };
+  return a.saveError === b.saveError && JSON.stringify(relevant(a)) === JSON.stringify(relevant(b));
+}
 
 /** Reads the whole state from Rust; changes that arrive meanwhile read it once more. */
-async function load() {
+async function load(force = true) {
   if (loading) {
-    reloadAfter = true;
+    reloadAfter = reloadAfter || force;
     return;
   }
   loading = true;
   try {
-    state = await invoke<SettingsState>("settings_state");
+    const next = await invoke<SettingsState>("settings_state");
+    const stable = !force && state && samePage(state, next);
+    for (const provider of next.providers) {
+      if (!provider.enabled && state?.providers.some((p) => p.id === provider.id && p.enabled)) {
+        clearConnection(provider.id);
+        if (provider.id === "deepseek") {
+          keyDraft = "";
+          thresholdDraft = keyError = null;
+          replacingKey = false;
+        }
+      }
+    }
+    state = next;
+    if (stable && tab === "providers") {
+      for (const provider of next.providers) {
+        const status = document.getElementById(`status-${provider.id}`);
+        if (!status) continue;
+        status.textContent = provider.status;
+        status.classList.toggle("failed", provider.failed);
+      }
+    } else if (!stable) render();
   } finally {
     loading = false;
   }
-  render();
-  if (reloadAfter) {
-    reloadAfter = false;
-    load();
+  if (reloadAfter !== undefined) {
+    const forceReload = reloadAfter;
+    reloadAfter = undefined;
+    load(forceReload);
   }
 }
 
 async function start() {
-  await document.fonts.load('10px "JetBrains Mono"');
-  await load();
-  for (const event of ["settings-changed", "view", "update", "hover-pill", "floating"]) {
-    await listen(event, () => load());
-  }
-  await listen<string>("settings-tab", (event) => {
-    const next = tabFrom(event.payload);
-    if (next && next !== tab) {
-      stopRecording();
-      tab = next;
-      render();
-    }
-  });
-  // A shortcut is recorded only while the window has the keyboard.
+  await Promise.all([
+    ...["settings-changed", "hover-pill", "floating"].map((event) => listen(event, () => load(false))),
+    listen("view", () => { if (tab === "providers") load(false); }),
+    listen("update", () => { if (tab === "updates") load(false); }),
+    listen<string>("settings-tab", (event) => {
+      const next = tabFrom(event.payload);
+      if (next) selectTab(next);
+    }),
+  ]);
   window.addEventListener("blur", () => stopRecording());
+  window.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || recording) return;
+    // Suppress the webview reload shortcut while editing credentials.
+    if (event.ctrlKey && event.code === "KeyR") event.preventDefault();
+  });
+  await load();
 }
 
 start();

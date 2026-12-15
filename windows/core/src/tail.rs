@@ -16,7 +16,10 @@ pub struct TailLines {
     /// Bytes read but not yet split into complete lines; always a file prefix of what remains.
     pending: Vec<u8>,
     finished: bool,
+    skipping: bool,
 }
+
+const MAX_RECORD: usize = 8 * 1024 * 1024;
 
 impl TailLines {
     pub fn open(path: &Path) -> Self {
@@ -32,6 +35,7 @@ impl TailLines {
             chunk_size: chunk_size.max(1),
             offset,
             pending: Vec::new(),
+            skipping: false,
         }
     }
 
@@ -48,6 +52,23 @@ impl TailLines {
         if file.seek(SeekFrom::Start(start)).is_err() || file.read_exact(&mut chunk).is_err() {
             self.finished = true;
             return;
+        }
+        // A provider can log a very large input (or an incomplete final record).
+        // Discard all its fragments, including the prefix in the next chunk.
+        if self.skipping || self.pending.len() + chunk.len() > MAX_RECORD {
+            match chunk.iter().rposition(|&b| b == b'\n') {
+                Some(index) if self.skipping || self.pending.len() + chunk.len() - index - 1 > MAX_RECORD => {
+                    chunk.truncate(index);
+                    self.pending.clear();
+                    self.skipping = false;
+                }
+                None => {
+                    chunk.clear();
+                    self.pending.clear();
+                    self.skipping = true;
+                }
+                _ => {}
+            }
         }
         chunk.extend_from_slice(&self.pending);
         self.pending = chunk;
@@ -68,7 +89,7 @@ impl Iterator for TailLines {
                 let line = self.pending.split_off(newline + 1);
                 self.pending.pop(); // the newline itself
                 let line = trim_cr(line);
-                if !line.is_empty() {
+                if !line.is_empty() && line.len() <= MAX_RECORD {
                     return Some(String::from_utf8_lossy(&line).into_owned());
                 }
                 continue; // blank line (trailing newline, or \n\n) — skip it
@@ -94,6 +115,15 @@ fn trim_cr(mut line: Vec<u8>) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn oversized_line_cannot_hide_older_snapshots() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("oversized.jsonl");
+        let text = format!("older\n{}\nnewer", "x".repeat(MAX_RECORD + 1));
+        std::fs::write(&file, text).unwrap();
+        assert_eq!(TailLines::open(&file).collect::<Vec<_>>(), ["newer", "older"]);
+    }
 
     #[test]
     fn reads_backwards_across_small_chunks() {

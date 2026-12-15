@@ -1,8 +1,5 @@
-//! The tray glyph with a traffic-light dot, drawn at runtime.
-//!
-//! The macOS glyph is a black template image; Windows does not recolour tray icons, so it
-//! is tinted to contrast with the taskbar, and the dot is cut into its lower-right corner.
-
+//! Use the entire mark as the status indicator. Keep the alpha mask intact at every DPI.
+use std::sync::OnceLock;
 use limita_core::LimitLevel;
 
 const GLYPH_PNG: &[u8] = include_bytes!("../assets/status.png");
@@ -10,61 +7,35 @@ pub const SIZE: u32 = 32;
 
 /// RGBA pixels of a `SIZE`×`SIZE` tray icon.
 pub fn render(level: Option<LimitLevel>, stale: bool, light_taskbar: bool) -> Vec<u8> {
-    let glyph = tauri::image::Image::from_bytes(GLYPH_PNG).expect("bundled glyph is a PNG");
-    let mut pixels = downscale(glyph.rgba(), glyph.width(), glyph.height(), SIZE);
-    let ink = if light_taskbar { [0, 0, 0] } else { [255, 255, 255] };
-    for pixel in pixels.as_chunks_mut::<4>().0 {
+    static MASK: OnceLock<Vec<u8>> = OnceLock::new();
+    let mut pixels = MASK.get_or_init(|| {
+        let glyph = tauri::image::Image::from_bytes(GLYPH_PNG).expect("bundled glyph is a PNG");
+        downscale(glyph.rgba(), glyph.width(), glyph.height(), SIZE)
+    }).clone();
+    let ink = colour(level, stale, light_taskbar);
+    for pixel in pixels.chunks_exact_mut(4) {
         pixel[..3].copy_from_slice(&ink);
-    }
-    if let Some(level) = level {
-        draw_dot(&mut pixels, colour(level), if stale { 0.45 } else { 1.0 });
     }
     pixels
 }
 
-/// The dashboard's traffic-light colours.
-fn colour(level: LimitLevel) -> [u8; 3] {
-    match level {
-        LimitLevel::Normal => [82, 235, 148],
-        LimitLevel::Warning => [255, 214, 10],
-        LimitLevel::Critical => [255, 69, 58],
-    }
-}
-
-/// A dot in the lower-right corner with a transparent ring cut around it, so it reads
-/// against the glyph at 16 px.
-fn draw_dot(pixels: &mut [u8], rgb: [u8; 3], opacity: f64) {
-    let size = SIZE as f64;
-    let radius = size * 0.22;
-    let ring = size * 0.07;
-    let centre = size - radius - 0.5;
-    for y in 0..SIZE {
-        for x in 0..SIZE {
-            let dx = x as f64 + 0.5 - centre;
-            let dy = y as f64 + 0.5 - centre;
-            let distance = (dx * dx + dy * dy).sqrt();
-            let index = ((y * SIZE + x) * 4) as usize;
-            // Antialiased coverage of the ring cut and of the dot.
-            let cut = (radius + ring + 0.5 - distance).clamp(0.0, 1.0);
-            let dot = (radius + 0.5 - distance).clamp(0.0, 1.0);
-            let alpha = pixels[index + 3] as f64 * (1.0 - cut);
-            if dot > 0.0 {
-                let dot_alpha = 255.0 * dot * opacity;
-                let total = dot_alpha + alpha * (1.0 - dot * opacity);
-                for channel in 0..3 {
-                    let under = pixels[index + channel] as f64;
-                    let blended = if total > 0.0 {
-                        (rgb[channel] as f64 * dot_alpha + under * alpha * (1.0 - dot * opacity)) / total
-                    } else {
-                        0.0
-                    };
-                    pixels[index + channel] = blended.round() as u8;
-                }
-                pixels[index + 3] = total.round().min(255.0) as u8;
-            } else {
-                pixels[index + 3] = alpha.round() as u8;
-            }
-        }
+// Darker green and amber keep the fine strokes readable over a light taskbar.
+fn colour(level: Option<LimitLevel>, stale: bool, light: bool) -> [u8; 3] {
+    let rgb = match (level, light) {
+        (Some(LimitLevel::Normal), false) => [82, 235, 148],
+        (Some(LimitLevel::Warning), false) => [255, 214, 10],
+        (Some(LimitLevel::Critical), false) => [255, 90, 82],
+        (Some(LimitLevel::Normal), true) => [0, 112, 59],
+        (Some(LimitLevel::Warning), true) => [151, 100, 0],
+        (Some(LimitLevel::Critical), true) => [190, 31, 37],
+        (None, true) => return [0; 3],
+        (None, false) => return [255; 3],
+    };
+    if stale {
+        let grey = if light { 117 } else { 145 };
+        rgb.map(|channel: u8| ((u16::from(channel) + grey * 2) / 3) as u8)
+    } else {
+        rgb
     }
 }
 
@@ -132,8 +103,6 @@ pub fn light_taskbar() -> bool {
     status == 0 && data == 1
 }
 
-/// macOS (development only): the menu bar is usually light-on-dark or tinted; black ink
-/// with the dot is close enough to judge the icon.
 #[cfg(not(windows))]
 pub fn light_taskbar() -> bool {
     true
@@ -144,17 +113,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn renders_glyph_and_dot() {
-        let pixels = render(Some(LimitLevel::Critical), false, false);
-        assert_eq!(pixels.len(), (SIZE * SIZE * 4) as usize);
-        let at = |x: u32, y: u32| {
-            let i = ((y * SIZE + x) * 4) as usize;
-            [pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]]
-        };
-        let c = SIZE - (SIZE as f64 * 0.22) as u32 - 1;
-        assert_eq!(at(c, c), [255, 69, 58, 255], "solid red dot");
-        assert!(pixels.as_chunks::<4>().0.contains(&[255, 255, 255, 255]), "white glyph on a dark taskbar");
-        let plain = render(None, false, true);
-        assert!(plain.as_chunks::<4>().0.iter().all(|p| p[3] == 0 || p[..3] == [0, 0, 0]), "black glyph, no dot");
+    fn every_level_keeps_the_complete_mark_at_tray_sizes() {
+        for light in [false, true] {
+            for size in [16, 20, 24, 32] {
+                let plain = downscale(&render(None, false, light), SIZE, SIZE, size);
+                let mut colours = std::collections::BTreeSet::new();
+                for level in [LimitLevel::Normal, LimitLevel::Warning, LimitLevel::Critical] {
+                    for stale in [false, true] {
+                        let glyph = downscale(&render(Some(level), stale, light), SIZE, SIZE, size);
+                        assert!(plain[3..].iter().step_by(4).eq(glyph[3..].iter().step_by(4)));
+                        let opaque = glyph.chunks_exact(4).find(|p| p[3] > 220).unwrap();
+                        let rgb = colour(Some(level), stale, light);
+                        assert_eq!(&opaque[..3], &rgb);
+                        assert!(colours.insert(rgb));
+                    }
+                }
+            }
+        }
     }
 }

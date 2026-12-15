@@ -12,13 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check the tag matches both apps' versions
-        run: |
-          tag="${GITHUB_REF_NAME#v}"
-          windows=$(jq -r .version windows/app/src-tauri/tauri.conf.json)
-          macos=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' macos/project.yml)
-          echo "tag $tag, Windows $windows, macOS $macos"
-          [ "$tag" = "$windows" ] && [ "$tag" = "$macos" ]
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the tag, app versions, manifests and locks
+        run: python scripts/ci-versions.py --release
 
   build:
     needs: versions
@@ -45,6 +43,12 @@ jobs:
             echo "Release $GITHUB_REF_NAME not created yet, waiting…"
             sleep 60
           done
+          # A draft can already include the tested installer and its signature.
+          assets=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          if grep -Fxq "Limita_${GITHUB_REF_NAME#v}_x64-setup.exe" <<< "$assets" && grep -Fxq latest.json <<< "$assets"; then
+            echo "Keeping the signed Windows build from the draft."
+            exit 0
+          fi
           # latest.json is what the in-app updater reads; it points at the installer and
           # carries its signature, which the app checks before running it.
           exe=$(ls installer/*.exe | head -n 1)

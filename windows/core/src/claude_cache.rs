@@ -95,10 +95,13 @@ pub fn capture(input: &[u8], destination: &Path, now: Timestamp) -> Result<Optio
 
 /// Writes through a temporary file and a rename, so the app never reads half a file.
 pub fn write_atomically(destination: &Path, data: &[u8]) -> Result<(), String> {
-    let temporary = destination.with_extension("tmp");
-    std::fs::write(&temporary, data).map_err(|error| format!("could not write {}: {error}", temporary.display()))?;
-    std::fs::rename(&temporary, destination)
-        .map_err(|error| format!("could not replace {}: {error}", destination.display()))
+    use std::io::Write;
+    let parent = destination.parent().unwrap_or_else(|| Path::new("."));
+    let mut temporary = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+    temporary.write_all(data).map_err(|e| e.to_string())?;
+    temporary.persist(destination)
+        .map(|_| ())
+        .map_err(|e| format!("could not replace {}: {e}", destination.display()))
 }
 
 #[derive(Deserialize)]

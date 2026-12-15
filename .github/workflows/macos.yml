@@ -1,0 +1,42 @@
+name: macOS
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["macos/**", "assets/**", "scripts/**", ".github/workflows/macos.yml"]
+  pull_request:
+    paths: ["macos/**", "assets/**", "scripts/**", ".github/workflows/macos.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  swift:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the macOS app
+        working-directory: macos
+        run: swift test
+      - name: Prepare the release DMG and ZIP for local updater signing
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 12
+        working-directory: macos
+        run: |
+          scripts/make-dmg.sh
+          app="${TMPDIR:-/tmp}/limita-dmg/DerivedData/Build/Products/Release/Limita.app"
+          version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")"
+          codesign --verify --deep --strict "$app"
+          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/Limita"
+          hdiutil verify "build/Limita-$version.dmg"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "build/Limita-$version-macOS.zip"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: limita-macos
+          path: |
+            macos/build/*.dmg
+            macos/build/*-macOS.zip
+            macos/integrations/iterm2/limita.py
+          if-no-files-found: error

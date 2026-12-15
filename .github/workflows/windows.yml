@@ -3,15 +3,23 @@ name: Windows
 on:
   push:
     branches: ["**"]
-    paths: ["windows/**", "assets/**", "scripts/**", ".github/workflows/windows.yml"]
+    paths: ["windows/**", "assets/**", "scripts/**", "macos/project.yml", "macos/Limita.xcodeproj/project.pbxproj", ".github/workflows/windows*.yml"]
   pull_request:
-    paths: ["windows/**", "assets/**", "scripts/**", ".github/workflows/windows.yml"]
+    paths: ["windows/**", "assets/**", "scripts/**", "macos/project.yml", "macos/Limita.xcodeproj/project.pbxproj", ".github/workflows/windows*.yml"]
   workflow_dispatch:
+    inputs:
+      sign:
+        description: Sign a release candidate on main without publishing a tag
+        type: boolean
+        default: false
   # Used by windows-release.yml, which passes the updater's signing key.
   workflow_call:
     secrets:
       TAURI_SIGNING_PRIVATE_KEY:
         required: false
+
+permissions:
+  contents: read
 
 defaults:
   run:
@@ -23,6 +31,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check app versions, manifests and locks
+        run: python ../scripts/ci-versions.py
       - name: Shared artwork is in sync
         shell: bash
         run: ../scripts/sync-assets.sh --check
@@ -30,7 +43,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: windows
-      - run: cargo test -p limita-core -p limita-cli
+      - run: cargo test --locked -p limita-core -p limita-cli
+      - name: Test provider APIs and the read-only CLI dump in an isolated profile
+        run: python ../scripts/ci-fixtures.py
 
   app:
     name: Installer
@@ -51,19 +66,25 @@ jobs:
           cache-dependency-path: windows/app/package-lock.json
       - run: npm ci
         working-directory: windows/app
+      - name: Install Chromium headless shell
+        working-directory: windows/app
+        run: npx playwright install chromium --only-shell
+      - name: Test the dashboard and settings
+        working-directory: windows/app
+        run: npm run test:ui
       # The app crate needs the frontend and the limita-cli sidecar to exist to compile.
       - run: npm run sidecar && npm run build
         working-directory: windows/app
       # Reported, not enforced: a lint added in a newer Rust must not block the installer.
-      - run: cargo clippy --workspace --all-targets
-      - run: cargo test -p limita
-      # With the signing key (pushes and releases here, not forks) the build also signs the installer for the
-      # in-app updater, `*.exe.sig`; without it, e.g. on pull requests, it skips that.
+      - run: cargo clippy --locked --workspace --all-targets
+      - name: Test the debug desktop app
+        run: cargo test --locked -p limita
+      # Only a release needs the updater signature.
       - name: Build the installer
         shell: bash
         working-directory: windows/app
         env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ (github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.sign)) && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         run: |
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
@@ -71,10 +92,44 @@ jobs:
           else
             npm run tauri build
           fi
+      - name: Record the app and CLI hashes for the upgrade test
+        run: |
+          $hashes = @{}
+          foreach ($binary in 'limita.exe', 'limita-cli.exe') {
+            $bytes = [IO.File]::ReadAllBytes((Resolve-Path "target/release/$binary"))
+            if ($binary -eq 'limita.exe') {
+              # Tauri patches this marker while bundling, then restores the build output.
+              $marker = '__TAURI_BUNDLE_TYPE_VAR_UNK'
+              $at = [Text.Encoding]::ASCII.GetString($bytes).IndexOf($marker, [StringComparison]::Ordinal)
+              if ($at -ge 0) {
+                [Text.Encoding]::ASCII.GetBytes('__TAURI_BUNDLE_TYPE_VAR_NSS').CopyTo($bytes, $at)
+              }
+            }
+            $hashes[$binary] = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
+          }
+          $hashes | ConvertTo-Json | Set-Content -LiteralPath target/release/bundle/nsis/payload.json
       - uses: actions/upload-artifact@v4
         with:
           name: limita-windows-installer
           path: |
             windows/target/release/bundle/nsis/*.exe
             windows/target/release/bundle/nsis/*.exe.sig
+            windows/target/release/bundle/nsis/payload.json
           if-no-files-found: error
+
+  upgrade:
+    name: Upgrade a clean v0.28.1 install
+    needs: app
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: limita-windows-installer
+          path: ${{ runner.temp }}/candidate
+      - name: Check NSIS update, installed binaries and user files
+        shell: pwsh
+        run: ../scripts/ci-upgrade.ps1

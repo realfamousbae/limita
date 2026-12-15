@@ -19,7 +19,7 @@ use std::time::Duration;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::live::agent;
+use crate::live::agent_no_redirect;
 use crate::model::{AccountDetails, Allowance, LimitSnapshot, LimitWindow, LiveReading, ScopedWindow, UsageCredits, WeeklyShare};
 use crate::paths;
 use crate::time::{from_unix, parse_flexible, relative_text, Timestamp};
@@ -41,26 +41,32 @@ impl Default for ClaudeLiveClient {
 
 impl ClaudeLiveClient {
     pub fn fetch(&self, now: Timestamp) -> Result<LiveReading, String> {
-        let api_override = std::env::var("LIMITA_CLAUDE_API").ok().filter(|url| !url.is_empty());
+        let api_override = paths::fixture_api("LIMITA_CLAUDE_API", "http://127.0.0.1:8377/ultra");
         let (token, login_plan) = match api_override {
             Some(_) => ("fake".to_string(), None),
             None => self.login(now)?,
         };
         let api = api_override.unwrap_or_else(|| API.to_string());
-        let response = agent()?
-            .get(&format!("{api}/api/oauth/usage"))
-            .timeout(TIMEOUT)
-            .set("Authorization", &format!("Bearer {token}"))
-            .set("anthropic-beta", "oauth-2025-04-20")
-            .set("Accept", "application/json")
-            .call();
+        let agent = agent_no_redirect()?;
+        // The plan is optional. Give it a short budget in parallel with usage so a
+        // slow profile endpoint cannot double the time to the first reading.
+        let (response, plan) = std::thread::scope(|scope| {
+            let profile = scope.spawn(|| profile_plan(&agent, &api, &token));
+            let response = agent
+                .get(&format!("{api}/api/oauth/usage"))
+                .timeout(TIMEOUT)
+                .set("Authorization", &format!("Bearer {token}"))
+                .set("anthropic-beta", "oauth-2025-04-20")
+                .set("Accept", "application/json")
+                .call();
+            (response, profile.join().ok().flatten().or(login_plan))
+        });
         match response {
             Ok(response) => {
                 let body = response
                     .into_string()
                     .map_err(|error| format!("Could not read the Claude usage response: {error}"))?;
                 // The login keeps the plan from when the user signed in; the profile is current.
-                let plan = profile_plan(&api, &token).or(login_plan);
                 reading_for_plan(body.as_bytes(), now, plan)
             }
             Err(ureq::Error::Status(status @ (401 | 403), _)) => {
@@ -90,11 +96,10 @@ impl ClaudeLiveClient {
 
 /// The current plan from `GET /api/oauth/profile`, also undocumented. `None` on any
 /// failure: the plan is a nicety and must never cost the limits.
-fn profile_plan(api: &str, token: &str) -> Option<String> {
-    let body = agent()
-        .ok()?
+fn profile_plan(agent: &ureq::Agent, api: &str, token: &str) -> Option<String> {
+    let body = agent
         .get(&format!("{api}/api/oauth/profile"))
-        .timeout(TIMEOUT)
+        .timeout(Duration::from_secs(3))
         .set("Authorization", &format!("Bearer {token}"))
         .set("anthropic-beta", "oauth-2025-04-20")
         .set("Accept", "application/json")

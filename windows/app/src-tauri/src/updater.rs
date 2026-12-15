@@ -16,7 +16,8 @@ use chrono::Utc;
 use limita_core::settings::ServiceSettings;
 use limita_core::time::Timestamp;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
+use crate::panel::{self, Panel};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 pub const CHECK_INTERVAL: Duration = Duration::from_secs(3 * 60 * 60);
@@ -56,6 +57,10 @@ pub struct Updater {
     settings: ServiceSettings,
     /// Wakes the schedule, e.g. when automatic checks are turned back on.
     wake: Arc<Mutex<Option<mpsc::Sender<()>>>>,
+}
+
+impl UpdateView {
+    fn busy(&self) -> bool { self.checking || self.installing }
 }
 
 impl Updater {
@@ -117,15 +122,24 @@ impl Updater {
     /// Asks the feed once. Offline, rate-limited or no `latest.json` yet: the dashboard
     /// stays quiet and Settings shows why.
     pub async fn check(&self) {
+        if limita_core::providers::is_demo() {
+            let mut state = self.lock();
+            state.last_error = Some("Updates are disabled in demo mode".into());
+            self.emit(&state.view);
+            return;
+        }
         {
             let mut state = self.lock();
-            if state.view.installing || state.view.checking {
+            if state.view.busy() {
                 return;
             }
             state.view.checking = true;
             self.emit(&state.view);
         }
-        let result = async { self.app.updater()?.check().await }.await;
+        let result = async {
+            let client = self.app.updater_builder().timeout(Duration::from_secs(30));
+            client.build()?.check().await
+        }.await;
         let mut state = self.lock();
         state.view.checking = false;
         match result {
@@ -133,10 +147,9 @@ impl Updater {
                 state.last_checked = Some(Utc::now());
                 state.last_error = None;
                 let version = found.as_ref().map(|update| update.version.clone());
-                if version != state.view.version {
-                    state.view = UpdateView { version, installing: false, error: None, checking: false };
-                    state.update = found;
-                }
+                // A republished release can have a new download URL or signature.
+                state.view = UpdateView { version, ..Default::default() };
+                state.update = found;
             }
             Err(error) => state.last_error = Some(error.to_string()),
         }
@@ -148,7 +161,7 @@ impl Updater {
     pub async fn install(&self) {
         let update = {
             let mut state = self.lock();
-            if state.view.installing {
+            if state.view.busy() {
                 return;
             }
             let Some(update) = state.update.clone() else { return };
@@ -169,6 +182,21 @@ impl Updater {
     }
 
     fn emit(&self, view: &UpdateView) {
-        let _ = self.app.emit("update", view);
+        let _ = self.app.emit_to(crate::settings_window::WINDOW, "update", view);
+        if self.app.try_state::<Arc<Panel>>().is_some_and(|p| p.mode() != panel::Mode::Hidden) {
+            let _ = self.app.emit_to(panel::WINDOW, "update", view);
+        }
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn checks_and_installs_are_mutually_exclusive() {
+        assert!(!UpdateView::default().busy());
+        assert!(UpdateView { checking: true, ..Default::default() }.busy());
+        assert!(UpdateView { installing: true, ..Default::default() }.busy());
     }
 }

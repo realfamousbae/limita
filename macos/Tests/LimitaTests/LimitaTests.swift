@@ -1,9 +1,27 @@
 import XCTest
+import AppKit
+import Carbon.HIToolbox
 import ImageIO
 import CryptoKit
 @testable import Limita
 
 final class LimitaTests: XCTestCase {
+    func testDashboardLocalCommands() {
+        for pinned in [false, true] {
+            func command(_ key: Int, _ flags: NSEvent.ModifierFlags) -> DashboardCommand? {
+                DashboardCommand.resolve(key: UInt16(key), modifiers: flags, pinned: pinned)
+            }
+            XCTAssertEqual(command(kVK_Escape, []), .dismiss)
+            XCTAssertEqual(command(kVK_ANSI_Comma, .command), .settings)
+            XCTAssertEqual(command(kVK_ANSI_R, [.command, .capsLock]), .refresh)
+            XCTAssertEqual(command(kVK_ANSI_C, [.function, .control]), pinned ? .center : nil)
+            XCTAssertNil(command(kVK_ANSI_R, [.shift, .command]))
+            XCTAssertNil(command(kVK_Escape, .option))
+            XCTAssertNil(command(kVK_ANSI_C, .command))
+            XCTAssertNil(command(kVK_Tab, .shift))
+        }
+    }
+
     func testTailLineReaderReadsBackwardsAcrossSmallChunks() throws {
         let file = try temporaryFile(contents: "первая\nsecond\nтретья\n")
         XCTAssertEqual(Array(TailLineReader(url: file, chunkSize: 3)), ["третья", "second", "первая"])

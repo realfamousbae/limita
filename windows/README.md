@@ -16,19 +16,23 @@ onto the taskbar to keep it visible.
 
 ## Using it
 
-- **Tray icon.** Left click opens the dashboard next to it; click elsewhere or press
-  **Esc** to close it (while the dashboard has focus; not in the floating window). Right
-  click opens the menu: Show Limits, Refresh, **Settings…**, Quit.
-- **Settings.** Opened from the tray menu or the **⚙** button in the dashboard:
-  **General** (hover pill, floating window, launch at login, notifications),
-  **Providers** (connect subscriptions and API accounts, set refresh intervals and configure the DeepSeek low-balance alert), **Shortcuts** and **Updates**
-  (version, Check Now, automatic checks). Changes apply at once.
-- **The dot on the icon** follows the 5-hour limit of the connected services, the most
-  severe one wins: green, yellow from 70 % used (30 % left), red from 90 %; faded when
-  the data is stale. The tooltip lists each service.
-- **Hover pill.** Push the cursor against the top edge of any screen, in its middle part
-  (the corners with menus and window buttons are left alone), and the pill slides in;
-  click it for the dashboard. It never takes keyboard focus and does not appear over
+- **Tray icon.** Left-click to toggle the dashboard. Right-click for Show Limits,
+  Refresh, Settings and Quit. The entire mark follows the most critical connected
+  service. It turns yellow at 70% used and red at 90%. Stale readings are muted.
+  Without data, the mark is monochrome.
+- **Settings.** Use the tray menu, the gear button or **Ctrl+,** in the dashboard.
+  General, Dashboard, Providers, Shortcuts and Updates share a single window.
+  The selected tab is remembered until Limita quits.
+- **Keyboard.** **Ctrl+Alt+L** requests focus even when pinned. **Esc** first
+  closes a menu, then hides the dashboard and keeps the pin. **Alt+F4** hides it too.
+  Use **Tab** and **Shift+Tab** to move between controls, **Enter** or **Space**
+  to activate them, arrows for cards or calendar days, **Ctrl+R** to refresh
+  and **Ctrl+Alt+C** to centre a pinned panel.
+- **Meters.** Fold per-model rows, credits and unlimited five-hour windows
+  into buttons alongside Activity. Real primary limits stay visible.
+- **Hover pill.** Push the cursor against the top edge of any screen, between 28% and 75% of its width
+  (the corners with menus and window buttons are left alone), for 300 ms. The pill appears and hides 700 ms after you leave it.
+  Click it for the dashboard. It never takes keyboard focus and does not appear over
   full-screen or borderless full-screen apps such as games.
 - **Shortcuts.** By default **Ctrl+Alt+L** opens the dashboard at the top of the screen
   the cursor is on, or closes it; **Ctrl+Alt+H** turns the hover pill on or off;
@@ -43,7 +47,7 @@ onto the taskbar to keep it visible.
 - **Other providers.** Z.ai, Qwen, OpenCode and OpenRouter use the [same connections as macOS](../README.md#provider-subscriptions-and-api-billing). Each API card has its own spending summary. Money is the default and Models appears when model-level spending is available. Week shows daily bars, while Month and All use the calendar. Use **⋯ → Disconnect** to remove one connection.
 
 What is shown, the refresh intervals, colours and countdowns match the macOS app; see the
-[main README](../README.md). A few things are macOS only for now: folding meters, hiding
+[main README](../README.md). macOS also supports hiding
 the tray icon from the dashboard and the iTerm2 integration.
 [`docs/platform-parity.md`](../docs/platform-parity.md) lists every difference.
 
@@ -57,25 +61,24 @@ the tray icon from the dashboard and the iTerm2 integration.
 | API connections | Limita stores provider keys and session credentials in Windows Credential Manager. Daily spending history is stored in per-provider `*-spend.json` files under `%APPDATA%\Limita`. |
 | Status-line hook | `"<install dir>/limita-cli.exe" --capture-claude-status`; your own status line is kept in `wrapped-statusline.json` and run through Git Bash (or `cmd` without it) |
 | Updates | [Tauri's updater](https://v2.tauri.app/plugin/updater/) reads `latest.json` from the latest release, checks the installer's signature and runs it in passive mode, then Limita reopens |
-| Notifications | limit resets and a low or exhausted DeepSeek balance come as Windows notifications, through Tauri's notification plugin |
+| Notifications | limit resets and a low or exhausted DeepSeek balance come as Windows notifications, whose activation opens the running dashboard |
 | Codex CLI | an npm install (`%APPDATA%\npm\codex.cmd`) is started through its native `codex.exe`; the process tree is killed if it hangs |
 
 ## Checking a machine
 
 `limita-cli.exe` sits next to `Limita.exe` in the install folder
-(`%LOCALAPPDATA%\Limita`). Run it from a terminal to see what Limita finds and would show,
+(`%LOCALAPPDATA%\Limita`). Run it from a terminal to check where Limita finds the installed tools,
 without the app and without changing anything:
 
 ```powershell
 & "$env:LOCALAPPDATA\Limita\limita-cli.exe" --dump
 ```
 
-With DeepSeek connected it reads the balance with the stored key, but keeps the reading out
-of the balance history. Disconnect Claude Code in Settings before uninstalling to restore its status line. If the app cannot open, run `limita-cli.exe --remove-hook` while the executable is still installed.
+The default report only checks installation paths and file presence. It skips provider requests, credentials, settings and logs. For a dashboard snapshot, run `scripts/fake-api.py serve`, set `LIMITA_FAKE_PROVIDERS=1` and choose an absolute `LIMITA_DEMO_HOME` for the test profile. Disconnect Claude Code in Settings before uninstalling to restore its status line. If the app cannot open, run `limita-cli.exe --remove-hook` while the executable is still installed.
 
 ## Build from source
 
-Needs Rust (stable, MSVC toolchain on Windows), Node.js 22 and, on Windows, WebView2
+Needs Rust (stable, MSVC or GNU on Windows), Node.js 22 and, on Windows, WebView2
 (preinstalled on Windows 11).
 
 ```bash
@@ -83,9 +86,25 @@ cd windows
 cargo test -p limita-core -p limita-cli   # the core runs and tests on macOS too
 cd app
 npm ci
+npm run sidecar
+npm run build
+cargo test --locked -p limita
+npx playwright install chromium --only-shell
+npm run test:ui
 npm run tauri dev                         # the app itself; also runs on macOS for UI work
 npm run tauri build                       # the NSIS installer, on Windows
 ```
+
+CI builds x64 with MSVC. When `rustc -vV` reports a GNU host, pass the target
+explicitly so the Tauri bundler resolves the CLI sidecar and WebView2 loader
+for the installed toolchain.
+
+```powershell
+npm run tauri build -- --target x86_64-pc-windows-gnu --bundles nsis
+```
+
+The [performance checks](../docs/platform-parity.md#reproducing-the-windows-measurements)
+cover an offscreen WebView2 benchmark and a separate idle measurement.
 
 ```text
 windows/
@@ -99,5 +118,4 @@ The webview only renders what `core/src/view.rs` produces, so wording, threshold
 formatting are unit-tested in Rust. `npm run sidecar` builds `limita-cli` into
 `app/src-tauri/binaries/`, where the installer picks it up.
 
-CI (`.github/workflows/windows.yml`) tests the core on Windows and builds the installer
-as an artifact.
+CI (`.github/workflows/windows.yml`) checks versions, runs Rust, provider and UI tests and checks an NSIS upgrade on a hosted Windows runner.

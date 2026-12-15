@@ -7,6 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
@@ -55,23 +56,64 @@ struct Stored {
     auto_update_check: Option<bool>,
     /// Global shortcuts that differ from the defaults; see `hotkeys::HotKeys::from_stored`.
     hot_keys: Option<serde_json::Value>,
+    #[serde(default)]
+    collapsed_meters: BTreeSet<String>,
+    #[serde(flatten)]
+    extra: BTreeMap<String, serde_json::Value>,
 }
 
+// The app, tray worker and both webviews can write the same file concurrently.
+// Serialize the complete read-modify-replace operation, including independent handles.
+static SAVE_ERRORS: Mutex<BTreeMap<PathBuf, String>> = Mutex::new(BTreeMap::new());
+
 impl ServiceSettings {
-    fn read(&self) -> Stored {
-        std::fs::read(&self.file)
-            .ok()
-            .and_then(|data| serde_json::from_slice::<Stored>(&data).ok())
-            .unwrap_or_default()
+    fn try_read(&self) -> Result<Stored, String> {
+        match std::fs::read(&self.file) {
+            Ok(data) => serde_json::from_slice(&data).map_err(|e| format!("Invalid settings.json: {e}")),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Stored::default()),
+            Err(error) => Err(format!("Could not read settings: {error}")),
+        }
     }
 
-    fn write(&self, stored: &Stored) {
-        if let Some(parent) = self.file.parent() {
-            let _ = std::fs::create_dir_all(parent);
+    fn read(&self) -> Stored {
+        self.try_read().unwrap_or_default()
+    }
+
+    pub fn save_error(&self) -> Option<String> {
+        SAVE_ERRORS.lock().unwrap_or_else(|e| e.into_inner()).get(&self.file).cloned()
+            .or_else(|| self.try_read().err())
+    }
+
+    fn update(&self, edit: impl FnOnce(&mut Stored)) {
+        let mut errors = SAVE_ERRORS.lock().unwrap_or_else(|e| e.into_inner());
+        let result = self.try_read().and_then(|mut stored| {
+            edit(&mut stored);
+            if let Some(parent) = self.file.parent() {
+                std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            }
+            let json = serde_json::to_vec_pretty(&stored).map_err(|e| e.to_string())?;
+            crate::claude_cache::write_atomically(&self.file, &json)
+        });
+        if let Err(error) = result {
+            errors.insert(self.file.clone(), format!("Could not save settings. {error}"));
+        } else {
+            errors.remove(&self.file);
         }
-        if let Ok(json) = serde_json::to_vec_pretty(stored) {
-            let _ = crate::claude_cache::write_atomically(&self.file, &json);
-        }
+    }
+
+    pub fn collapsed_meters(&self) -> BTreeSet<String> {
+        self.read().collapsed_meters
+    }
+
+    pub fn set_meter_collapsed(&self, service: Service, name: &str, collapsed: bool) {
+        let key = format!("{}.{name}", service.id());
+        self.update(|stored| {
+            if collapsed {
+                stored.collapsed_meters.insert(key);
+            } else {
+                stored.collapsed_meters.remove(&key);
+            }
+        });
     }
 
     /// Whether the cursor at the screen edge shows the pill. On unless the user turned it off.
@@ -80,9 +122,9 @@ impl ServiceSettings {
     }
 
     pub fn set_hover_pill(&self, enabled: bool) {
-        let mut stored = self.read();
-        stored.hover_pill = Some(enabled);
-        self.write(&stored);
+        self.update(|stored| {
+            stored.hover_pill = Some(enabled);
+        });
     }
 
     pub fn providers_at_once(&self) -> Option<usize> {
@@ -91,9 +133,9 @@ impl ServiceSettings {
     }
 
     pub fn set_providers_at_once(&self, count: Option<usize>) {
-        let mut stored = self.read();
-        stored.providers_at_once = count.filter(|count| (1..=Service::ALL.len()).contains(count)).map(serde_json::Value::from);
-        self.write(&stored);
+        self.update(|stored| {
+            stored.providers_at_once = count.filter(|count| (1..=Service::ALL.len()).contains(count)).map(serde_json::Value::from);
+        });
     }
 
     /// Whether the dashboard floats where the user put it instead of next to the tray.
@@ -102,9 +144,9 @@ impl ServiceSettings {
     }
 
     pub fn set_floating(&self, enabled: bool) {
-        let mut stored = self.read();
-        stored.floating = Some(enabled);
-        self.write(&stored);
+        self.update(|stored| {
+            stored.floating = Some(enabled);
+        });
     }
 
     /// Where the floating dashboard was last left, as its top-left corner.
@@ -113,9 +155,9 @@ impl ServiceSettings {
     }
 
     pub fn set_floating_position(&self, position: (i32, i32)) {
-        let mut stored = self.read();
-        stored.floating_position = Some(position);
-        self.write(&stored);
+        self.update(|stored| {
+            stored.floating_position = Some(position);
+        });
     }
 
     /// Whether the activity panel is open, so the dashboard opens the way it was left.
@@ -124,9 +166,9 @@ impl ServiceSettings {
     }
 
     pub fn set_activity_expanded(&self, expanded: bool) {
-        let mut stored = self.read();
-        stored.activity_expanded = Some(expanded);
-        self.write(&stored);
+        self.update(|stored| {
+            stored.activity_expanded = Some(expanded);
+        });
     }
 
     pub fn activity_period(&self) -> crate::activity::Period {
@@ -134,9 +176,9 @@ impl ServiceSettings {
     }
 
     pub fn set_activity_period(&self, period: crate::activity::Period) {
-        let mut stored = self.read();
-        stored.activity_period = serde_json::to_value(period).ok().and_then(|v| v.as_str().map(String::from));
-        self.write(&stored);
+        self.update(|stored| {
+            stored.activity_period = serde_json::to_value(period).ok().and_then(|v| v.as_str().map(String::from));
+        });
     }
 
     /// Whether new limit resets come as a notification. On unless the user turned it off.
@@ -145,9 +187,9 @@ impl ServiceSettings {
     }
 
     pub fn set_reset_notifications(&self, enabled: bool) {
-        let mut stored = self.read();
-        stored.reset_notifications = Some(enabled);
-        self.write(&stored);
+        self.update(|stored| {
+            stored.reset_notifications = Some(enabled);
+        });
     }
 
     /// Network intervals in seconds per service, only where the user changed them.
@@ -159,11 +201,11 @@ impl ServiceSettings {
     }
 
     pub fn set_live_intervals(&self, intervals: &BTreeMap<Service, f64>) {
-        let mut stored = self.read();
-        stored.live_intervals = (!intervals.is_empty()).then(|| {
-            serde_json::Value::Object(intervals.iter().map(|(service, seconds)| (service.id().to_string(), (*seconds).into())).collect())
+        self.update(|stored| {
+            stored.live_intervals = (!intervals.is_empty()).then(|| {
+                serde_json::Value::Object(intervals.iter().map(|(service, seconds)| (service.id().to_string(), (*seconds).into())).collect())
+            });
         });
-        self.write(&stored);
     }
 
     /// The DeepSeek balance below which it counts as low; `None` while not set.
@@ -173,9 +215,9 @@ impl ServiceSettings {
 
     /// Zero or less turns it off.
     pub fn set_low_balance_threshold(&self, threshold: Option<f64>) {
-        let mut stored = self.read();
-        stored.deepseek_low_balance = threshold.filter(|value| value.is_finite() && *value > 0.0);
-        self.write(&stored);
+        self.update(|stored| {
+            stored.deepseek_low_balance = threshold.filter(|value| value.is_finite() && *value > 0.0);
+        });
     }
 
     /// Whether a low or exhausted DeepSeek balance is announced. On unless turned off.
@@ -184,9 +226,9 @@ impl ServiceSettings {
     }
 
     pub fn set_balance_alerts(&self, enabled: bool) {
-        let mut stored = self.read();
-        stored.deepseek_balance_alerts = Some(enabled);
-        self.write(&stored);
+        self.update(|stored| {
+            stored.deepseek_balance_alerts = Some(enabled);
+        });
     }
 
     /// Whether updates are looked for every few hours. On unless turned off; Check Now
@@ -196,9 +238,9 @@ impl ServiceSettings {
     }
 
     pub fn set_auto_update_check(&self, enabled: bool) {
-        let mut stored = self.read();
-        stored.auto_update_check = Some(enabled);
-        self.write(&stored);
+        self.update(|stored| {
+            stored.auto_update_check = Some(enabled);
+        });
     }
 
     pub fn hot_keys(&self) -> HotKeys {
@@ -206,14 +248,15 @@ impl ServiceSettings {
     }
 
     pub fn set_hot_keys(&self, keys: &HotKeys) {
-        let mut stored = self.read();
-        stored.hot_keys = keys.to_stored();
-        self.write(&stored);
+        self.update(|stored| {
+            stored.hot_keys = keys.to_stored();
+        });
     }
 
     /// The stored set, or the result of `detect` on first launch (which is then stored).
     pub fn load(&self, detect: impl FnOnce() -> BTreeSet<Service>) -> BTreeSet<Service> {
-        if let Some(raw) = self.read().enabled_services {
+        let Ok(stored) = self.try_read() else { return BTreeSet::new() };
+        if let Some(raw) = stored.enabled_services {
             return raw.iter().filter_map(|id| Service::from_id(id)).collect();
         }
         let detected = detect();
@@ -222,9 +265,9 @@ impl ServiceSettings {
     }
 
     pub fn save(&self, services: &BTreeSet<Service>) {
-        let mut stored = self.read();
-        stored.enabled_services = Some(services.iter().map(|s| s.id().to_string()).collect());
-        self.write(&stored);
+        self.update(|stored| {
+            stored.enabled_services = Some(services.iter().map(|s| s.id().to_string()).collect());
+        });
     }
 }
 
@@ -250,6 +293,34 @@ pub fn detect_installed_here() -> BTreeSet<Service> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn concurrent_edits_preserve_folds_and_unknown_fields() {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = ServiceSettings { file: dir.path().join("settings.json") };
+        std::fs::write(&settings.file, r#"{"future":42}"#).unwrap();
+        std::thread::scope(|s| {
+            s.spawn(|| settings.set_meter_collapsed(Service::Claude, "FABLE", true));
+            s.spawn(|| settings.set_meter_collapsed(Service::Codex, "5 HOURS", true));
+            s.spawn(|| settings.set_floating_position((-900, 12)));
+        });
+        assert_eq!(settings.collapsed_meters(), ["claude.FABLE".into(), "codex.5 HOURS".into()].into());
+        assert_eq!(settings.floating_position(), Some((-900, 12)));
+        assert_eq!(settings.read().extra["future"], 42);
+        settings.set_meter_collapsed(Service::Claude, "FABLE", false);
+        assert_eq!(settings.collapsed_meters().len(), 1);
+    }
+
+    #[test]
+    fn corrupt_settings_are_not_overwritten() {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = ServiceSettings { file: dir.path().join("settings.json") };
+        std::fs::write(&settings.file, "invalid").unwrap();
+        assert!(settings.load(|| panic!("must not detect")).is_empty());
+        settings.set_hover_pill(false);
+        assert!(settings.save_error().is_some());
+        assert_eq!(std::fs::read_to_string(settings.file).unwrap(), "invalid");
+    }
 
     #[test]
     fn detect_once_then_keep_choice() {

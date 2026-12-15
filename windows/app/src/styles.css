@@ -45,8 +45,11 @@ body {
 /* Laid out at its natural size whatever the window's current size; Rust then fits the
    window to it. */
 #app {
+  transform-origin: center top;
   display: inline-block;
   width: max-content;
+  vertical-align: top;
+  outline: none;
 }
 
 button {
@@ -56,6 +59,19 @@ button {
   border: 0;
   padding: 0;
   cursor: pointer;
+}
+
+button:focus-visible, summary:focus-visible {
+  outline: 2px solid #85c7ff;
+  outline-offset: -2px;
+}
+
+.round:not(:disabled):hover,
+.activity-toggle:hover,
+.folded-meter:hover,
+.connect-button:hover,
+.period-switch button:not(.selected):hover {
+  background-color: rgba(255, 255, 255, 0.16);
 }
 
 .icon {
@@ -133,6 +149,8 @@ button {
   border-radius: 17px;
   box-sizing: border-box;
   white-space: nowrap;
+  overflow: hidden;
+  vertical-align: top;
 }
 
 .pill-item {
@@ -140,6 +158,10 @@ button {
   align-items: center;
   gap: 5px;
 }
+
+.pill.clipped .pill-item { min-width: 0; }
+.pill.clipped .digits { overflow: hidden; text-overflow: ellipsis; }
+.pill .remaining { flex: none; }
 
 .pill-icon {
   display: inline-flex;
@@ -159,12 +181,25 @@ button {
 /* Dashboard */
 
 .dashboard {
+  display: flex;
+  flex-direction: column;
   background: #000;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 16px;
   box-sizing: border-box;
   overflow: hidden;
 }
+
+/* Bound the body to the target monitor and keep the header accessible. */
+.dashboard-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #444950 transparent;
+  overscroll-behavior: contain;
+}
+
+.dashboard > header, .dashboard > .divider { flex: none; }
 
 /* Two equal outer columns keep the prime-time badge in the middle of the panel,
    whatever the widths of the titles and the buttons; `gap` is the least space beside it. */
@@ -185,6 +220,16 @@ header {
 .header-side.end {
   justify-content: flex-end;
 }
+
+header.compact {
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+header.compact .header-side.end { grid-area: 1 / 2; }
+header.compact .prime-time { grid-area: 2 / 1 / auto / -1; justify-self: center; }
+header.compact > :empty { display: none; }
+header.compact .app-glyph, header.compact .titles .caption { display: none; }
 
 .app-glyph {
   width: 28px;
@@ -422,7 +467,9 @@ header {
 
 .column {
   /* Grows when the prime-time badge makes the header wider than the columns. */
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  container-type: inline-size;
   width: calc(2 * var(--meter) + 10px);
   padding: 13px 18px;
   display: flex;
@@ -455,7 +502,10 @@ header {
   z-index: 3;
   top: calc(100% + 5px);
   right: 0;
-  min-width: max-content;
+  width: max-content;
+  max-width: 240px;
+  white-space: normal;
+  overflow-wrap: anywhere;
   padding: 4px;
   border-radius: 8px;
   background: #222;
@@ -510,6 +560,58 @@ header {
   flex-direction: column;
   gap: 16px;
 }
+
+.meter-heading {
+  display: flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.fold-meter, .folded-meter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+}
+
+.fold-meter {
+  /* Enlarge the hit area without shifting the label away from the bar. */
+  padding: 4px 7px;
+  margin: -4px -7px;
+  gap: 6px;
+  border-radius: 6px;
+  text-align: left;
+  letter-spacing: inherit;
+}
+
+.fold-meter .icon, .folded-meter .icon { flex: none; }
+.fold-meter:hover, .fold-meter:focus-visible {
+  color: white;
+  background: rgba(255, 255, 255, 0.12);
+}
+.folded-row .divider { visibility: hidden; }
+.column.folded {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  padding-block: 2px 8px;
+}
+
+.folded-meter {
+  padding: 4px 10px;
+  min-height: 22px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  gap: 6px;
+  color: var(--caption);
+  font-size: 9.5px;
+  letter-spacing: 0.3px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.folded-meter .icon, .activity-toggle .icon { transform: rotate(180deg); }
+.activity-toggle.open .icon { transform: none; }
 
 /* The title on top; under it the value, then the bar and the countdown. */
 .meter {
@@ -622,7 +724,7 @@ header {
 
 .details {
   display: grid;
-  grid-template-columns: repeat(2, minmax(var(--meter), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 9px 10px;
 }
 
@@ -675,12 +777,21 @@ button.reset-title:hover .caption,
   gap: 5px;
   font-size: 9.5px;
   color: rgba(255, 214, 10, 0.9);
+  overflow-wrap: anywhere;
 }
 
 .error .icon {
   font-size: 9px;
   flex: none;
 }
+
+.panel-error {
+  margin: 10px 18px;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-error .ok { margin-left: auto; }
 
 .setup {
   display: flex;
@@ -703,7 +814,7 @@ button.reset-title:hover .caption,
 }
 
 .connect {
-  width: 264px;
+  max-width: 264px;
   padding: 14px 18px;
   display: flex;
   flex-direction: column;
@@ -755,6 +866,7 @@ button.reset-title:hover .caption,
 .activity-toggle-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 2px 18px 10px;
 }
@@ -773,14 +885,10 @@ button.reset-title:hover .caption,
   background: rgba(255, 255, 255, 0.08);
 }
 
-.activity-toggle .icon svg {
+.activity-toggle .icon {
   width: 10px;
   height: 10px;
   transition: transform 0.15s;
-}
-
-.activity-toggle.open .icon svg {
-  transform: rotate(180deg);
 }
 
 .column.activity {
@@ -942,5 +1050,24 @@ button.reset-title:hover .caption,
 .spend-stack { display: flex; flex-direction: column; width: min(70%, 55px); border-radius: 4px 4px 0 0; overflow: hidden; }
 .spend-segment { flex: none; }
 .spend-bar:focus-visible { outline: 1px solid white; outline-offset: -1px; }
-.activity-breakdown { min-height: 24px; max-height: 24px; line-height: 12px; overflow: hidden; overflow-wrap: anywhere; }
-.spend-detail { min-height: 12px; overflow-wrap: anywhere; }
+.activity-breakdown, .spend-detail {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  height: 24px;
+  line-height: 12px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 370px) {
+  .meter-caption.nowrap, .activity-summary .caption { white-space: normal; overflow-wrap: anywhere; }
+  .meter-body .big { font-size: 21px; }
+  .activity-summary { column-gap: 8px; }
+  .activity-footer { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burning-gauge, .update-announce.enter { animation: none; }
+  .activity-toggle .icon { transition: none; }
+}

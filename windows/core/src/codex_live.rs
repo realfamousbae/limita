@@ -47,6 +47,9 @@ impl CodexLiveClient {
         if let Some(path) = std::env::var_os("LIMITA_CODEX_CLI") {
             return Some(path.into());
         }
+        if crate::providers::is_demo() {
+            return None;
+        }
         let found = locator::find("codex")?;
         let is_shim = found
             .extension()
@@ -234,14 +237,14 @@ fn hide_console(_: &mut Command) {}
 /// Kills the child when dropped. On Windows the child is also put in a job object that
 /// kills every process in it when the job closes, so an npm shim's `node` and the real
 /// `codex.exe` it starts cannot outlive a timeout.
-struct ChildGuard<'a> {
-    child: &'a mut Child,
+pub(crate) struct ChildGuard<'a> {
+    pub(crate) child: &'a mut Child,
     #[cfg(windows)]
     job: Option<job::Job>,
 }
 
 impl<'a> ChildGuard<'a> {
-    fn new(child: &'a mut Child) -> Self {
+    pub(crate) fn new(child: &'a mut Child) -> Self {
         #[cfg(windows)]
         let job = job::Job::kill_on_close().filter(|job| job.assign(child));
         Self {

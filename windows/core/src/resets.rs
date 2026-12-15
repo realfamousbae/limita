@@ -224,8 +224,7 @@ pub fn fetch(service: Service, url: &str, now: Timestamp) -> Result<Vec<ResetEve
         let data = std::fs::read(path).map_err(|error| FeedError::Failed(format!("Could not read {path}: {error}")))?;
         return parse(&data, service).map_err(FeedError::Failed);
     }
-    let tls = native_tls::TlsConnector::new().map_err(|error| FeedError::Failed(format!("Could not set up TLS: {error}")))?;
-    let agent = ureq::AgentBuilder::new().tls_connector(Arc::new(tls)).build();
+    let agent = crate::live::agent_no_redirect().map_err(FeedError::Failed)?;
     let response = agent
         .get(url)
         .timeout(TIMEOUT)
@@ -353,6 +352,7 @@ pub type Notify = Arc<dyn Fn(&ResetEvent) + Send + Sync>;
 /// The real trackers.
 pub fn standard_fetch() -> ResetFetch {
     Arc::new(|service, now| match feed_url(service, |key| std::env::var(key).ok()) {
+        Some(url) if crate::providers::is_demo() && !paths::is_loopback(&url) && !url.starts_with("file://") => Ok(Vec::new()),
         Some(url) => fetch(service, &url, now),
         None => Ok(Vec::new()),
     })
@@ -377,7 +377,7 @@ struct State {
 #[derive(Clone)]
 pub struct ResetWatcher {
     state: Arc<Mutex<State>>,
-    file: PathBuf,
+    file: Option<PathBuf>,
     settings: ServiceSettings,
     fetch: ResetFetch,
     notify: Arc<Mutex<Option<Notify>>>,
@@ -386,7 +386,12 @@ pub struct ResetWatcher {
 
 impl ResetWatcher {
     pub fn new(file: PathBuf, settings: ServiceSettings, fetch: ResetFetch, on_change: Arc<dyn Fn() + Send + Sync>) -> Self {
-        let memory = std::fs::read(&file).ok().and_then(|data| serde_json::from_slice(&data).ok()).unwrap_or_default();
+        Self::with_storage(Some(file), settings, fetch, on_change)
+    }
+
+    pub(crate) fn with_storage(file: Option<PathBuf>, settings: ServiceSettings, fetch: ResetFetch, on_change: Arc<dyn Fn() + Send + Sync>) -> Self {
+        let memory = file.as_ref().and_then(|path| std::fs::read(path).ok())
+            .and_then(|data| serde_json::from_slice(&data).ok()).unwrap_or_default();
         Self {
             state: Arc::new(Mutex::new(State { memory, ..State::default() })),
             file,
@@ -550,11 +555,12 @@ impl ResetWatcher {
     }
 
     fn save(&self, memory: &Memory) {
-        if let Some(parent) = self.file.parent() {
+        let Some(file) = &self.file else { return };
+        if let Some(parent) = file.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
         if let Ok(json) = serde_json::to_vec_pretty(memory) {
-            let _ = crate::claude_cache::write_atomically(&self.file, &json);
+            let _ = crate::claude_cache::write_atomically(file, &json);
         }
     }
 }

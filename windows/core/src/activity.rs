@@ -16,7 +16,9 @@
 //! `activity.json` and only ever raised, never lowered because their files are gone.
 
 use std::collections::{BTreeMap, HashMap};
+use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
+use sha2::{Digest, Sha256};
 use std::sync::Mutex;
 use std::time::SystemTime;
 
@@ -238,12 +240,29 @@ impl ActivityReader {
     /// Scans the logs of `services`, merges them into the saved history and returns it.
     /// Slow on first run (every log is parsed); unchanged files are not re-read later.
     pub fn read<Tz: TimeZone>(&self, services: &[Service], tz: &Tz) -> BTreeMap<Service, Days> {
+        self.read_while(services, tz, &|| true).unwrap_or_default()
+    }
+
+    /// Stop reading when the dashboard closes. A cancelled pass must never commit a partial day.
+    pub fn read_while<Tz: TimeZone>(&self, services: &[Service], tz: &Tz, active: &dyn Fn() -> bool) -> Option<BTreeMap<Service, Days>> {
         let mut cache = self.cache.lock().unwrap_or_else(|p| p.into_inner());
-        let mut history = self.load_history();
+        // A hidden panel can reopen before the scanner reaches the merge.
+        // Once interrupted, the same pass must never become publishable again.
+        let interrupted = std::cell::Cell::new(false);
+        let active = &|| {
+            if interrupted.get() || !active() {
+                interrupted.set(true);
+                return false;
+            }
+            true
+        };
+        if !active() { return None; }
+        let loaded = self.load_history();
+        let mut history = loaded.clone().unwrap_or_default();
         for &service in services {
             let scanned = match service {
-                Service::Claude => scan_claude(&mut cache, &self.claude_projects, tz),
-                Service::Codex => scan_codex(&mut cache, &self.codex_dirs, tz),
+                Service::Claude => scan_claude(&mut cache, &self.claude_projects, tz, active),
+                Service::Codex => scan_codex(&mut cache, &self.codex_dirs, tz, active),
                 // No local logs: DeepSeek is called by whatever tool holds the key.
                 _ => continue,
             };
@@ -262,18 +281,22 @@ impl ActivityReader {
             }
             merge(saved, &scanned);
         }
-        self.save_history(&history);
-        services
+        if !active() { return None; }
+        if loaded.as_ref().is_some_and(|old| *old != history) {
+            self.save_history(&history);
+        }
+        Some(services
             .iter()
             .map(|&service| (service, history.get(service.id()).cloned().unwrap_or_default()))
-            .collect()
+            .collect())
     }
 
-    fn load_history(&self) -> BTreeMap<String, Days> {
-        std::fs::read(&self.history)
-            .ok()
-            .and_then(|data| serde_json::from_slice(&data).ok())
-            .unwrap_or_default()
+    fn load_history(&self) -> Option<BTreeMap<String, Days>> {
+        match std::fs::read(&self.history) {
+            Ok(data) => serde_json::from_slice(&data).ok(),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Some(BTreeMap::new()),
+            Err(_) => None,
+        }
     }
 
     fn save_history(&self, history: &BTreeMap<String, Days>) {
@@ -300,8 +323,8 @@ fn day_and_hour<Tz: TimeZone>(timestamp: &str, tz: &Tz) -> Option<(String, u32)>
 
 // MARK: - Claude Code
 
-fn scan_claude<Tz: TimeZone>(cache: &mut Cache, root: &Path, tz: &Tz) -> Days {
-    refresh(&mut cache.claude, jsonl_files(root, |_| true), |data| claude_events(data, tz));
+fn scan_claude<Tz: TimeZone>(cache: &mut Cache, root: &Path, tz: &Tz, active: &dyn Fn() -> bool) -> Days {
+    refresh(&mut cache.claude, jsonl_files(root, |_| true, active), active, |data| read_claude(data, tz, active));
     let mut events: HashMap<&str, &Event> = HashMap::new();
     for file in cache.claude.values() {
         for (id, event) in &file.value {
@@ -317,8 +340,12 @@ fn scan_claude<Tz: TimeZone>(cache: &mut Cache, root: &Path, tz: &Tz) -> Days {
 
 /// Events in one transcript: requests by `message.id` + `requestId`, prompts by `uuid`.
 pub fn claude_events<Tz: TimeZone>(data: &[u8], tz: &Tz) -> HashMap<String, Event> {
+    read_claude(data, tz, &|| true).unwrap_or_default()
+}
+
+fn read_claude<Tz: TimeZone>(data: impl BufRead, tz: &Tz, active: &dyn Fn() -> bool) -> io::Result<HashMap<String, Event>> {
     let mut events = HashMap::new();
-    for_each_line(data, b"\"type\":", |object| {
+    for_each_line(data, active, b"\"type\"", |object| {
         let kind = object["type"].as_str();
         if kind != Some("assistant") && kind != Some("user") {
             return;
@@ -350,8 +377,8 @@ pub fn claude_events<Tz: TimeZone>(data: &[u8], tz: &Tz) -> HashMap<String, Even
                 events.insert(format!("u|{uuid}"), event);
             }
         }
-    });
-    events
+    })?;
+    Ok(events)
 }
 
 /// A line you typed: not a tool result, not a subagent's prompt, not command output.
@@ -371,14 +398,14 @@ fn is_prompt(object: &Value, message: &Value) -> bool {
 
 // MARK: - Codex
 
-fn scan_codex<Tz: TimeZone>(cache: &mut Cache, dirs: &[PathBuf], tz: &Tz) -> Days {
+fn scan_codex<Tz: TimeZone>(cache: &mut Cache, dirs: &[PathBuf], tz: &Tz, active: &dyn Fn() -> bool) -> Days {
     let files = dirs
         .iter()
         .flat_map(|dir| {
-            jsonl_files(dir, |path| path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("rollout-")))
+            jsonl_files(dir, |path| path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("rollout-")), active)
         })
         .collect();
-    refresh(&mut cache.codex, files, |data| codex_days(data, tz));
+    refresh(&mut cache.codex, files, active, |data| read_codex(data, tz, active));
     let mut days = Days::new();
     for file in cache.codex.values() {
         for (key, day) in &file.value {
@@ -391,13 +418,21 @@ fn scan_codex<Tz: TimeZone>(cache: &mut Cache, dirs: &[PathBuf], tz: &Tz) -> Day
 /// One rollout is one session. Tokens are the growth of its running total by the day
 /// of each `token_count` event; repeated events with the same total add nothing.
 pub fn codex_days<Tz: TimeZone>(data: &[u8], tz: &Tz) -> Days {
+    read_codex(data, tz, &|| true).unwrap_or_default()
+}
+
+fn message_key(role: &str, text: &str) -> [u8; 32] {
+    Sha256::new().chain_update(role.as_bytes()).chain_update(text.as_bytes()).finalize().into()
+}
+
+fn read_codex<Tz: TimeZone>(data: impl BufRead, tz: &Tz, active: &dyn Fn() -> bool) -> io::Result<Days> {
     let mut days = Days::new();
     let mut previous = TokenUsage::default();
     let mut model: Option<String> = None;
-    let mut modern_messages: Vec<(Event, Option<String>)> = Vec::new();
-    let mut legacy_messages: Vec<(Event, Option<String>)> = Vec::new();
+    let mut modern_counts: HashMap<[u8; 32], usize> = HashMap::new();
+    let mut legacy_messages: Vec<(Event, Option<[u8; 32]>)> = Vec::new();
     let mut item_ids = std::collections::HashSet::new();
-    for_each_line(data, b"\"payload\"", |object| {
+    for_each_line(data, active, b"\"payload\"", |object| {
         let payload = &object["payload"];
         match object["type"].as_str() {
             Some("turn_context") => {
@@ -415,7 +450,7 @@ pub fn codex_days<Tz: TimeZone>(data: &[u8], tz: &Tz) -> Days {
             Some(kind @ ("user_message" | "agent_message")) => {
                 event.is_message = true;
                 let role = if kind == "user_message" { "user" } else { "agent" };
-                let key = payload["message"].as_str().map(|text| format!("{role}|{text}"));
+                let key = payload["message"].as_str().map(|text| message_key(role, text));
                 legacy_messages.push((event, key));
                 return;
             }
@@ -432,8 +467,9 @@ pub fn codex_days<Tz: TimeZone>(data: &[u8], tz: &Tz) -> Days {
                 event.is_message = true;
                 let text: String = item["content"].as_array().into_iter().flatten()
                     .filter_map(|part| part["text"].as_str()).collect();
-                let key = (!text.is_empty()).then(|| format!("{role}|{text}"));
-                modern_messages.push((event, key));
+                let key = (!text.is_empty()).then(|| message_key(role, &text));
+                days.entry(event.day.clone()).or_default().add(&event);
+                if let Some(key) = key { *modern_counts.entry(key).or_default() += 1; }
                 return;
             }
             Some("token_count") => {
@@ -460,19 +496,14 @@ pub fn codex_days<Tz: TimeZone>(data: &[u8], tz: &Tz) -> Days {
             _ => return,
         }
         days.entry(event.day.clone()).or_default().add(&event);
-    });
+    })?;
     // Match old and new representations one occurrence at a time.
-    let mut modern_counts: HashMap<String, usize> = HashMap::new();
-    for (event, key) in modern_messages {
-        days.entry(event.day.clone()).or_default().add(&event);
-        if let Some(key) = key { *modern_counts.entry(key).or_default() += 1; }
-    }
     for (event, key) in legacy_messages {
         let duplicate = key.and_then(|key| modern_counts.get_mut(&key))
             .is_some_and(|count| { if *count > 0 { *count -= 1; true } else { false } });
         if !duplicate { days.entry(event.day.clone()).or_default().add(&event); }
     }
-    days
+    Ok(days)
 }
 
 // MARK: - Files
@@ -483,12 +514,14 @@ struct FileInfo {
     modified: Option<SystemTime>,
 }
 
-fn jsonl_files(root: &Path, include: impl Fn(&Path) -> bool + Copy) -> Vec<FileInfo> {
+fn jsonl_files(root: &Path, include: impl Fn(&Path) -> bool + Copy, active: &dyn Fn() -> bool) -> Vec<FileInfo> {
     let mut files = Vec::new();
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
+        if !active() { break; }
         let Ok(entries) = std::fs::read_dir(&dir) else { continue };
         for entry in entries.flatten() {
+            if !active() { break; }
             let path = entry.path();
             let Ok(meta) = entry.metadata() else { continue };
             if meta.is_dir() {
@@ -502,34 +535,66 @@ fn jsonl_files(root: &Path, include: impl Fn(&Path) -> bool + Copy) -> Vec<FileI
 }
 
 /// Keeps cached results of unchanged files, parses the rest and forgets deleted ones.
-fn refresh<T>(cache: &mut HashMap<PathBuf, Cached<T>>, files: Vec<FileInfo>, parse: impl Fn(&[u8]) -> T) {
+fn refresh<T>(cache: &mut HashMap<PathBuf, Cached<T>>, files: Vec<FileInfo>, active: &dyn Fn() -> bool, parse: impl Fn(BufReader<std::fs::File>) -> io::Result<T>) {
     let mut next = HashMap::with_capacity(files.len());
     for file in files {
+        if !active() { break; }
         match cache.remove(&file.path) {
             Some(cached) if cached.size == file.size && cached.modified == file.modified => {
                 next.insert(file.path, cached);
             }
             _ => {
-                if let Ok(data) = std::fs::read(&file.path) {
-                    let value = parse(&data);
+                if let Ok(value) = std::fs::File::open(&file.path).and_then(|f| parse(BufReader::with_capacity(64 * 1024, f))) {
                     next.insert(file.path, Cached { size: file.size, modified: file.modified, value });
                 }
             }
         }
     }
-    *cache = next;
+    if active() {
+        *cache = next;
+    } else {
+        // Keep unvisited entries for the next presentation.
+        cache.extend(next);
+    }
 }
 
 /// Calls `body` with each JSON object line that contains `needle`; the check skips
 /// most lines without parsing them.
-fn for_each_line(data: &[u8], needle: &[u8], mut body: impl FnMut(&Value)) {
-    for line in data.split(|&b| b == b'\n') {
-        if line.windows(needle.len()).any(|w| w == needle) {
-            if let Ok(object) = serde_json::from_slice::<Value>(line) {
-                body(&object);
+// Multi-megabyte images can occur in a transcript. Skip oversized records through the
+// next newline without allocating a line-sized buffer or losing the next valid event.
+const MAX_RECORD: usize = 8 * 1024 * 1024;
+
+fn for_each_line(mut data: impl BufRead, active: &dyn Fn() -> bool, needle: &[u8], mut body: impl FnMut(&Value)) -> io::Result<()> {
+    use std::io::Read;
+    let mut line = Vec::new();
+    let mut until_check = 0usize;
+    loop {
+        if until_check == 0 {
+            if !active() { return Err(io::ErrorKind::Interrupted.into()); }
+            until_check = 256 * 1024;
+        }
+        line.clear();
+        let n = (&mut data).take(MAX_RECORD as u64 + 1).read_until(b'\n', &mut line)?;
+        if n == 0 { break; }
+        until_check = until_check.saturating_sub(n);
+        if n > MAX_RECORD {
+            if line.last() != Some(&b'\n') {
+                while active() {
+                    let bytes = data.fill_buf()?;
+                    if bytes.is_empty() { break; }
+                    let end = bytes.iter().position(|b| *b == b'\n');
+                    let consumed = end.map_or(bytes.len(), |i| i + 1);
+                    data.consume(consumed);
+                    if end.is_some() { break; }
+                }
             }
+            continue;
+        }
+        if line.windows(needle.len()).any(|w| w == needle) {
+            if let Ok(object) = serde_json::from_slice::<Value>(&line) { body(&object); }
         }
     }
+    Ok(())
 }
 
 // MARK: - Graph
@@ -1117,4 +1182,38 @@ mod tests {
         assert_eq!(day.merged(day).cache_write, 40);
     }
 
+
+    #[test]
+    fn oversized_and_partial_lines_do_not_poison_later_events() {
+        let mut bytes = vec![b'x'; MAX_RECORD + 30];
+        bytes.extend_from_slice(b"\ninvalid\n{\"payload\":{}}\r\n{\"payload\":{}}");
+        let mut count = 0;
+        for_each_line(BufReader::with_capacity(127, bytes.as_slice()), &|| true, b"payload", |_| count += 1).unwrap();
+        assert_eq!(count, 2);
+    }
+
+    #[test]
+    fn cancellation_cannot_publish_after_immediate_reopen() {
+        let home = tempfile::tempdir().unwrap();
+        let ledger = home.path().join("activity.json");
+        let reader = ActivityReader::new(home.path(), ledger.clone());
+        let tick = std::cell::Cell::new(0);
+        let result = reader.read_while(&[Service::Codex], &chrono::Utc, &|| {
+            tick.set(tick.get() + 1);
+            tick.get() != 2
+        });
+        assert!(result.is_none());
+        assert!(!ledger.exists());
+    }
+
+    #[test]
+    #[ignore = "streams 2 GiB of generated records"]
+    fn large_log_is_streamed() {
+        use std::io::Read;
+        // A 2 GiB malformed line followed by a valid line, without a 2 GiB test artifact.
+        let input = io::repeat(b'x').take(2 * 1024 * 1024 * 1024).chain(&b"\n{\"payload\":{}}\n"[..]);
+        let mut count = 0;
+        for_each_line(BufReader::new(input), &|| true, b"payload", |_| count += 1).unwrap();
+        assert_eq!(count, 1);
+    }
 }

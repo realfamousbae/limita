@@ -2,7 +2,7 @@ use std::{
     collections::BTreeMap,
     path::Path,
     process::{Command, Stdio},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use chrono::{Days, NaiveDate};
@@ -136,10 +136,9 @@ impl SpendHistory {
             merged.days.pop_first();
         }
         if let (Some(parent), Ok(bytes)) = (path.parent(), serde_json::to_vec(&merged)) {
-            let next = path.with_extension("tmp");
-            let _ = std::fs::create_dir_all(parent)
-                .and_then(|_| std::fs::write(&next, bytes))
-                .and_then(|_| std::fs::rename(next, path));
+            if std::fs::create_dir_all(parent).is_ok() {
+                let _ = crate::claude_cache::write_atomically(path, &bytes);
+            }
         }
         merged
     }
@@ -201,11 +200,45 @@ pub fn setup_link(service: Service) -> Option<&'static str> {
     })
 }
 
+/// All pages and subprocesses for one reading share a deadline. An individual
+/// request is still capped at 15s, even at the start of the refresh.
+#[derive(Clone, Copy)]
+struct Budget(Instant);
+
+impl Budget {
+    fn new() -> Self {
+        Self(Instant::now() + Duration::from_secs(20))
+    }
+
+    fn remaining(self) -> Result<Duration, String> {
+        let left = self.0.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err("The provider took too long to respond".into());
+        }
+        Ok(left.min(Duration::from_secs(15)))
+    }
+}
+
 pub fn fetch(
     service: Service,
     supplied: Option<&Credentials>,
     now: Timestamp,
 ) -> Result<LiveReading, String> {
+    fetch_with_policy(service, supplied, now, true)
+}
+
+/// Diagnostics must not rotate a stored access token or write credentials.
+pub(crate) fn fetch_read_only(service: Service, now: Timestamp) -> Result<LiveReading, String> {
+    fetch_with_policy(service, None, now, false)
+}
+
+fn fetch_with_policy(
+    service: Service,
+    supplied: Option<&Credentials>,
+    now: Timestamp,
+    renew: bool,
+) -> Result<LiveReading, String> {
+    let budget = Budget::new();
     let saved;
     let credentials = if let Some(supplied) = supplied {
         supplied
@@ -215,7 +248,7 @@ pub fn fetch(
             .ok_or_else(|| format!("Connect {} in Settings", service.display_name()))?;
         let stored =
             serde_json::from_str(&raw).map_err(|_| "The stored provider connection is invalid")?;
-        saved = if service == Service::OpenCodeApi {
+        saved = if renew && service == Service::OpenCodeApi {
             renewed_open_code(stored, now)?
         } else {
             stored
@@ -240,6 +273,7 @@ pub fn fetch(
     match service {
         Service::ZaiCoding => {
             let response = json(
+                budget,
                 "https://api.z.ai/api/monitor/usage/quota/limit",
                 &credentials.key,
                 "",
@@ -248,6 +282,7 @@ pub fn fetch(
         }
         Service::OpenCodeGo => {
             let root = json(
+                budget,
                 "https://opencode.ai/inference/go/v1/usage",
                 &bearer(&credentials.key),
                 "",
@@ -275,14 +310,14 @@ pub fn fetch(
             } else {
                 "token-plan"
             };
-            let root = cli(&["bl", "bailian"], &["usage", plan, "--output", "json"],
+            let root = cli(budget, &["bl", "bailian"], &["usage", plan, "--output", "json"],
                            "Install Bailian CLI and sign in with bl auth login --console --console-site international.")?;
             provider.quotas = qwen_quotas(&root, service == Service::QwenCoding);
         }
-        Service::QwenApi => (balance, provider) = qwen_billing(&credentials.workspace, now),
-        Service::OpenCodeApi => (balance, provider) = open_code(credentials)?,
-        Service::OpenRouter => (balance, provider) = open_router(&credentials.key, now)?,
-        Service::ZaiApi => (balance, provider) = zai_billing(credentials, now)?,
+        Service::QwenApi => (balance, provider) = qwen_billing(budget, &credentials.workspace, now),
+        Service::OpenCodeApi => (balance, provider) = open_code(budget, credentials)?,
+        Service::OpenRouter => (balance, provider) = open_router(budget, &credentials.key, now)?,
+        Service::ZaiApi => (balance, provider) = zai_billing(budget, credentials, now)?,
         _ => return Err("Unsupported provider connection".into()),
     };
     if balance.is_none()
@@ -329,8 +364,8 @@ pub struct OpenCodeDevice {
 impl OpenCodeDevice {
     pub fn verification_uri(&self) -> Option<String> {
         let url = &self.verification_uri_complete;
-        if is_demo() && url == "/demo-opencode" {
-            return Some(format!("http://127.0.0.1:8377{url}"));
+        if is_demo() {
+            return (url == "/demo-opencode").then(|| format!("http://127.0.0.1:8377{url}"));
         }
         if url.starts_with("https://opencode.ai/") {
             return Some(url.clone());
@@ -476,6 +511,7 @@ pub const ZAI_SESSION_SCRIPT: &str = r#"
 "#;
 
 fn zai_billing(
+    budget: Budget,
     credentials: &Credentials,
     now: Timestamp,
 ) -> Result<(Option<Balance>, ProviderData), String> {
@@ -486,7 +522,6 @@ fn zai_billing(
     let agent = live::agent_no_redirect()?;
     let setup = |mut request: ureq::Request| {
         request = request
-            .timeout(Duration::from_secs(15))
             .set("Authorization", &bearer(&credentials.key))
             .set("Refer", "https://z.ai/manage-apikey/billing");
         if let Some(org) = &credentials.organization {
@@ -498,6 +533,7 @@ fn zai_billing(
         request
     };
     let request = setup(agent.post(&request_url(&format!("{base}/business/accountBalance"))))
+        .timeout(budget.remaining()?)
         .set("Content-Type", "application/json");
     let body = serde_json::json!({"customerId": credentials.workspace});
     let mut provider = ProviderData::default();
@@ -526,7 +562,9 @@ fn zai_billing(
         let mut month = SpendHistory::new("USD");
         let mut complete = false;
         for page in 1..=25 {
+            let Ok(remaining) = budget.remaining() else { break };
             let request = setup(agent.get(&request_url(&format!("{base}/bill/day"))))
+                .timeout(remaining)
                 .query("customerId", &credentials.workspace)
                 .query("billingPeriod", &period)
                 .query("pageNum", &page.to_string())
@@ -691,12 +729,12 @@ fn bearer(key: &str) -> String {
     format!("Bearer {key}")
 }
 
-fn get(address: &str, auth: &str, workspace: &str) -> Result<String, String> {
+fn get(budget: Budget, address: &str, auth: &str, workspace: &str) -> Result<String, String> {
     let agent = live::agent_no_redirect()?;
     let mut request = agent
         .get(&request_url(address))
         .set("Authorization", auth)
-        .timeout(Duration::from_secs(15));
+        .timeout(budget.remaining()?);
     if !workspace.is_empty() {
         request = request.set("x-org-id", workspace);
     }
@@ -712,7 +750,7 @@ fn read_http(result: Result<ureq::Response, ureq::Error>) -> Result<String, Stri
             "Provider is rate-limiting usage requests",
             response
                 .header("Retry-After")
-                .and_then(|value| value.parse().ok()),
+                .and_then(|value| crate::claude_live::retry_after(value, chrono::Utc::now())),
         )),
         Err(ureq::Error::Status(code @ (401 | 403), _)) => Err(format!(
             "The provider denied access ({code}). Check the key and its permissions."
@@ -724,8 +762,8 @@ fn read_http(result: Result<ureq::Response, ureq::Error>) -> Result<String, Stri
     }
 }
 
-fn json(address: &str, auth: &str, workspace: &str) -> Result<Value, String> {
-    serde_json::from_str(&get(address, auth, workspace)?)
+fn json(budget: Budget, address: &str, auth: &str, workspace: &str) -> Result<Value, String> {
+    serde_json::from_str(&get(budget, address, auth, workspace)?)
         .map_err(|_| "Provider returned unreadable usage".into())
 }
 
@@ -745,9 +783,9 @@ fn simple_balance(total: f64, currency: &str) -> Balance {
     }
 }
 
-fn open_router(key: &str, now: Timestamp) -> Result<(Option<Balance>, ProviderData), String> {
+fn open_router(budget: Budget, key: &str, now: Timestamp) -> Result<(Option<Balance>, ProviderData), String> {
     let auth = bearer(key);
-    let response = match json("https://openrouter.ai/api/v1/key", &auth, "") {
+    let response = match json(budget, "https://openrouter.ai/api/v1/key", &auth, "") {
         Ok(response) => response,
         Err(error) if error.contains("(403)") => Value::Null,
         Err(error) => return Err(error),
@@ -756,7 +794,7 @@ fn open_router(key: &str, now: Timestamp) -> Result<(Option<Balance>, ProviderDa
     let mut provider = ProviderData::default();
     let mut balance = None;
     if info["is_management_key"].as_bool() != Some(false) {
-        match json("https://openrouter.ai/api/v1/credits", &auth, "") {
+        match json(budget, "https://openrouter.ai/api/v1/credits", &auth, "") {
             Ok(credits) => {
                 let credits = &credits["data"];
                 balance = number(&credits["total_credits"])
@@ -769,7 +807,7 @@ fn open_router(key: &str, now: Timestamp) -> Result<(Option<Balance>, ProviderDa
             Err(error) if live::rate_limit_of(&error).is_some() => return Err(error),
             Err(_) => provider.notice = Some("Account balance unavailable with this key.".into()),
         }
-        match json("https://openrouter.ai/api/v1/activity", &auth, "") {
+        match json(budget, "https://openrouter.ai/api/v1/activity", &auth, "") {
             Ok(report) => provider.history = open_router_history(&report, now),
             Err(error) if live::rate_limit_of(&error).is_some() => return Err(error),
             Err(_) => {}
@@ -817,7 +855,7 @@ fn open_router_history(report: &Value, now: Timestamp) -> Option<SpendHistory> {
     Some(output)
 }
 
-fn open_code(credentials: &Credentials) -> Result<(Option<Balance>, ProviderData), String> {
+fn open_code(budget: Budget, credentials: &Credentials) -> Result<(Option<Balance>, ProviderData), String> {
     let valid = credentials
         .workspace
         .split_once('_')
@@ -833,6 +871,7 @@ fn open_code(credentials: &Credentials) -> Result<(Option<Balance>, ProviderData
     let workspace = &credentials.workspace;
     let mut provider = ProviderData::default();
     let balance = match json(
+        budget,
         "https://opencode.ai/console/api/billing/status",
         &auth,
         workspace,
@@ -843,6 +882,7 @@ fn open_code(credentials: &Credentials) -> Result<(Option<Balance>, ProviderData
         Err(_) => None,
     };
     match get(
+        budget,
         "https://opencode.ai/console/api/v2/usage/export?range=90d",
         &auth,
         workspace,
@@ -922,7 +962,7 @@ fn parse_csv(input: &str) -> Vec<Vec<String>> {
     rows
 }
 
-fn qwen_billing(profile: &str, now: Timestamp) -> (Option<Balance>, ProviderData) {
+fn qwen_billing(budget: Budget, profile: &str, now: Timestamp) -> (Option<Balance>, ProviderData) {
     let mut provider = ProviderData::default();
     if !profile
         .bytes()
@@ -941,7 +981,7 @@ fn qwen_billing(profile: &str, now: Timestamp) -> (Option<Balance>, ProviderData
     let failure = "Configure Alibaba Cloud CLI with a profile that can read Model Studio billing.";
     let mut identity_args = vec!["sts", "get-caller-identity"];
     identity_args.extend(&profile_args);
-    let account = cli(&["aliyun"], &identity_args, failure)
+    let account = cli(budget, &["aliyun"], &identity_args, failure)
         .ok()
         .and_then(|report| report["AccountId"].as_str().map(str::to_owned));
     let Some(account) = account else {
@@ -964,7 +1004,7 @@ fn qwen_billing(profile: &str, now: Timestamp) -> (Option<Balance>, ProviderData
         "ap-southeast-1",
     ];
     args.extend(&profile_args);
-    provider.history = cli(&["aliyun"], &args, failure)
+    provider.history = cli(budget, &["aliyun"], &args, failure)
         .ok()
         .and_then(|root| qwen_history(&root));
     if let Some(history) = &mut provider.history {
@@ -974,7 +1014,7 @@ fn qwen_billing(profile: &str, now: Timestamp) -> (Option<Balance>, ProviderData
     }
     let mut args = vec!["bssopenapi", "query-account-balance"];
     args.extend(&profile_args);
-    let balance = cli(&["aliyun"], &args, failure).ok().and_then(|root| {
+    let balance = cli(budget, &["aliyun"], &args, failure).ok().and_then(|root| {
         Some(simple_balance(
             number(&root["Data"]["AvailableAmount"])?,
             root["Data"]["Currency"].as_str()?,
@@ -1026,9 +1066,10 @@ fn qwen_history(root: &Value) -> Option<SpendHistory> {
     Some(history)
 }
 
-fn cli(names: &[&str], args: &[&str], failure: &str) -> Result<Value, String> {
+fn cli(budget: Budget, names: &[&str], args: &[&str], failure: &str) -> Result<Value, String> {
     if is_demo() {
         return json(
+            budget,
             &format!("https://modelstudio.invalid/{}", args[1]),
             "demo",
             "",
@@ -1045,6 +1086,7 @@ fn cli(names: &[&str], args: &[&str], failure: &str) -> Result<Value, String> {
         cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
     }
     use std::io::Read;
+    let deadline = Instant::now() + budget.remaining()?;
     let mut child = cmd
         .args(args)
         .env("PATH", locator::child_path())
@@ -1053,25 +1095,25 @@ fn cli(names: &[&str], args: &[&str], failure: &str) -> Result<Value, String> {
         .stdout(Stdio::piped())
         .spawn()
         .map_err(|_| failure)?;
-    let mut pipe = child.stdout.take().ok_or(failure)?;
+    let guard = crate::codex_live::ChildGuard::new(&mut child);
+    let pipe = guard.child.stdout.take().ok_or(failure)?;
+    const MAX_REPORT: u64 = 16 * 1024 * 1024;
     let output = std::thread::spawn(move || {
         let mut bytes = Vec::new();
-        pipe.read_to_end(&mut bytes).map(|_| bytes)
+        pipe.take(MAX_REPORT + 1).read_to_end(&mut bytes).map(|_| bytes)
     });
-    let deadline = std::time::Instant::now() + Duration::from_secs(15);
     loop {
-        match child.try_wait().map_err(|_| failure)? {
+        match guard.child.try_wait().map_err(|_| failure)? {
             Some(status) if status.success() && output.is_finished() => break,
             Some(status) if !status.success() => return Err(failure.into()),
-            _ if std::time::Instant::now() >= deadline => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(failure.into());
-            }
+            _ if Instant::now() >= deadline => return Err("The provider CLI timed out".into()),
             _ => std::thread::sleep(Duration::from_millis(40)),
         }
     }
     let stdout = output.join().map_err(|_| failure)?.map_err(|_| failure)?;
+    if stdout.len() as u64 > MAX_REPORT {
+        return Err("The provider CLI report was too large".into());
+    }
     serde_json::from_slice(&stdout).map_err(|_| "CLI returned unreadable usage".into())
 }
 
@@ -1079,6 +1121,13 @@ fn cli(names: &[&str], args: &[&str], failure: &str) -> Result<Value, String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn request_deadline_is_shared_by_pages() {
+        assert_eq!(Budget::new().remaining().unwrap(), Duration::from_secs(15));
+        assert!(Budget(Instant::now() + Duration::from_secs(2)).remaining().unwrap() <= Duration::from_secs(2));
+        assert!(Budget(Instant::now()).remaining().is_err());
+    }
 
     #[test]
     #[ignore = "requires the local fake provider HTTP server"]

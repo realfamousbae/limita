@@ -74,7 +74,7 @@ private struct ChartSwitch<Value: Hashable>: View {
                         .background(Capsule().fill(Color.white.opacity(selected ? 0.14 : 0)))
                         .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(DashboardButtonStyle())
                 .accessibilityAddTraits(selected ? [.isSelected] : [])
             }
         }
@@ -149,7 +149,7 @@ struct ActivityControls: View {
             .background(Capsule().fill(Color.white.opacity(0.08)))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DashboardButtonStyle())
         .accessibilityLabel(expanded ? "Hide activity" : "Show activity")
     }
 }

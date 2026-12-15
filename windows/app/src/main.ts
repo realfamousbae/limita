@@ -5,22 +5,24 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { icons } from "./icons";
 import { providerUsesSettings, reportsSpending } from "./view";
-import type { SpendingGrid, ActivityDay, ActivityGrid, ActivityPanel, Meter, Mode, PanelView, Period, PrimeTimeNotice, ServiceView } from "./view";
+import type { ActivityDay, ActivityGrid, ActivityPanel, Current, Meter, Mode, PanelView, Period, Presentation, PrimeTimeNotice, ServiceView, SpendingGrid, UpdateView } from "./view";
 
 let mode: Mode = "hidden";
+let revision = -1;
+let workHeight: number | null = null;
 let view: PanelView | null = null;
 let hoverPill = true;
 /** The dashboard floats where the user drags it (see `Panel::set_floating`). */
 let floating = false;
 /** A newer Limita, when GitHub has one (see `updater.rs`). */
-let update: { version: string | null; installing: boolean; error: string | null } = { version: null, installing: false, error: null };
+let update: UpdateView = { version: null, checking: false, installing: false, error: null };
 let version = "";
 /** The update button is spelled out for `ANNOUNCE_MS` the first time the dashboard shows
  *  a version after launch. */
 const ANNOUNCE_MS = 8000;
 let announced: { version: string; at: number } | null = null;
 let reported = "";
-let activity: ActivityPanel = { expanded: false, period: "all", grids: [], spending: [] };
+let activity: ActivityPanel = { expanded: false, loading: false, period: "all", grids: [], spending: [] };
 type ChartMode = "models" | "money";
 const chartModes = new Map<ServiceView["id"], ChartMode>();
 let providersAtOnce: number | null = null;
@@ -33,12 +35,22 @@ let slide: { step: number; target: ServiceView["id"]; animations: Animation[] } 
 const pendingSteps: number[] = [];
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let shownWeeks = 0;
-let requestedWeeks = 0;
+let activityPending = false;
+let meterError: string | null = null;
 let resizeTimer: ReturnType<typeof setTimeout> | undefined;
 /** The day under the cursor, kept across re-renders. */
 let hovered: { service: ServiceView["id"]; day: ActivityDay } | null = null;
 
 const app = document.getElementById("app")!;
+
+function actionButton(id: string, title: string, className: string, content: Node, action: () => void): HTMLButtonElement {
+  const button = el("button", className, content) as HTMLButtonElement;
+  button.id = id;
+  button.title = title;
+  button.setAttribute("aria-label", title);
+  button.addEventListener("click", action);
+  return button;
+}
 
 /** Builds an element; strings become text, so nothing from Rust is parsed as HTML. */
 function el(tag: string, className = "", ...children: (Node | string | null | false)[]): HTMLElement {
@@ -79,6 +91,7 @@ function badge(service: ServiceView["id"], size: "large" | "small" = "large"): H
 
 function pill(current: PanelView): HTMLElement {
   const node = el("button", "pill");
+  node.style.maxWidth = `${availableWidth()}px`;
   node.addEventListener("click", () => invoke("expand"));
   if (current.pill.length === 0) {
     node.append(icon("plus", "muted"), el("span", "", "Connect a service"));
@@ -90,14 +103,32 @@ function pill(current: PanelView): HTMLElement {
       el("span", "pill-item", el("span", "pill-icon", logo(item.id)), dot(item.level, item.stale), el("span", "digits", item.label)),
     );
   });
-  if (current.pill.length > 5) node.append(el("span", "", `+${current.pill.length - 5}`));
+  if (current.pill.length > 5) node.append(el("span", "remaining", `+${current.pill.length - 5}`));
   return node;
+}
+
+/** Leave the count readable at high DPI, even when a balance is very long. */
+function fitPill(node: HTMLElement, total: number) {
+  const items = Array.from(node.querySelectorAll(".pill-item"));
+  const more = node.querySelector(".remaining") ?? el("span", "remaining");
+  while (items.length > 1 && node.scrollWidth > node.clientWidth) {
+    const item = items.pop()!;
+    item.previousElementSibling?.remove();
+    item.remove();
+    more.textContent = `+${total - items.length}`;
+    node.append(more);
+  }
+  if (items.length === 1 && node.scrollWidth > node.clientWidth) node.classList.add("clipped");
 }
 
 // MARK: - Dashboard
 
+function availableWidth() {
+  return Math.max(1, (workWidth ?? screen.availWidth) - 24);
+}
+
 function visibleProviderCount(connected: number): number {
-  const available = (workWidth ?? screen.availWidth) - 24;
+  const available = availableWidth();
   const requested = Math.min(connected, providersAtOnce ?? connected);
   const fit = (rails: number) => Math.floor((available - 2 - rails + 1) / (columnWidth + 1));
   const rails = connected > Math.min(requested, fit(0)) ? 2 * navigationWidth : 0;
@@ -178,28 +209,25 @@ function providerNavigation(step: number): HTMLElement {
   return button;
 }
 
+function refreshDashboard() {
+  if (mode !== "dashboard" || !view?.services.length || view.isRefreshing) return;
+  invoke("refresh");
+  if (activity.expanded) requestActivity("activity", { force: true });
+}
+
 function dashboard(current: PanelView): HTMLElement {
-  const refresh = el("button", "round", current.isRefreshing ? el("span", "spinner") : icon("refresh"));
-  refresh.title = "Refresh";
-  (refresh as HTMLButtonElement).disabled = current.isRefreshing;
-  refresh.addEventListener("click", () => {
-    invoke("refresh");
-    loadActivity();
-  });
+  const refresh = actionButton("refresh", "Refresh (Ctrl+R)", "round", current.isRefreshing ? el("span", "spinner") : icon("refresh"), refreshDashboard);
+  refresh.disabled = current.isRefreshing;
 
-  // No shortcut in the tooltips: shortcuts can be changed or turned off in Settings.
-  const hover = el("button", `round${hoverPill ? "" : " crossed"}`, icon("cursor"));
-  hover.title = hoverPill ? "Turn off the hover pill" : "Turn on the hover pill";
-  hover.addEventListener("click", () => invoke("toggle_hover_pill"));
+  const hover = actionButton("hover-pill", hoverPill ? "Turn off the hover pill" : "Turn on the hover pill",
+    `round${hoverPill ? "" : " crossed"}`, icon("cursor"), () => invoke("toggle_hover_pill"));
+  hover.setAttribute("aria-pressed", String(hoverPill));
 
-  const pin = el("button", `round${floating ? "" : " crossed"}`, icon("pin"));
-  pin.title = floating ? "Unpin the floating window" : "Pin as a floating window";
-  pin.addEventListener("click", () => invoke("toggle_floating"));
+  const pin = actionButton("pin", floating ? "Unpin the floating window" : "Pin as a floating window",
+    `round${floating ? "" : " crossed"}`, icon("pin"), () => invoke("toggle_floating"));
+  pin.setAttribute("aria-pressed", String(floating));
 
-  const settings = el("button", "round", icon("gear"));
-  settings.title = "Settings";
-  settings.setAttribute("aria-label", "Settings");
-  settings.addEventListener("click", () => invoke("open_settings"));
+  const settings = actionButton("settings", "Settings (Ctrl+,)", "round", icon("gear"), () => invoke("open_settings"));
 
   // Only while a newer version is out: an arrow down to a line, in the healthy green.
   let install: HTMLElement | null = null;
@@ -212,7 +240,9 @@ function dashboard(current: PanelView): HTMLElement {
       : update.error
         ? `Update failed: ${update.error}. Click to try again.`
         : `Install Limita ${update.version}`;
-    (button as HTMLButtonElement).disabled = update.installing;
+    button.id = "install";
+    button.setAttribute("aria-label", button.title);
+    (button as HTMLButtonElement).disabled = update.installing || update.checking;
     button.addEventListener("click", () => invoke("install_update"));
 
     // The first time the dashboard shows this version: a capsule growing to the left
@@ -231,6 +261,9 @@ function dashboard(current: PanelView): HTMLElement {
         el("span", "announce-lines", el("span", "", `LIMITA ${update.version} IS OUT`), el("span", "muted", "CLICK TO UPDATE")),
         el("span", "announce-glyph", glyph()),
       );
+      // The icon underneath is already an accessible tab stop for this action.
+      capsule.tabIndex = -1;
+      (capsule as HTMLButtonElement).disabled = update.checking;
       capsule.addEventListener("click", () => invoke("install_update"));
       install.append(capsule);
     }
@@ -266,30 +299,44 @@ function dashboard(current: PanelView): HTMLElement {
     ]));
 
   const dashboard = el("div", "dashboard", header, el("div", "divider horizontal"));
+  dashboard.style.maxHeight = `${Math.max(1, (workHeight ?? screen.availHeight) - 24)}px`;
+  dashboard.style.maxWidth = `${availableWidth()}px`;
+  const scroll = el("div", "dashboard-scroll");
+  dashboard.append(scroll);
+  if (meterError) {
+    const dismiss = actionButton("dismiss-error", "Dismiss error", "ok", document.createTextNode("OK"), () => {
+      meterError = null;
+      render();
+    });
+    const alert = el("div", "error panel-error", icon("warning"), el("span", "", meterError), dismiss);
+    alert.setAttribute("role", "alert");
+    scroll.append(alert);
+  }
   const content = el("div", "provider-content");
   const appendTrack = (row: HTMLElement) => {
     const track = el("div", "provider-track", row);
     content.append(paging ? el("div", "provider-viewport", track) : track);
   };
   appendTrack(body);
+  if (services.some((service) => service.foldedMeters.length)) {
+    // Capsules stay aligned with the provider even during a slide. A provider with
+    // nothing folded still occupies a column.
+    appendTrack(el("div", "columns folded-row", ...services.flatMap((service, index) => [
+      index > 0 ? el("div", "divider vertical") : null,
+      el("div", "column folded", ...service.foldedMeters.map((name) => foldButton(service, name))),
+    ])));
+  }
   const canShowActivity = all.some(({ id }) => reportsSpending(id) || !providerUsesSettings(id));
   if (canShowActivity) {
-    content.append(el("div", "activity-toggle-row", activity.expanded && periodSwitch(), activityToggle()));
+    const loading = activity.expanded && activity.loading ? el("span", "caption loading", "Reading logs…") : null;
+    loading?.setAttribute("role", "status");
+    content.append(el("div", "activity-toggle-row", activity.expanded && periodSwitch(), loading, activityToggle()));
   }
   if (canShowActivity && activity.expanded && activity.grids.length > 0) {
-    const columns = services.map(({ id, name }) => {
-      const spending = activity.spending.find((entry) => entry.grid.id === id);
-      const grid = activity.grids.find((entry) => entry.id === id);
-      const supportsModels = Boolean(spending?.history
-        && Object.values(spending.history.days).some((models) => Object.keys(models).some(Boolean)));
-      const mode = supportsModels ? chartModes.get(id) ?? "money" : "money";
-      const chart = reportsSpending(id) && spending
-        ? spendingColumn(spending, mode)
-        : grid && !providerUsesSettings(id) ? activityColumn(grid) : el("section", `column activity ${id}`);
-      return { chart, control: supportsModels ? chartModeSwitch(id, name, mode) : null };
-    });
+    const columns = services.map(activityChart);
     const alignControls = columns.some(({ control }) => control);
     const graphRow = el("div", "columns", ...columns.flatMap(({ chart, control }, index) => {
+      chart.querySelector(".activity-controls")?.remove();
       if (alignControls) chart.prepend(el("div", "activity-controls", control));
       return [index > 0 ? el("div", "divider vertical") : null, chart];
     }));
@@ -302,15 +349,13 @@ function dashboard(current: PanelView): HTMLElement {
     strip.style.setProperty("--navigation-width", `${navigationWidth}px`);
     strip.style.setProperty("--visible-cards", String(visible));
     strip.style.setProperty("--track-cards", String(services.length));
-    dashboard.append(strip);
+    scroll.append(strip);
   } else {
-    dashboard.append(content);
+    scroll.append(content);
   }
   if (visible > 0) {
-    const available = Math.max(1, (workWidth ?? screen.availWidth) - 24);
     const minimum = visible * (columnWidth + 1) + 1 + (paging ? 2 * navigationWidth : 0);
-    dashboard.style.width = `${Math.min(available, minimum)}px`;
-    dashboard.style.maxWidth = `${available}px`;
+    dashboard.style.width = `${Math.min(availableWidth(), minimum)}px`;
   }
   return dashboard;
 }
@@ -323,26 +368,74 @@ const PERIODS: { id: Period; title: string }[] = [
   { id: "all", title: "ALL" },
 ];
 
-async function loadActivity() {
-  shownWeeks = 0;
-  activity = await invoke<ActivityPanel>("activity");
-  render();
+// Keep hundreds of calendar cells and their listeners intact across countdown
+// ticks and provider slides. A fresh grid from Rust invalidates its chart.
+const charts = new WeakMap<ActivityGrid, { mode: ChartMode; supportsModels: boolean; chart: HTMLElement }>();
+
+function activityChart({ id, name }: ServiceView) {
+  const spending = activity.spending.find((entry) => entry.grid.id === id);
+  const grid = spending?.grid ?? activity.grids.find((entry) => entry.id === id);
+  if (!grid || (providerUsesSettings(id) && !spending) || (activity.loading && grid.message && !spending)) {
+    return { chart: el("section", `column activity ${id}`), control: null };
+  }
+  const cached = charts.get(grid);
+  const supportsModels = cached?.supportsModels ?? Boolean(spending?.history
+    && Object.values(spending.history.days).some((models) => Object.keys(models).some(Boolean)));
+  const mode = supportsModels ? chartModes.get(id) ?? "money" : "money";
+  const chart = cached?.mode === mode ? cached.chart
+    : spending ? spendingColumn(spending, mode) : activityColumn(grid);
+  charts.set(grid, { mode, supportsModels, chart });
+  return { chart, control: supportsModels ? chartModeSwitch(id, name, mode) : null };
+}
+
+type ActivityCommand = "activity" | "activity_for_weeks" | "set_activity_expanded" | "set_activity_period";
+let activityQueue = Promise.resolve();
+let activityRequest = 0;
+
+/** Serialize the two preference writes, and publish only the newest response.
+ * The scan itself runs in the background. Resizes and data notifications only
+ * ask Rust for a projection of the cache. */
+function requestActivity(command: ActivityCommand, args: { expanded?: boolean; period?: Period; weeks?: number | null; force?: boolean } = {}) {
+  if (mode !== "dashboard") return;
+  const request = ++activityRequest;
+  const presentation = revision;
+  activityPending = true;
+  clearTimeout(resizeTimer);
+  activityQueue = activityQueue.then(async () => {
+    if (mode !== "dashboard" || revision !== presentation) return;
+    if (command === "activity_for_weeks" && request !== activityRequest) return;
+    const data = await invoke<ActivityPanel>(command, args);
+    if (mode !== "dashboard" || revision !== presentation || request !== activityRequest) return;
+    activityPending = false;
+    shownWeeks = data.expanded && data.period === "all" ? args.weeks ?? 0 : 0;
+    activity = data;
+    render();
+  }).catch((error) => {
+    console.error("Could not load activity", error);
+    if (request === activityRequest && mode === "dashboard" && revision === presentation) {
+      activityPending = false;
+      activity = { ...activity, loading: false };
+      if (command !== "activity_for_weeks") render();
+    }
+  });
 }
 
 /** WEEK · MONTH · ALL, shared by every service's graph. */
 function periodSwitch(): HTMLElement {
-  return el("div", "period-switch", ...PERIODS.map(({ id, title }) => {
+  const controls = el("div", "period-switch", ...PERIODS.map(({ id, title }) => {
     const button = el("button", id === activity.period ? "selected" : "", title);
-    button.addEventListener("click", async () => {
+    button.id = `period-${id}`;
+    button.setAttribute("aria-pressed", String(id === activity.period));
+    button.addEventListener("click", () => {
       if (id === activity.period) return;
       hovered = null;
-      shownWeeks = 0;
-      requestedWeeks = 0;
-      activity = await invoke<ActivityPanel>("set_activity_period", { period: id });
-      render();
+      requestActivity("set_activity_period", { period: id });
     });
     return button;
   }));
+  controls.setAttribute("role", "group");
+  controls.setAttribute("aria-label", "Period");
+  return controls;
 }
 
 function chartModeSwitch(service: ServiceView["id"], name: string, selected: ChartMode): HTMLElement {
@@ -353,12 +446,11 @@ function chartModeSwitch(service: ServiceView["id"], name: string, selected: Cha
   controls.setAttribute("aria-label", `${name} graph`);
   for (const id of modes) {
     const button = el("button", id === selected ? "selected" : "", id.toUpperCase());
+    button.id = `chart-${service}-${id}`;
     button.setAttribute("aria-pressed", String(id === selected));
     button.addEventListener("click", () => {
       if (id === selected) return;
       chartModes.set(service, id);
-      shownWeeks = 0;
-      requestedWeeks = 0;
       render();
       app.querySelector<HTMLElement>(`.chart-mode-switch[data-service="${service}"] .selected`)?.focus();
     });
@@ -406,8 +498,10 @@ function spendingColumn(entry: SpendingGrid, mode: ChartMode): HTMLElement {
     const grouped = mode === "models" ? breakdown(day) : "";
     const caption = [day.label, day.chip, grouped].filter(Boolean).join(" · ");
     const button = el("button", "spend-bar");
+    button.id = `spend-${grid.id}-${day.key}`;
     button.setAttribute("aria-label", caption);
-    const show = () => { details.textContent = caption; };
+    button.title = caption;
+    const show = () => { details.textContent = details.title = caption; };
     const hide = () => { if (document.activeElement !== button) details.textContent = ""; };
     button.addEventListener("pointerenter", show);
     button.addEventListener("pointerleave", hide);
@@ -439,17 +533,15 @@ function spendingColumn(entry: SpendingGrid, mode: ChartMode): HTMLElement {
 /** Opens and closes the graphs below the dashboard controls. */
 function activityToggle(): HTMLElement {
   const button = el("button", `activity-toggle${activity.expanded ? " open" : ""}`, el("span", "", "ACTIVITY"), icon("chevron"));
+  button.id = "activity";
+  button.setAttribute("aria-expanded", String(activity.expanded));
   button.setAttribute("aria-label", activity.expanded ? "Hide activity" : "Show activity");
-  button.addEventListener("click", async () => {
+  button.addEventListener("click", () => {
     const expanded = !activity.expanded;
-    if (!expanded) {
-      activity = { ...activity, expanded, grids: [], spending: [] };
-      render();
-    }
-    shownWeeks = 0;
-    requestedWeeks = 0;
-    activity = await invoke<ActivityPanel>("set_activity_expanded", { expanded });
+    hovered = null;
+    activity = { ...activity, expanded, loading: expanded, grids: [], spending: [] };
     render();
+    requestActivity("set_activity_expanded", { expanded });
   });
   return button;
 }
@@ -482,7 +574,7 @@ function activityColumn(grid: ActivityGrid, dayDetails?: (day: ActivityDay) => s
     hovered = day && { service: grid.id, day };
     date.textContent = day ? day.label : "";
     graph.setAttribute("aria-label", day ? `Daily calendar, ${day.label}, ${day.chip}` : "Daily calendar");
-    if (details && dayDetails) details.textContent = day ? dayDetails(day) : "";
+    if (details && dayDetails) details.textContent = details.title = day ? dayDetails(day) : "";
     if (!day || !cell) {
       chip.style.display = "none";
       return;
@@ -503,6 +595,8 @@ function activityColumn(grid: ActivityGrid, dayDetails?: (day: ActivityDay) => s
     day && (!current || day.key > current.key) ? day : current, null);
   const showDay = (day: ActivityDay) => show(day, graph.querySelector<HTMLElement>(`[data-key="${day.key}"]`));
   graph.tabIndex = 0;
+  graph.id = `calendar-${grid.id}`;
+  graph.setAttribute("role", "group");
   graph.setAttribute("aria-label", "Daily calendar");
   graph.addEventListener("focus", () => { if (newest && hovered?.service !== grid.id) showDay(newest); });
   graph.addEventListener("blur", () => show(null, null));
@@ -534,7 +628,9 @@ function activityColumn(grid: ActivityGrid, dayDetails?: (day: ActivityDay) => s
       graph.append(cell);
     }
   });
-  graph.addEventListener("mouseleave", () => show(null, null));
+  graph.addEventListener("mouseleave", () => {
+    if (document.activeElement !== graph) show(null, null);
+  });
   // Puts the chip back over the hovered day once the column is laid out (see `render`).
   node.addEventListener("restore", () => {
     if (hovered?.service !== grid.id) return;
@@ -592,6 +688,7 @@ function primeTimeBadge(notice: PrimeTimeNotice): HTMLElement {
 
 function connectPrompt(current: PanelView): HTMLElement {
   const more = el("button", "caption", "More providers");
+  more.id = "more-providers";
   more.addEventListener("click", () => invoke("open_settings", { tab: "providers" }));
   return el(
     "div",
@@ -599,6 +696,7 @@ function connectPrompt(current: PanelView): HTMLElement {
     el("p", "value muted", "Connect a service to see its limits."),
     ...current.connect.slice(0, 3).map((option) => {
       const button = el("button", "connect-button", badge(option.id, "small"), el("span", "", option.label), el("span", "spacer"), icon("plus", "muted"));
+      button.id = `connect-${option.id}`;
       // A key is needed first, and it is entered in Settings.
       button.addEventListener("click", () =>
         option.inSettings ? invoke("open_settings", { tab: "providers" }) : invoke("connect", { service: option.id }),
@@ -611,10 +709,13 @@ function connectPrompt(current: PanelView): HTMLElement {
 
 function providerMenu(service: ServiceView): HTMLElement {
   const menu = el("details", "provider-menu");
+  menu.id = `menu-${service.id}`;
   const summary = el("summary", "round", "⋯");
+  summary.id = `options-${service.id}`;
   summary.title = `Options for ${service.name}`;
   summary.setAttribute("aria-label", summary.title);
   const disconnect = el("button", "provider-disconnect", "Disconnect");
+  disconnect.id = `disconnect-${service.id}`;
   disconnect.setAttribute("aria-label", `Disconnect ${service.name}`);
   const error = el("p", "activity-message");
   disconnect.addEventListener("click", async () => {
@@ -664,8 +765,10 @@ function column(service: ServiceView): HTMLElement {
   );
 
   const node = el("section", `column ${service.id}`, head);
+  node.setAttribute("aria-label", service.name);
   if (service.setupMessage) {
     const ok = el("button", "ok", "OK");
+    ok.id = `dismiss-${service.id}`;
     ok.addEventListener("click", () => invoke("dismiss_setup"));
     node.append(el("div", "setup", el("p", "value", service.setupMessage), ok));
     return node;
@@ -677,7 +780,7 @@ function column(service: ServiceView): HTMLElement {
   // One row per meter: the limits, then the credits.
   if (service.balanceHeadline) node.append(balanceHeadline(service.balanceHeadline, service.stale));
   const meters = [...service.meters, ...service.credits];
-  if (meters.length) node.append(el("div", "meters", ...meters.map((m) => meter(m, service.stale))));
+  if (meters.length) node.append(el("div", "meters", ...meters.map((m, index) => meter(m, service, index))));
   // Tiles two to a row, on the meters' grid.
   if (service.details.length > 0) {
     node.append(
@@ -694,19 +797,45 @@ function column(service: ServiceView): HTMLElement {
  *  picks both links (`open_reset`). */
 function resetLine(service: ServiceView["id"], line: NonNullable<ServiceView["reset"]>): HTMLElement {
   const title = el(line.hasLink ? "button" : "div", "reset-title", icon("reset"), el("span", "caption", line.title));
+  title.id = `reset-${service}`;
   if (line.hasLink) title.addEventListener("click", () => invoke("open_reset", { service, site: false }));
   const node = el("div", "reset-line", title);
   if (line.credit) {
     const credit = el("button", "caption faint reset-credit", line.credit);
+    credit.id = `credit-${service}`;
     credit.addEventListener("click", () => invoke("open_reset", { service, site: true }));
     node.append(credit);
   }
   return node;
 }
 
+function foldButton(service: ServiceView, name: string, row?: { title: string; index: number }): HTMLElement {
+  // Several rows can share a fold key while displaying different window titles.
+  const label = row?.title ?? name;
+  const title = `${row ? "Collapse" : "Show"} ${label} for ${service.name}`;
+  const button = actionButton(`meter-${service.id}-${encodeURIComponent(name)}-${row?.index ?? 0}`, title,
+    row ? "fold-meter" : "folded-meter", el("span", "", label),
+    async () => {
+      const request = revision;
+      meterError = null;
+      try {
+        await invoke("set_meter_collapsed", { service: service.id, name, collapsed: !!row });
+      } catch (error) {
+        if (mode !== "dashboard" || revision !== request) return;
+        meterError = String(error);
+        render();
+        app.querySelector(".dashboard-scroll")?.scrollTo(0, 0);
+      }
+    });
+  button.dataset.fold = `${service.id}.${name}`;
+  button.setAttribute("aria-expanded", String(!!row));
+  button.append(icon("chevron"));
+  return button;
+}
+
 /** The title on top; under it the value, then the bar (with the dollars right of it, for
  *  credits) over the countdown. */
-function meter(m: Meter, stale: boolean): HTMLElement {
+function meter(m: Meter, service: ServiceView, index: number): HTMLElement {
   const fill = el("span", `fill ${m.tone}`);
   fill.style.width = `${Math.round(m.fill * 1000) / 10}%`;
   const highlight = m.highlight ? el("span", "fill share highlight") : null;
@@ -714,8 +843,9 @@ function meter(m: Meter, stale: boolean): HTMLElement {
   const amount = m.amount ? el("span", "caption meter-caption digits nowrap amount", m.amount) : null;
   return el(
     "div",
-    `meter${stale ? " stale" : ""}${m.tone === "unlimited" ? " unlimited" : ""}`,
-    el("div", "caption meter-caption nowrap", m.title),
+    `meter${service.stale && m.tone !== "unlimited" ? " stale" : ""}${m.tone === "unlimited" ? " unlimited" : ""}`,
+    el("div", "caption meter-caption meter-heading",
+      m.foldKey ? foldButton(service, m.foldKey, { title: m.title, index }) : m.title),
     el(
       "div",
       "meter-body",
@@ -728,64 +858,64 @@ function meter(m: Meter, stale: boolean): HTMLElement {
 // MARK: - Rendering and sizing
 
 function render(modeChanged = false, startingSlide = false) {
-  if (slide && !startingSlide) return;
-  if (!view || mode === "hidden") {
-    app.replaceChildren();
-    hovered = null;
-    reported = "";
-    return;
-  }
-  const focused = document.activeElement?.id;
+  if (!view || mode === "hidden" || revision !== latestRevision || (slide && !startingSlide)) return;
+  const active = document.activeElement as HTMLElement | null;
+  const focused = active?.id;
+  const fold = active?.dataset.fold;
+  // Moving a cached calendar out of the old tree dispatches blur, which clears
+  // the hovered cell. Restore it after layout before returning keyboard focus.
+  const selectedDay = hovered;
+  const openMenu = app.querySelector("details[open]")?.id;
+  const scroll = app.querySelector(".dashboard-scroll")?.scrollTop ?? 0;
   reconcileProviders(view.services);
-  app.replaceChildren(mode === "pill" ? pill(view) : dashboard(view));
-  if (focused === "next-provider" || focused === "previous-provider") document.getElementById(focused)?.focus();
+  const content = mode === "pill" ? pill(view) : dashboard(view);
+  app.replaceChildren(content);
+  if (mode === "pill") fitPill(content, view.pill.length);
   if (mode === "dashboard") {
-    const dashboard = app.querySelector<HTMLElement>(".dashboard");
-    const header = dashboard?.querySelector("header");
-    if (dashboard?.style.width && header) {
-      header.style.width = "max-content";
-      const headerWidth = Math.ceil(header.getBoundingClientRect().width) + 2;
-      header.style.removeProperty("width");
-      dashboard.style.width = `${Math.max(parseFloat(dashboard.style.width), headerWidth)}px`;
-    }
+    const header = content.querySelector("header")!;
+    header.style.width = "max-content";
+    const headerWidth = header.offsetWidth + 2;
+    header.style.removeProperty("width");
+    if (headerWidth > availableWidth()) header.classList.add("compact");
+    if (content.style.width) content.style.width = `${Math.max(parseFloat(content.style.width), headerWidth)}px`;
+    if (openMenu) document.getElementById(openMenu)?.setAttribute("open", "");
+    content.querySelector(".dashboard-scroll")!.scrollTop = scroll;
     hideCoveredBadge();
+    hovered = selectedDay;
     restoreActivity();
     scheduleActivityWidth();
   }
-  // Measured right away: a hidden window gets no animation frames, and it stays hidden
-  // until Rust knows the size.
-  const box = app.firstElementChild?.getBoundingClientRect();
-  if (!box) return;
-  const size = `${mode}:${Math.ceil(box.width)}x${Math.ceil(box.height)}`;
+  if (focused && active !== app) {
+    const target = document.getElementById(focused);
+    if (target) target.focus({ preventScroll: true });
+    else if (fold) {
+      Array.from(app.querySelectorAll<HTMLElement>("[data-fold]"))
+        .find((button) => button.dataset.fold === fold)?.focus();
+    }
+  }
+  // Measure synchronously: when hidden the webview gets no animation frames,
+  // and Rust waits for this size before making it visible.
+  // Layout dimensions exclude the scale of the presentation animation. An
+  // Activity result arriving mid-spring must not shrink the native window.
+  const box = { width: content.offsetWidth, height: content.offsetHeight };
+  const size = `${revision}:${Math.ceil(box.width)}x${Math.ceil(box.height)}`;
   if (!modeChanged && size === reported) return;
   reported = size;
-  invoke("panel_resized", { width: box.width, height: box.height });
+  invoke("panel_resized", { width: box.width, height: box.height, revision });
+}
+
+function visibleWeeks() {
+  if (activity.period !== "all" || !activity.expanded) return null;
+  const graph = app.querySelector<HTMLElement>(".activity-graph.weeks");
+  return graph ? Math.max(1, Math.min(520, Math.floor((graph.clientWidth - 26) / 22))) : null;
 }
 
 function scheduleActivityWidth() {
   clearTimeout(resizeTimer);
-  if (!activity.expanded || activity.period !== "all") {
-    shownWeeks = 0;
-    requestedWeeks = 0;
-    return;
-  }
-  resizeTimer = setTimeout(async () => {
-    const graph = app.querySelector<HTMLElement>(".activity-graph.weeks");
-    if (!graph) return;
-    const weeks = Math.max(1, Math.min(520, Math.floor((graph.clientWidth - 26) / 22)));
-    if (weeks === shownWeeks || weeks === requestedWeeks) return;
-    requestedWeeks = weeks;
-    try {
-      const result = await invoke<ActivityPanel>("activity_for_weeks", { weeks });
-      if (requestedWeeks !== weeks || !activity.expanded || activity.period !== "all") return;
-      activity = result;
-      shownWeeks = weeks;
-      requestedWeeks = 0;
-      render();
-    } catch (error) {
-      requestedWeeks = 0;
-      console.error("Could not resize activity graph", error);
-    }
+  if (mode !== "dashboard" || !activity.expanded || activity.period !== "all" || activityPending || slide) return;
+  resizeTimer = setTimeout(() => {
+    const weeks = visibleWeeks();
+    if (weeks && weeks !== shownWeeks) requestActivity("activity_for_weeks", { weeks });
   }, 100);
 }
 window.addEventListener("resize", scheduleActivityWidth);
@@ -800,86 +930,207 @@ function sizeMeters(longest: string) {
   probe.remove();
 }
 
-async function start() {
-  await document.fonts.load('10px "JetBrains Mono"');
-  const current = await invoke<{ mode: Mode; workWidth: number | null; providersAtOnce: number | null; hoverPill: boolean; floating: boolean; version: string; view: PanelView; update: typeof update }>(
-    "current",
-  );
-  version = current.version;
-  update = current.update;
-  view = current.view;
-  mode = current.mode;
-  workWidth = current.workWidth;
-  providersAtOnce = current.providersAtOnce;
-  hoverPill = current.hoverPill;
-  floating = current.floating;
-  sizeMeters(view.longestResetText);
-  render(true);
-  loadActivity();
+let latestRevision = -1;
+let viewSequence = 0;
+let transition: Animation | undefined;
+let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
-  await listen<PanelView>("view", async (event) => {
-    const previous = view?.services.map(({ id }) => id).join(",");
-    view = event.payload;
-    if (previous !== view.services.map(({ id }) => id).join(",")) stopSlide();
+function cancelTransition() {
+  clearTimeout(hideTimer);
+  transition?.cancel();
+  transition = undefined;
+}
+
+function hide(nextRevision: number) {
+  latestRevision = revision = nextRevision;
+  mode = "hidden";
+  ++activityRequest;
+  activityPending = false;
+  meterError = null;
+  clearTimeout(resizeTimer);
+  cancelTransition();
+  stopSlide();
+  app.inert = true;
+  const finish = () => {
+    if (revision !== nextRevision || mode !== "hidden") return;
+    app.replaceChildren();
+    hovered = null;
+    // Drop cached graph nodes and their listeners while the panel is hidden.
+    activity = { ...activity, loading: false, grids: [], spending: [] };
+    shownWeeks = 0;
+    invoke("panel_hidden", { revision: nextRevision });
+  };
+  if (!app.firstElementChild || reduceMotion.matches) {
+    finish();
+    return;
+  }
+  transition = app.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-5px)" }],
+    { duration: 150, easing: "ease-in", fill: "forwards" });
+  hideTimer = setTimeout(finish, 150);
+}
+
+function replaceView(next: PanelView) {
+  const oldOrder = view?.services.map(({ id }) => id).join(",");
+  view = next;
+  const changed = oldOrder !== view.services.map(({ id }) => id).join(",");
+  if (changed) {
+    stopSlide();
     for (const id of chartModes.keys()) {
       if (!view.services.some((service) => service.id === id)) chartModes.delete(id);
     }
-    render();
-    if (mode === "dashboard" && activity.expanded &&
-        (previous !== view.services.map(({ id }) => id).join(",") || view.services.some(({ id }) => reportsSpending(id)))) {
-      const period = activity.period;
-      const weeks = shownWeeks;
-      const recent = weeks > 0
-        ? await invoke<ActivityPanel>("activity_for_weeks", { weeks })
-        : await invoke<ActivityPanel>("activity");
-      if (mode === "dashboard" && activity.expanded && activity.period === period) {
-        activity = recent;
-        render();
-      }
+  }
+  return changed;
+}
+
+/** The backend stops sending view ticks to the hidden panel. Subscribe first,
+ * then fetch a fresh snapshot on each presentation. A later mode always wins,
+ * even if its IPC response finishes first. */
+async function syncPresentation() {
+  const before = viewSequence;
+  const current = await invoke<Current>("current");
+  if (current.revision < latestRevision || current.revision <= revision) return;
+  if (current.mode === "hidden") {
+    hide(current.revision);
+    return;
+  }
+  const changingMode = mode !== current.mode;
+  cancelTransition();
+  stopSlide();
+  latestRevision = revision = current.revision;
+  mode = current.mode;
+  workWidth = current.workWidth;
+  workHeight = current.workHeight;
+  version = current.version;
+  hoverPill = current.hoverPill;
+  floating = current.floating;
+  update = current.update;
+  providersAtOnce = current.providersAtOnce;
+  if (!view || before === viewSequence) replaceView(current.view);
+  if (!columnWidth) sizeMeters(current.view.longestResetText);
+  app.inert = false;
+  render(true);
+  if (changingMode && !reduceMotion.matches) {
+    transition = app.animate([
+      { opacity: 0, transform: "translateY(-5px) scale(.958)", easing: "cubic-bezier(.15,.7,.25,1)" },
+      { opacity: 1, transform: "translateY(0) scale(1)", offset: .62, easing: "ease-in-out" },
+      { opacity: 1, transform: "scale(.997)", offset: .8, easing: "ease-out" },
+      { opacity: 1, transform: "scale(1)" },
+    ], { duration: 280 });
+  }
+  if (mode === "dashboard") {
+    if (current.takesFocus && !app.contains(document.activeElement)) app.focus({ preventScroll: true });
+    if (changingMode || activityPending) requestActivity("activity");
+    else if (activity.expanded) requestActivity("activity_for_weeks", { weeks: visibleWeeks() });
+  }
+}
+
+function closeMenus(except?: EventTarget | null) {
+  const open = app.querySelector("details[open]");
+  if (!open || (except instanceof Node && open.contains(except))) return false;
+  open.removeAttribute("open");
+  if (!except) open.querySelector("summary")?.focus();
+  return true;
+}
+
+function onKeyDown(event: KeyboardEvent) {
+  if (mode !== "dashboard" || event.defaultPrevented || event.isComposing || event.metaKey) return;
+  const target = event.target as HTMLElement;
+  if (event.key === "Escape") {
+    if (!closeMenus()) invoke("hide_panel");
+  } else if (event.ctrlKey && !event.shiftKey && !event.altKey && event.code === "KeyR") {
+    if (!event.repeat) refreshDashboard();
+  } else if (event.ctrlKey && !event.shiftKey && !event.altKey && event.code === "Comma") {
+    if (!event.repeat) invoke("open_settings");
+  } else if (event.ctrlKey && event.altKey && !event.shiftKey && event.code === "KeyC" && floating) {
+    if (!event.repeat) invoke("center_floating");
+  } else if (event.ctrlKey || event.shiftKey || event.altKey) {
+    return;
+  } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    const step = event.key === "ArrowRight" ? 1 : -1;
+    const group = target.closest(".period-switch, .spend-bars");
+    if (group) {
+      const buttons = Array.from(group.querySelectorAll("button"));
+      const next = buttons[(buttons.indexOf(target as HTMLButtonElement) + step + buttons.length) % buttons.length];
+      next.focus();
+      if (group.classList.contains("period-switch")) next.click();
+    } else {
+      closeMenus();
+      pageProviders(step);
     }
-  });
-  await listen<{ enabled: boolean }>("hover-pill", (event) => {
-    hoverPill = event.payload.enabled;
-    render();
-  });
-  await listen<{ enabled: boolean }>("floating", (event) => {
-    floating = event.payload.enabled;
-    render();
-  });
-  await listen<typeof update>("update", (event) => {
-    update = event.payload;
-    render();
-  });
-  await listen<number | null>("providers-at-once", (event) => {
-    stopSlide();
-    providersAtOnce = event.payload;
-    render();
-  });
-  await listen<number | null>("panel-work-width", (event) => {
-    stopSlide();
-    workWidth = event.payload;
-    render();
-  });
-  await listen<{ mode: Mode; workWidth: number | null }>("panel-mode", (event) => {
-    stopSlide();
-    mode = event.payload.mode;
-    workWidth = event.payload.workWidth;
-    render(true);
-    if (mode === "dashboard") loadActivity();
-  });
-  // The floating dashboard moves when dragged by anything but a button, as on macOS.
+  } else if (event.key === "ArrowDown" && target.matches("summary")) {
+    target.parentElement?.setAttribute("open", "");
+    target.parentElement?.querySelector("button")?.focus();
+  } else if (event.key === "ArrowUp" && target.matches(".provider-disconnect")) {
+    closeMenus();
+  } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+    app.querySelector(".dashboard-scroll")?.scrollBy(0, event.key === "ArrowUp" ? -48 : 48);
+  } else {
+    // Keep Tab, Enter and Space native for buttons, menus and links.
+    return;
+  }
+  event.preventDefault();
+}
+
+async function start() {
+  app.tabIndex = -1;
+  let ready = false;
+  await Promise.all([
+    document.fonts.load('10px "JetBrains Mono"').catch(() => undefined),
+    listen<Presentation>("panel-mode", ({ payload }) => {
+      if (!ready || payload.revision <= latestRevision) return;
+      latestRevision = payload.revision;
+      if (payload.mode === "hidden") hide(payload.revision);
+      else syncPresentation();
+    }),
+    listen<PanelView>("view", ({ payload }) => {
+      ++viewSequence;
+      const changed = replaceView(payload);
+      render();
+      if (changed && activity.expanded && revision === latestRevision) requestActivity("activity");
+    }),
+    listen("activity-changed", () => {
+      // The first scan may finish before the initial activity() reply arrives.
+      if (activity.expanded || activityPending) requestActivity("activity_for_weeks", { weeks: visibleWeeks() });
+    }),
+    listen<{ enabled: boolean }>("hover-pill", ({ payload }) => {
+      hoverPill = payload.enabled;
+      render();
+    }),
+    listen<{ enabled: boolean }>("floating", ({ payload }) => {
+      floating = payload.enabled;
+      render();
+    }),
+    listen<UpdateView>("update", ({ payload }) => {
+      update = payload;
+      render();
+    }),
+    listen<number | null>("providers-at-once", ({ payload }) => {
+      stopSlide();
+      providersAtOnce = payload;
+      render();
+    }),
+  ]);
+  app.addEventListener("pointerdown", (event) => closeMenus(event.target));
+  app.addEventListener("focusin", (event) => closeMenus(event.target));
   app.addEventListener("mousedown", (event) => {
     if (!floating || mode !== "dashboard" || event.button !== 0) return;
-    if ((event.target as Element).closest("button, a, input, summary")) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("button, a, input, summary, .provider-menu, .activity-graph")) return;
+    if (target.matches(".dashboard-scroll") && event.offsetX >= target.clientWidth) return;
     invoke("start_drag");
   });
   reduceMotion.addEventListener("change", () => {
     stopSlide();
-    render();
+    if (mode === "hidden" && transition) hide(revision);
+    else {
+      cancelTransition();
+      render();
+    }
   });
-  window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") invoke("hide_panel");
-  });
+  window.addEventListener("keydown", onKeyDown);
+  await invoke("panel_ready");
+  ready = true;
+  await syncPresentation();
 }
 
 start();

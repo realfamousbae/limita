@@ -15,7 +15,34 @@ export type Level = "normal" | "warning" | "critical";
 export type Tone = "accent" | "accentSoft" | "share" | "unlimited" | "warning" | "critical";
 export type Mode = "hidden" | "pill" | "dashboard";
 
+/** Revisions identify a particular presentation, including its target monitor. */
+export interface Presentation {
+  revision: number;
+  mode: Mode;
+  workWidth: number | null;
+  workHeight: number | null;
+  takesFocus: boolean;
+}
+
+export interface UpdateView {
+  version: string | null;
+  installing: boolean;
+  checking: boolean;
+  error: string | null;
+}
+
+export interface Current extends Presentation {
+  version: string;
+  providersAtOnce: number | null;
+  hoverPill: boolean;
+  floating: boolean;
+  view: PanelView;
+  update: UpdateView;
+}
+
 export interface Meter {
+  /** Group within the service. Two windows for one model can share the same key. */
+  foldKey: string | null;
   title: string;
   value: string;
   /** Dollars beside the value, e.g. "$163.05 OF $250.00". */
@@ -43,6 +70,7 @@ export interface ServiceView {
   status: string;
   setupMessage: string | null;
   meters: Meter[];
+  foldedMeters: string[];
   balanceHeadline: BalanceHeadline | null;
   /** Claude's credits as meters, in rows after the limits. */
   credits: Meter[];
@@ -85,6 +113,7 @@ export interface PrimeTimeNotice {
 export type Period = "week" | "month" | "all";
 
 export interface ActivityPanel {
+  loading: boolean;
   expanded: boolean;
   period: Period;
   grids: ActivityGrid[];

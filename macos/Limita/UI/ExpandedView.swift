@@ -1,10 +1,29 @@
 import SwiftUI
 
+/// Keep plain dashboard controls in the keyboard focus chain, including
+/// when the system normally limits Tab to text fields and lists.
+struct DashboardButtonStyle: PrimitiveButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button(configuration)
+            .buttonStyle(.plain)
+            .focusable(enabled)
+            .onKeyPress(keys: [.return, .space], phases: .down) { press in
+                guard enabled, press.modifiers.intersection([.command, .control, .option, .shift]).isEmpty
+                else { return .ignored }
+                configuration.trigger()
+                return .handled
+            }
+    }
+}
+
 /// The dashboard: one column per connected service, or a prompt to connect one.
 struct ExpandedView: View {
     let store: LimitsStore
     let model: PanelModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var firstControlFocused: Bool
     @State private var motion: ProviderMotion?
     @State private var pendingSteps: [Int] = []
 
@@ -41,7 +60,14 @@ struct ExpandedView: View {
         }
         .onAppear {
             reconcileProviders()
+            if model.keyboardPresented { firstControlFocused = true }
             store.activity.refresh(store.enabledServices, ifOlderThan: 60)
+        }
+        .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+            guard press.modifiers.intersection([.control, .command, .option, .shift]).isEmpty,
+                  visibleCount < store.enabledServices.count else { return .ignored }
+            move(press.key == .leftArrow ? -1 : 1)
+            return .handled
         }
         .onChange(of: store.enabledServices) { reconcileProviders() }
         .onChange(of: model.visibleProviders) { cancelMotion() }
@@ -173,7 +199,7 @@ struct ExpandedView: View {
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DashboardButtonStyle())
         .help(label)
         .accessibilityLabel(label)
     }
@@ -294,7 +320,8 @@ struct ExpandedView: View {
                 }
                 .frame(width: Self.headerButtonSize, height: Self.headerButtonSize)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(DashboardButtonStyle())
+            .focused($firstControlFocused)
             .help(store.hoverEnabled ? "Turn off the hover pill" : "Turn on the hover pill")
             .accessibilityLabel(store.hoverEnabled ? "Turn off hover pill" : "Turn on hover pill")
 
@@ -307,7 +334,7 @@ struct ExpandedView: View {
                 }
                 .frame(width: Self.headerButtonSize, height: Self.headerButtonSize)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(DashboardButtonStyle())
             .help(store.floatingEnabled ? "Unpin the floating window" : "Pin as a floating window")
             .accessibilityLabel(store.floatingEnabled ? "Unpin floating window" : "Pin as floating window")
 
@@ -320,7 +347,7 @@ struct ExpandedView: View {
                 }
                 .frame(width: Self.headerButtonSize, height: Self.headerButtonSize)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(DashboardButtonStyle())
             .accessibilityLabel(store.showsMenuBarIcon ? "Hide menu bar icon" : "Show menu bar icon")
 
             // Settings stay reachable here while the menu-bar icon is hidden.
@@ -334,7 +361,7 @@ struct ExpandedView: View {
                 }
                 .frame(width: Self.headerButtonSize, height: Self.headerButtonSize)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(DashboardButtonStyle())
             .help("Settings (⌘,)")
             .accessibilityLabel("Settings")
 
@@ -353,7 +380,7 @@ struct ExpandedView: View {
                     }
                     .frame(width: Self.headerButtonSize, height: Self.headerButtonSize)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(DashboardButtonStyle())
                 .disabled(store.isRefreshing)
                 .accessibilityLabel("Refresh")
             }
@@ -940,7 +967,7 @@ struct MeterView: View {
                             .frame(width: 14, height: 12)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(DashboardButtonStyle())
                     .accessibilityLabel("Hide \(title.lowercased())")
                 }
             }
@@ -1045,7 +1072,7 @@ struct FoldedMeters: View {
                     .background(Capsule().fill(Color.white.opacity(0.08)))
                     .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(DashboardButtonStyle())
                 .accessibilityLabel("Show \(name.lowercased())")
             }
         }
@@ -1372,7 +1399,7 @@ struct ResetLine: View {
                 Link(destination: site) {
                     Text(credit).caption(faint: true)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(DashboardButtonStyle())
                 .accessibilityLabel("Data from \(site.host ?? credit)")
             }
         }
@@ -1391,7 +1418,7 @@ struct ResetLine: View {
         }
         if let url = event.url {
             Link(destination: url) { text }
-                .buttonStyle(.plain)
+                .buttonStyle(DashboardButtonStyle())
         } else {
             text
         }
@@ -1411,7 +1438,7 @@ private struct SetupMessage: View {
                 .minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
             Button("OK", action: dismiss)
-                .buttonStyle(.plain)
+                .buttonStyle(DashboardButtonStyle())
                 .font(.app(DashboardStyle.captionSize))
                 .padding(.horizontal, 12)
                 .frame(height: 22)
@@ -1455,10 +1482,10 @@ private struct ConnectPrompt: View {
                     )
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(DashboardButtonStyle())
             }
             Button("More providers") { store.onOpenSettings?(.providers) }
-                .buttonStyle(.plain)
+                .buttonStyle(DashboardButtonStyle())
                 .foregroundStyle(DashboardStyle.caption)
         }
         .padding(.horizontal, 18)
@@ -1491,7 +1518,7 @@ private struct UpdateButton: View {
             }
             .frame(width: ExpandedView.headerButtonSize, height: ExpandedView.headerButtonSize)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DashboardButtonStyle())
         .disabled(updater.phase == .installing)
         .help(help)
         .accessibilityLabel("Install Limita \(release.version)")
@@ -1545,7 +1572,7 @@ private struct UpdateButton: View {
             .overlay(Capsule().stroke(DashboardStyle.border, lineWidth: 1))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DashboardButtonStyle())
         .fixedSize()
         // The capsule's round end sits where the button is.
         .padding(.trailing, -4)

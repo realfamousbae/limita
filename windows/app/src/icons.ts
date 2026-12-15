@@ -4,6 +4,7 @@ const svg = (body: string, viewBox = "0 0 24 24") =>
   `<svg viewBox="${viewBox}" aria-hidden="true" fill="currentColor">${body}</svg>`;
 
 export const icons = {
+  external: svg('<path d="M6 5h13v13h-2V8.41L5.7 19.7l-1.4-1.4L15.59 7H6z"/>'),
   refresh: svg(
     '<path d="M12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35A7.96 7.96 0 0 0 12 4z"/>',
   ),

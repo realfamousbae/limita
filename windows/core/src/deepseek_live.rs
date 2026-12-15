@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use crate::live::{agent, rate_limited};
+use crate::live::{agent_no_redirect, rate_limited};
 use crate::model::{AccountDetails, Balance, BalanceAmount, LimitSnapshot, LiveReading};
 use crate::time::Timestamp;
 
@@ -30,7 +30,7 @@ const RATE_LIMITED: &str = "DeepSeek is rate-limiting balance requests";
 
 /// `LIMITA_DEEPSEEK_API`, when set: the fake server's origin, e.g. `http://127.0.0.1:8377/ds-low`.
 pub fn api_override() -> Option<String> {
-    std::env::var("LIMITA_DEEPSEEK_API").ok().filter(|url| !url.is_empty())
+    crate::paths::fixture_api("LIMITA_DEEPSEEK_API", "http://127.0.0.1:8377/ds-normal")
 }
 
 #[derive(Clone, Debug, Default)]
@@ -40,7 +40,8 @@ impl DeepSeekClient {
     /// The balance with `key`, also to check a key before it is stored.
     pub fn fetch(&self, key: &str, now: Timestamp) -> Result<LiveReading, String> {
         let api = api_override().unwrap_or_else(|| API.to_string());
-        let response = agent()?
+        let key = if api != API && key != "bad" { "fake" } else { key };
+        let response = agent_no_redirect()?
             .get(&format!("{}/user/balance", api.trim_end_matches('/')))
             .timeout(TIMEOUT)
             .set("Authorization", &format!("Bearer {key}"))

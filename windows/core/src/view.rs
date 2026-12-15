@@ -44,6 +44,7 @@ pub struct ServiceView {
     /// Outcome of connecting, shown instead of the meters until dismissed.
     pub setup_message: Option<String>,
     pub meters: Vec<MeterView>,
+    pub folded_meters: Vec<String>,
     pub balance_headline: Option<BalanceHeadline>,
     /// Claude's credits as meters, in rows after the limits.
     pub credits: Vec<MeterView>,
@@ -71,6 +72,8 @@ pub struct BalanceHeadline {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MeterView {
+    /// Both windows of a model use the same local name. Ordinary limits have no key.
+    pub fold_key: Option<String>,
     pub title: String,
     /// "97%", "—" or "∞".
     pub value: String,
@@ -135,7 +138,7 @@ pub struct PillItem {
     pub label: String,
 }
 
-/// The tray icon's dot and tooltip.
+/// The tray icon's colour and tooltip.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TraySummary {
     /// The most severe level among connected services.
@@ -189,6 +192,25 @@ pub fn panel(snapshot: &Snapshot, now: Timestamp) -> PanelView {
     }
 }
 
+/// Keep the pill, tray and diagnostic data independent of dashboard presentation.
+pub fn dashboard(snapshot: &Snapshot, now: Timestamp, collapsed: &std::collections::BTreeSet<String>) -> PanelView {
+    let mut result = panel(snapshot, now);
+    for service in &mut result.services {
+        let id = service.id.id();
+        let mut visible = |meter: &MeterView| {
+            let Some(name) = &meter.fold_key else { return true };
+            if !collapsed.contains(&format!("{id}.{name}")) { return true; }
+            if !service.folded_meters.contains(name) {
+                service.folded_meters.push(name.clone());
+            }
+            false
+        };
+        service.meters.retain(&mut visible);
+        service.credits.retain(visible);
+    }
+    result
+}
+
 fn service_view(service: Service, snapshot: &Snapshot, now: Timestamp) -> ServiceView {
     let state = snapshot.state(service);
     let live_error = snapshot.live_errors.get(&service).cloned();
@@ -214,6 +236,7 @@ fn service_view(service: Service, snapshot: &Snapshot, now: Timestamp) -> Servic
         status: status.into(),
         setup_message: setup_message.clone(),
         meters: Vec::new(),
+        folded_meters: Vec::new(),
         balance_headline: None,
         credits: Vec::new(),
         details: Vec::new(),
@@ -255,6 +278,7 @@ fn service_view(service: Service, snapshot: &Snapshot, now: Timestamp) -> Servic
     }
     let five_hour = if data.has_no_five_hour_limit {
         MeterView {
+            fold_key: Some("5 HOURS".into()),
             title: "5 HOURS".into(),
             value: "∞".into(),
             amount: None,
@@ -278,13 +302,15 @@ fn service_view(service: Service, snapshot: &Snapshot, now: Timestamp) -> Servic
     view.meters = vec![five_hour, seven_day];
     // Per-model windows last, one per row. With a share of the week, the bar takes that
     // share's tone and the share sits right of it.
-    view.meters.extend(data.scoped.iter().map(|s| match s.weekly_share_percent(now) {
-        Some(used) => MeterView {
-            amount: Some(weekly_share_text(used, s.weekly_share.and_then(|share| share.allowance_percent))),
-            ..meter(&s.title(), service, Some(s.window), BarTone::Share, now)
-        },
-        None => meter(&s.title(), service, Some(s.window), BarTone::AccentSoft, now),
-    }));
+    for scoped in &data.scoped {
+        let mut row = meter(&scoped.title(), service, Some(scoped.window), BarTone::AccentSoft, now);
+        row.fold_key = Some(scoped.name.to_uppercase());
+        if let Some(used) = scoped.weekly_share_percent(now) {
+            row.tone = pressure_tone(scoped.window.display_fraction(now), BarTone::Share);
+            row.amount = Some(weekly_share_text(used, scoped.weekly_share.and_then(|share| share.allowance_percent)));
+        }
+        view.meters.push(row);
+    }
     let details = snapshot.details.get(&service).cloned().unwrap_or_default();
     view.credits = credit_meters(service, &details, now);
     view.details = detail_rows(service, &details);
@@ -361,6 +387,7 @@ pub fn balance_meter(balance: &Balance) -> MeterView {
         None => format!("{} LEFT", balance.format_amount(balance.total)),
     };
     MeterView {
+        fold_key: None,
         title: "BALANCE LEFT".into(),
         value: format!("{:.0}%", fill * 100.0),
         amount: Some(amount),
@@ -429,6 +456,7 @@ pub fn weekly_share_text(used: f64, allowance: Option<f64>) -> String {
 fn meter(title: &str, service: Service, window: Option<LimitWindow>, tone: BarTone, now: Timestamp) -> MeterView {
     let used = window.map_or(0.0, |w| w.display_fraction(now));
     MeterView {
+        fold_key: None,
         title: format!("{title} {}", service.percent_meaning().to_uppercase()),
         value: window.map_or("—".into(), |w| w.shown_text(service, now)),
         amount: None,
@@ -460,6 +488,7 @@ pub fn credit_meters(service: Service, details: &AccountDetails, now: Timestamp)
         return Vec::new();
     }
     let credit = |title: &str, value: String, amount: Option<String>, fill: f64, used: f64, caption: &str| MeterView {
+        fold_key: Some(title.into()),
         title: title.into(),
         value,
         amount,
@@ -1105,5 +1134,28 @@ mod tests {
         let mut multi = Balance::new("USD", 12.5, 0.0, 12.5, true);
         multi.others = vec![crate::model::BalanceAmount { currency: "CNY".into(), total: 3.0 }];
         assert_eq!(balance_rows(&multi).last().map(|r| (r.label.as_str(), r.value.as_str())), Some(("CNY BALANCE", "¥3.00")));
+    }
+
+    #[test]
+    fn folds_are_per_service_and_cannot_hide_actual_limits() {
+        let now = from_unix(100.0).unwrap();
+        let mut snapshot = Snapshot { enabled: vec![Service::Claude, Service::Codex], ..Default::default() };
+        let window = LimitWindow::new(33.0, None);
+        let mut data = LimitSnapshot::new(None, Some(window), now);
+        data.has_no_five_hour_limit = true;
+        for is_weekly in [false, true] {
+            data.scoped.push(crate::model::ScopedWindow {
+                name: "Fable".into(), window, is_weekly, weekly_share: None,
+            });
+        }
+        snapshot.states.insert(Service::Claude, ServiceState::Fresh(data));
+        let codex = LimitSnapshot::new(Some(window), Some(window), now);
+        snapshot.states.insert(Service::Codex, ServiceState::Fresh(codex));
+        let folds = ["claude.5 HOURS", "claude.FABLE", "claude.7 DAYS", "codex.5 HOURS"].map(String::from).into();
+        let result = dashboard(&snapshot, now, &folds);
+        assert_eq!(result.services[0].folded_meters, ["5 HOURS", "FABLE"]);
+        assert_eq!(result.services[0].meters.len(), 1);
+        assert_eq!(result.services[1].meters.len(), 2);
+        assert_eq!(result.pill, panel(&snapshot, now).pill);
     }
 }

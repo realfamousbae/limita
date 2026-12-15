@@ -9,7 +9,7 @@ This file lists every known difference between the two, so the Windows port can 
 How to read it:
 
 - **Notes** starts with a status: **Same** (equivalent behaviour, listed so nobody re-checks it), **Differs** (both have it, but not alike), **Missing on Windows**, **Missing on macOS**, or **Platform-specific** (follows from the operating system and needs no port).
-- Code references are file paths plus a symbol, constant or string to search for, not line numbers: line numbers rot with the next commit. The comparison describes the 0.26.0 provider and activity features and the current shared artwork pipeline. Historical measurements cite the changes that produced them.
+- Code references use file paths and a symbol, constant or string to search for. The comparison describes version 0.29.0. Historical measurements cite the changes that produced them.
 - A few facts could not be verified from this repository (they live in a third-party crate) and are marked *unverified*.
 
 ## Contents
@@ -17,16 +17,14 @@ How to read it:
 1. [The differences that matter most](#the-differences-that-matter-most)
 2. [Feature comparison](#feature-comparison)
 3. [Memory and performance](#memory-and-performance)
-4. [Porting checklist for Windows](#porting-checklist-for-windows)
+4. [Acceptance checks](#acceptance-checks)
 
 ## The differences that matter most
 
-1. **Memory work exists only on macOS.** Version 0.23.1 cut the macOS app from 850 MB to under 60 MB. The two causes found there do not occur on Windows, but Windows has never been measured, and it reads whole log files into memory and keeps a hidden WebView2 alive. See [Memory and performance](#memory-and-performance).
-2. **Per-meter folding is macOS only.** The ⌄ button on the per-model, credit and unlimited-meter rows, the capsules on the ACTIVITY line and the persisted `collapsedMeters` have no Windows counterpart.
-3. **No terminal integration on Windows.** macOS writes `snapshot.json` for the iTerm2 status-bar plugin; Windows writes nothing equivalent.
-4. **Different safety nets.** Windows has CI for its core, its app and its release; macOS has no CI at all, and its build, DMG and release are by hand. Windows has no environment override for the updater, which macOS uses to test updates locally.
-
-DeepSeek, the Settings window, rebindable shortcuts, polling intervals and the update-check switch, which 0.24.0 added on macOS, are on Windows too; the rows below say where they still differ.
+- Opening with the dashboard shortcut requests focus on either platform, including when pinned. Opening on hover or at login is passive. Windows also uses the tray and suppresses the pill during full-screen apps and presentations.
+- Windows keeps the coloured mark in the tray. macOS uses the system template icon and can hide it for the rest of the session. Both use the same meter folding rules and five settings tabs.
+- Windows runs the panel in WebView2. Measure the whole process tree, including renderer and GPU processes. The Rust host alone misses most private memory.
+- ARM64 packaging and a Windows equivalent of the iTerm2 integration are outside this pass. macOS changes are confined to dashboard keyboard behaviour and tests.
 
 ## Feature comparison
 
@@ -51,7 +49,7 @@ DeepSeek, the Settings window, rebindable shortcuts, polling intervals and the u
 | DeepSeek API key | Login Keychain, generic password `com.limita.app.deepseek`; checked with DeepSeek before it is stored, removed on Disconnect (`macos/Limita/Data/KeychainStore.swift`) | Windows Credential Manager, generic credential `Limita/deepseek-api-key`, persisted for the user on this machine; checked before it is stored, removed on Disconnect (`windows/core/src/secrets.rs`, `CredentialStore`) | **Platform-specific.** Never in settings or events on either; Settings only sees "sk-…1a2b". A development build on macOS keeps the key in memory. |
 | Global reset trackers | `codex-reset.com/api/forecast`, `claude-resets.com/api/resets`, 15 min, at most one request per minute per service (`macos/Limita/Data/ResetFeed.swift`, `macos/Limita/Data/ResetWatcher.swift`, `pollInterval`) | Same URLs and interval (`windows/core/src/resets.rs`, `POLL_INTERVAL`, `CODEX_URL`, `CLAUDE_URL`) | **Same.** |
 | Environment overrides for testing | `LIMITA_CLAUDE_API`, `LIMITA_CODEX_CLI`, `LIMITA_DEEPSEEK_API`, `LIMITA_RESET_FEED_CODEX`, `LIMITA_RESET_FEED_CLAUDE`, `LIMITA_UPDATE_FEED`, `LIMITA_UPDATE_INSTALL` | The first five (the reset feeds also accept `file://`), plus `CLAUDE_CODE_GIT_BASH_PATH` | **Differs.** No `LIMITA_UPDATE_*` on Windows (see Updates). |
-| Fake backends for tests | `scripts/fake-api.py` provides Claude, Codex, DeepSeek and newer provider fixtures. `LIMITA_FAKE_PROVIDERS=1` uses the `com.limita.fake.providers` settings suite. For an isolated app run, use the temporary home shown in the script | `LIMITA_FAKE_PROVIDERS=1` uses a separate `Limita Demo` app-data directory and fixture connections. A standalone DeepSeek endpoint override uses a separate credential but does not switch the app-data directory | **Differs.** Use the documented demo configuration for an isolated test. |
+| Fake backends for tests | Fixture accounts via `scripts/fake-api.py` and the demo settings suite | `LIMITA_FAKE_PROVIDERS=1` uses an isolated demo home, local endpoints, separate instance and in-memory credentials. Set `LIMITA_DEMO_HOME` to an absolute fixture path to reuse test data | **Platform-specific.** Demo runs disable Windows updates, autostart changes, system notifications and global registrations. |
 
 ### Polling and errors
 
@@ -72,29 +70,29 @@ DeepSeek, the Settings window, rebindable shortcuts, polling intervals and the u
 | Feature | macOS | Windows | Notes |
 |---|---|---|---|
 | Dashboard layout, rows, thresholds, ∞ meter, used/left wording | `macos/Limita/UI/ExpandedView.swift` | Rendered from `windows/core/src/view.rs`, drawn by `windows/app/src/main.ts` | **Same.** The Windows webview only draws what the Rust view model produces, so the wording is unit-tested there. |
-| Folding rows (⌄ button, capsules on the ACTIVITY line) | Per-model rows, credit rows and the unlimited 5-hour row fold into capsules; state persisted in `collapsedMeters` (`ExpandedView.swift`, `foldedMeters`; `macos/Limita/Data/ServiceSettings.swift`) | Absent. The only chevron is the ACTIVITY toggle | **Missing on Windows.** The README says "On macOS" for this. |
+| Folding rows (⌄ button, capsules on the ACTIVITY line) | Model groups, credits and an unlimited 5-hour row | Same rules in `windows/core/src/view.rs` | **Same.** Real primary limits remain visible. |
 | Hide the menu-bar or tray icon | A header button hides the icon until quit (`ExpandedView.swift`, `showsMenuBarIcon`); not persisted | Absent | **Missing on Windows.** Low value there: Windows lets the user hide tray icons itself. |
-| Header buttons | Update ⤓, hover-pill toggle, pin, hide icon, Settings ⚙, refresh | Update ⤓, hover-pill toggle, pin, Settings ⚙, refresh | **Differs** by the hide-icon button. Neither tooltip names a shortcut, since shortcuts can change. |
+| Header buttons | Update, hover, pin, hide icon, Settings, refresh | Update, hover, pin, Settings, refresh | **Differs** by the hide-icon button. |
 | DeepSeek column | BALANCE LEFT meter (share of the last top-up, money beside the bar, days left under it) and tiles: spent today, this month, per day, alert threshold, topped up and granted, other currencies (`ExpandedView.swift`, `balanceMeter`, `balanceRows`); the pill shows the amount, e.g. ¥86.40 | Same meter, tiles, pill and tooltip line (`windows/core/src/view.rs`, `balance_meter`, `balance_rows`, `pill_label`) | **Same.** |
 | Low-balance notification | Once per drop to or below the user's threshold, and once when DeepSeek starts rejecting calls; re-armed when the balance recovers (`LimitsStore.swift`, `announceBalance`) | Same rule (`store.rs`, `announce_balance`), shown as a Windows toast through the reset-notification path (`lib.rs`, `set_balance_notifier`) | **Same** rule. A click on the toast is handled as for reset notifications (see below). |
-| Settings window | General, Providers, Shortcuts, Updates tabs; opened from the menu (⌘,), the header ⚙, the connect prompt and `limita://settings[/tab]` (`macos/Limita/UI/SettingsView.swift`, `SettingsWindowController.swift`) | Same tabs in a second Tauri window, made when opened and destroyed when closed; opened from the tray menu, the header ⚙ and the connect prompt (`windows/app/src-tauri/src/settings_window.rs`, `windows/app/src/settings.ts`) | **Differs.** General has Launch at login on Windows and the menu-bar icon switch on macOS; Windows has no `limita://settings` and no shortcut for the window. |
-| Closing the dashboard | Click outside, hotkey, menu-bar icon | Click outside, hotkey, tray icon, **Esc** (needs the webview to hold focus, so not in the non-focusable floating window) | **Differs.** |
-| Hover pill trigger | Cursor within 3 pt of the top edge of any screen, 0.3 s dwell, hides 0.7 s after leaving (`macos/Limita/UI/PanelLayout.swift`, `triggerHeight`; `macos/Limita/UI/BezelPanelController.swift`, `dwellDelay`, `hideDelay`) | Cursor on the top pixel row, in the middle 28 %–75 % of the screen's width, 300 ms dwell, 80 ms polling, hides 700 ms after leaving (`windows/app/src-tauri/src/placement.rs`, `TRIGGER_FROM`, `TRIGGER_TO`; `windows/app/src-tauri/src/panel.rs`, `DWELL`, `HIDE_DELAY`, `POLL`) | **Differs.** Windows avoids the corners (menus, window buttons); macOS avoids the notch. |
+| Settings window | General, Dashboard, Providers, Shortcuts, Updates | The same tabs. The last tab is remembered in process memory, drafts stay in the open settings window | **Platform-specific** controls and sign-in paths. |
+| Closing the dashboard | Esc, shortcut or menu bar | Esc, Alt+F4, shortcut or tray | **Same.** Menus get the first Esc. Closing keeps the pin and coordinates. Outside clicks dismiss ordinary panels. |
+| Hover pill trigger | Configurable edge area, 300 ms dwell, 700 ms hide delay | Top pixel between 28% and 75% of each screen. Same delays. Movement events with timer fallback | **Platform-specific** trigger area. |
 | Notch | Camera housing plus 80 pt each side is left alone (`PanelLayout.swift`, `notchClearance`) | n/a | **Platform-specific.** |
 | Full-screen apps | Panel level `.statusBar`, behaviour `.fullScreenAuxiliary`; shows in full-screen Spaces | Pill is suppressed over full-screen and borderless-full-screen windows and games (`windows/app/src-tauri/src/platform.rs`, `foreground_is_fullscreen`, `SHQueryUserNotificationState`) | **Platform-specific.** |
 | Placement | Under the menu bar, avoiding the notch | Hangs from the work-area top, 6 px gap; the dashboard can open next to the tray icon on any taskbar edge (`placement.rs`) | **Platform-specific.** |
-| Floating window | ⌃⌥P by default, Settings → General, header pin. Origin saved as `floatingWindowOrigin` on every drag; non-activating `NSPanel`, all Spaces | Ctrl+Alt+P by default, Settings → General, header pin. Position saved as `floatingPosition` (physical pixels); not focusable | **Same** behaviour, different storage. Both re-open on launch, also at login. |
+| Floating window | ⌃⌥P toggles pinning. Fn+⌃C centres the key panel | Ctrl+Alt+P toggles pinning. Ctrl+Alt+C centres the focused panel. Save the position after dragging | **Same.** Esc keeps the pin on both platforms. |
 | Activity panel | `macos/Limita/UI/ActivityView.swift`, `macos/Limita/Data/ActivityStore.swift` | `windows/core/src/activity.rs`, `windows/app/src/main.ts` | **Same** periods, tiles and merge rule (per-field maximum, so history only grows). Both scan only while the panel is expanded. Claude and Codex show local token activity. API cards show spending where billing data is available. |
 | Provider connections | Z.ai, Qwen, OpenCode and OpenRouter through `ProviderClient.swift`; Limita credentials use Keychain | Same providers in `windows/core/src/providers.rs`; Limita credentials use Windows Credential Manager | **Same** provider coverage. The sign-in UI and credential storage are platform-specific. |
 | API spending graphs | `SpendingView.swift` uses the shared calendar, with weekly bars and period totals | `activity::spending_grid` and the shared calendar in `windows/app/src/main.ts` | **Same** periods, ranked shades, six summary tiles and independent Money / Models selection where model data exists. |
-| Activity scan throttle | `refresh(ifOlderThan: 60)` when the dashboard appears | Scans on webview start, entering dashboard mode, the Refresh button, and the toggle and period buttons; no 60 s throttle | **Differs.** Cheap on both thanks to the size and mtime cache. |
+| Activity scan throttle | Open after 60 s or manually refresh | Same age limit and a single cancellable scan in `activity_cache.rs`. Width, period and billing updates use cached aggregates | **Same** refresh policy. |
 | `activity.json` | `~/Library/Application Support/Limita/activity.json` | `%APPDATA%\Limita\activity.json`, same format | **Same.** |
 | Prime-time badge, schedule | Claude Mon–Fri 05:00–11:00 America/Los_Angeles; Codex Mon–Fri 12:00–18:00 UTC (`macos/Limita/Models/PrimeTime.swift`) | Same; DST rule written by hand (`windows/core/src/prime_time.rs`) | **Same.** |
 | Prime-time badge, position | Centered on the panel, whatever the widths of the titles and buttons; the panel widens to keep it clear of both (`ExpandedView.swift`, `headerWidth`). Hidden while the spelled-out update button would reach it (`announcementCoversBadge`) | Centered on the panel by a three-column grid (`windows/app/src/styles.css`, `header`); hidden the same way, measured in the page (`windows/app/src/main.ts`, `hideCoveredBadge`) | **Same.** |
 | Prime-time badge, drawing | 196 frames of 78 px cut once into separate 78×78 bitmaps, played by a SwiftUI `TimelineView` at 24 fps (`ExpandedView.swift`, `PrimeTimeSprite`, `cutFrames`) | One element with the whole sheet as a CSS background, two `steps(14)` animations (`windows/app/src/styles.css`, `.burning-gauge`) | **Platform-specific.** Both use the shared `prime-time.webp`. |
 | Limit-reset lines | 48 h; banked resets until used; credit line links to the tracker (`macos/Limita/Models/ResetEvent.swift`, `shownFor`) | Same (`windows/core/src/resets.rs`, `SHOWN_FOR`) | **Same.** |
 | Reset detection | Global resets, banked resets, early weekly reset (old reset ≥ 30 min away, new one 1 h to just under a week later, usage down ≥ 5 points), new Codex banked credit; first launch only records | Same rules (`ResetWatcher.swift`, `isEarlyWeeklyReset`; `resets.rs`) | **Same.** |
-| Reset notifications | `UNUserNotificationCenter`, permission asked the first time something is announced; **clicking opens the dashboard** (`macos/Limita/App/ResetNotifier.swift`) | Windows toast through `tauri-plugin-notification` (`windows/app/src-tauri/src/lib.rs`); **no click handler** in this repository | **Differs.** A comment in `lib.rs` says a click "starts Limita again"; that is *unverified*. |
+| Reset notifications | `UNUserNotificationCenter` opens the dashboard | A WinRT activation callback opens the dashboard while Limita is running | **Differs.** Check activation after process exit separately. |
 | Update button ⤓ | Green button; the first time per launch it spells out "LIMITA x.y.z IS OUT · CLICK TO UPDATE" for 8 s; spinner while installing; failures in the tooltip | Same UX (`main.ts`) | **Same.** |
 
 ### Menu-bar menu and tray menu
@@ -102,14 +100,14 @@ DeepSeek, the Settings window, rebindable shortcuts, polling intervals and the u
 | Item | macOS (right-click the menu-bar icon) | Windows (right-click the tray icon) | Notes |
 |---|---|---|---|
 | Show Limits | Hint of the dashboard shortcut, whatever it is set to, if it registered | Same (`tray.rs`, `set_shortcut`) | **Same.** |
-| Refresh | ⌘R while the menu is open | No shortcut | **Same** action. |
-| Settings… | ⌘, opens the Settings window | Opens the Settings window | **Same** action; no shortcut on Windows. |
+| Refresh | ⌘R | Ctrl+R in the active dashboard | **Same** action. |
+| Settings… | ⌘, | Ctrl+, in the dashboard | **Same** action. |
 | Hover Pill, Floating Window, Reset Notifications, Connect or Disconnect | Moved to Settings → General and → Providers; the setup message is shown there | Same | **Same.** Both menus are Show Limits, Refresh, Settings and Quit. |
 | Launch at Login | **Absent** | Moved to Settings → General, state read from the autostart plugin | **Missing on macOS.** |
 | Quit | ⌘Q | No shortcut | **Same.** |
 | Left click on the icon | Toggles the dashboard under the icon (or at the pinned spot) | Toggles the dashboard next to the icon; a click within 400 ms of a blur-hide is ignored | **Same.** |
 | Right click | Opens the menu (also ⌃-click); a non-floating dashboard closes first | Opens the menu | **Same.** |
-| Icon | Template image, 18 pt | 32 px glyph tinted white or black from the `SystemUsesLightTheme` registry value, with a traffic-light dot in the corner (`windows/app/src-tauri/src/tray_icon.rs`) | **Platform-specific.** macOS has no coloured dot in the menu bar. |
+| Icon | 18 pt system template | Complete mark tinted by the most severe connected service. Muted for stale data, monochrome without readings. Colours adapt to the taskbar | **Platform-specific.** No overlay dot. |
 | Tooltip | None | "Limita", then one line per service (`view.rs`) | **Missing on macOS** (not needed there). |
 | Source | `macos/Limita/App/AppDelegate.swift` | `windows/app/src-tauri/src/tray.rs` | |
 
@@ -119,7 +117,7 @@ DeepSeek, the Settings window, rebindable shortcuts, polling intervals and the u
 |---|---|---|---|
 | Global hotkeys | ⌃⌥L dashboard, ⌃⌥H hover pill, ⌃⌥P floating window by default; each can be rebound or turned off in Settings → Shortcuts, and a key another app holds is reported there; Carbon `RegisterEventHotKey`, no Accessibility permission (`macos/Limita/App/GlobalHotKey.swift`, `HotKeyCenter`; saved as `hotKeys`) | Ctrl+Alt+L, Ctrl+Alt+H, Ctrl+Alt+P by default, rebound, turned off and reported the same way; Win32 `RegisterHotKey` on a thread of its own, which re-registers them when asked (`PostThreadMessageW`, `UnregisterHotKey`) (`windows/app/src-tauri/src/hotkeys.rs`; the bindings in `windows/core/src/hotkeys.rs`; saved as `hotKeys`) | **Same.** Shortcuts need ⌃, ⌥ or ⌘ on macOS and Ctrl, Alt or Win on Windows; Windows records the virtual-key code of the key pressed, so a shortcut follows the keyboard layout's labels. |
 | Launch at login, switch | None in the app. The user adds Limita in System Settings → Login Items by hand | Settings → General through `tauri-plugin-autostart`, off by default, passes `--autostart` | **Differs.** The registry or Run-key mechanism is inside the plugin and is *unverified* here. |
-| Launch at login, behaviour | A login launch is detected from the AppleEvent (`AppDelegate.swift`, `launchedAsLoginItem`): the app waits in the menu bar unless floating mode is on | `--autostart` does the same (`lib.rs`, `AUTOSTART_FLAG`) | **Same.** Launched by hand, both show the dashboard after 0.5 s. |
+| Launch at login, behaviour | Wait in the menu bar unless pinned | `--autostart` waits in the tray unless pinned | **Same.** Manual launch opens the dashboard. Windows waits for the frontend and its first size. |
 | Second launch | `applicationShouldHandleReopen` shows the dashboard | `tauri-plugin-single-instance` shows the dashboard | **Same.** |
 | Launch flags and URL | `--show` forces the dashboard; `limita://dashboard` (the iTerm2 plugin uses it); `limita://settings` or `limita://settings/providers` opens Settings on a tab | No flag and no URL scheme; running `Limita.exe` again opens the dashboard (see Second launch) | **Differs.** The URL scheme exists for the iTerm2 plugin, which Windows lacks. |
 | First-launch service detection | Claude if the `claude` CLI or `~/.claude` exists, or a Limita hook is installed; Codex likewise; no Keychain access (`macos/Limita/Data/ServiceSettings.swift`) | Same (`windows/core/src/settings.rs`, `windows/core/src/store.rs`) | **Same.** Detection never installs the hook. |
@@ -127,7 +125,7 @@ DeepSeek, the Settings window, rebindable shortcuts, polling intervals and the u
 | Signature | Ed25519 over the whole DMG, key embedded in the app, checked with CryptoKit | Minisign key embedded in `tauri.conf.json` (`pubkey`), checked by Tauri's updater | **Differs.** Different keys and tools; both private keys are outside the repository. |
 | Install | Mount with `hdiutil`, check bundle id and version, copy with `ditto`, then a detached script waits for quit, moves the old app to `<app>.previous`, copies the new one in, strips quarantine, reopens; on failure it puts the old one back. In a read-only place or on the DMG it opens the release page instead | NSIS installer in passive mode (`tauri.conf.json`, `installMode`), which reopens Limita | **Platform-specific.** |
 | Automatic update checks | Can be turned off in Settings → Updates (`autoUpdateCheck`), with Check Now and the last result | Same (`updater.rs`; saved as `autoUpdateCheck`) | **Same.** |
-| Update testing | `LIMITA_UPDATE_FEED=<url>` and `LIMITA_UPDATE_INSTALL=1` | No override | **Missing on Windows.** |
+| Update testing | `LIMITA_UPDATE_FEED` and `LIMITA_UPDATE_INSTALL` | Updater disabled in demo mode. NSIS replacement tested separately in Windows CI on a clean runner | **Differs.** Production signature verification is unchanged. |
 
 ### Settings and files
 
@@ -137,7 +135,7 @@ DeepSeek, the Settings window, rebindable shortcuts, polling intervals and the u
 | Hover pill | `hoverPillEnabled` (default on) | `hoverPill` (absent means on) | **Same.** |
 | Floating window | `floatingWindowEnabled` (off) | `floating` (off) | **Same.** |
 | Floating position | `floatingWindowOrigin`, `[x, y]` doubles in points | `floatingPosition`, `[x, y]` physical pixels | **Differs** in unit. |
-| Folded rows | `collapsedMeters` (set of `service.NAME`) | none | **Missing on Windows.** |
+| Folded rows | `collapsedMeters` | `collapsedMeters` | **Same.** A missing key leaves all rows expanded. |
 | Polling intervals | `liveIntervals` (seconds per service, only where changed) | `liveIntervals`, same rule | **Same.** |
 | Global shortcuts | `hotKeys` (JSON, only changed actions; `null` turns one off) | `hotKeys`, same rule; a binding is `{"key", "modifiers"}`, a virtual-key code and `RegisterHotKey` flags | **Differs** in the key codes (Carbon on macOS). |
 | Automatic update checks | `autoUpdateCheck` (on) | `autoUpdateCheck` (absent means on) | **Same.** |
@@ -158,53 +156,70 @@ DeepSeek, the Settings window, rebindable shortcuts, polling intervals and the u
 |---|---|---|---|
 | iTerm2 status bar | `snapshot.json` after every refresh, with a `balance` object for DeepSeek (`macos/Limita/Data/TerminalSnapshot.swift`) and the plugin `macos/integrations/iterm2/limita.py`, which shows it as "DeepSeek ¥86.40" | Nothing | **Missing on Windows.** A Windows Terminal or VS Code equivalent has not been designed; at minimum the same `snapshot.json` could be written. |
 | Hook entry point | `--capture-claude-status [-- '<cmd>']` on the app binary | `--capture-claude-status` on `limita-cli.exe` | **Differs** (see Data sources). Neither has a `--status-line` flag. |
-| Diagnostics | None | `limita-cli --dump` (what Limita finds, one forced refresh, the tooltip and view model), `--remove-hook` (`windows/cli/src/main.rs`) | **Missing on macOS.** |
+| Diagnostics | None | `limita-cli --dump` checks installation paths only. A fixture profile also prints the demo dashboard. `--remove-hook` removes the Claude hook | **Missing on macOS.** |
 
 ### Packaging, tests and CI
 
 | Feature | macOS | Windows | Notes |
 |---|---|---|---|
 | Project files | `macos/project.yml` (XcodeGen), generated `Limita.xcodeproj`, `macos/Package.swift` for `swift test` | Cargo workspace `windows/Cargo.toml`, Tauri app `windows/app/src-tauri/` | **Platform-specific.** |
-| Version | `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml` | `windows/Cargo.toml`, `windows/app/src-tauri/tauri.conf.json`, `windows/app/package.json` | **Differs.** `windows-release.yml` checks the tag against `tauri.conf.json` and `project.yml` only, not `Cargo.toml` or `package.json`. |
+| Version | `MARKETING_VERSION` in `project.yml` | Cargo workspace, Tauri config and npm metadata | **Same.** Checked by CI and compared with the release tag when packaging a release. |
 | Installer | Drag-to-install DMG, `macos/scripts/make-dmg.sh`; the update signature by `macos/scripts/sign-update.sh` | NSIS per-user installer, no administrator rights; `limita-cli` bundled as a sidecar by `windows/app/scripts/sidecar.mjs` | **Platform-specific.** |
 | Code signing | Not notarized, no Developer ID; documented Open Anyway and `xattr` workarounds | No Authenticode signature; SmartScreen warns. The updater signature is separate and present | **Same** state. |
-| Architectures | Apple silicon and Intel in the published 0.26.0 DMG | x64 only | **Windows gap**: no ARM64 build. |
+| Architectures | Apple silicon and Intel | x64 | **Differs.** Windows ARM64 is deferred. |
 | Fonts and artwork | `assets/shared/` copied by `scripts/sync-assets.sh` | Same script; CI runs `--check` | **Same.** |
-| Unit tests | XCTest suites for the app, DeepSeek and provider integrations in `macos/Tests/LimitaTests/` | Rust core tests plus app tests for placement, tray rendering and Settings. The fake-provider integration test needs the local fixture server and `LIMITA_FAKE_PROVIDERS=1` | **Differs.** Windows panel, platform and updater glue still rely on manual testing. |
-| CI | None | `.github/workflows/windows.yml` (core tests, asset check, clippy, installer build) and `windows-release.yml` (version check, `latest.json`, upload) | **Missing on macOS.** The release and the DMG are made by hand; `windows-release.yml` waits for the hand-made release. |
+| Unit tests | XCTest via `swift test` | Core, CLI and Tauri tests, fake provider server and Playwright with mocked IPC | **Platform-specific.** Web tests do not exercise native focus policies. |
+| CI | `macos.yml` runs Swift tests | `windows.yml` tests and packages x64. `windows-release.yml` handles releases | **Platform-specific.** Packaging a local installer does not publish it. |
 
 ## Memory and performance
 
-Commit `ea24b0b` ("Cut Limita's memory from 850 MB to under 60 MB", pull request #36) fixed two things on macOS only. Neither fix exists on Windows. For each: what the problem was, whether Windows has it, and what a port would need. Nothing here has been measured on Windows; the verdicts come from reading the code.
+The Windows host keeps provider refresh, tray state and notifications running independently of the panel. Local results and provider responses publish independently. Per-account generations reject old responses after disconnect or replacement. Settings changes serialize the full read, edit and atomic replacement. A write failure is reported in Settings.
 
-| # | macOS problem and fix | Windows status | What a port needs |
-|---|---|---|---|
-| 1 | **Activity scan kept every parsed line.** `forEachLine` in `ActivityReader` parsed each matching line of about 2 GB of CLI logs with `JSONSerialization` and no autorelease pool, so every parsed object lived until the scan ended: a 3 GB peak, and hundreds of MB kept by the allocator afterwards. Fix: an `autoreleasepool` per line, peak under 40 MB (`macos/Limita/Data/ActivityReader.swift`) | **Not affected.** `for_each_line` parses each line into a local `serde_json::Value` that Rust drops at the end of the iteration; the callbacks keep only small typed values (`Event`, `Days`). No custom allocator is set (`windows/core/src/activity.rs`) | Nothing. Whether the system allocator returns freed memory to the OS can only be measured. |
-| 2 | **Prime-time badge decoded the whole sprite sheet per frame.** The 196 frames were cut with `CGImage.cropping`; ImageIO decodes lazily, so each cropped frame decoded its own copy of the 1092×1092 sheet when drawn: about 450 MB. Fix: `cutFrames` draws each frame into its own 78×78 bitmap, about 6 MB in all (`macos/Limita/UI/ExpandedView.swift`) | **Not affected, as far as the code shows.** The badge is one element with `background: url("/prime-time.webp") … / 364px 364px` and `steps(14)` animations; there is no per-frame image or crop (`windows/app/src/styles.css`, `.burning-gauge`). That Chromium keeps a single decoded copy of the sheet is an inference | Nothing. Optionally measure the WebView2 renderer with the badge shown and hidden. |
+The panel starts hidden. Listeners install before `panel_ready`. A presentation includes its revision, the work area and focus intent. The frontend measures the first frame and acknowledges hiding with that revision. Late measurements and old hide completions cannot move or dismiss a newer presentation. Hidden windows skip dashboard broadcasts. After 60 seconds hidden the host requests WebView2 suspension when supported and resumes before presentation. Suspension is best effort.
 
-Where Windows differs from macOS in ways that could matter for memory or disk use. These are risks to measure, not known problems:
+Activity streams JSONL with a bounded record size. An oversized line is discarded through the next newline. Message deduplication retains hashes. Cache entries use path, file length and modification time. The activity ledger is replaced only after a changed merge. Reverse Codex limit searches also cache misses in unchanged files.
 
-| Risk | Where | What to measure, and the fix if it matters |
-|---|---|---|
-| **Whole files are read into memory.** `refresh` calls `std::fs::read` on every new or changed log, so the scan peak is about the size of the largest transcript, not the 2 GB total. macOS memory-maps the same files (`Data(contentsOf:options: .mappedIfSafe)`) | `windows/core/src/activity.rs` (`refresh`); `macos/Limita/Data/ActivityReader.swift` | Largest file under `~/.claude/projects` and `~/.codex/sessions`; peak private bytes of `limita.exe` during the first scan with an empty cache. Fix: `memmap2`, or a buffered line-by-line read. |
-| **The webview is created hidden and never destroyed.** The `panel` window is declared with `visible: false` and only hidden afterwards, so the WebView2 processes stay resident for the app's lifetime. The page empties its DOM when hidden. macOS is native SwiftUI and has no such cost | `windows/app/src-tauri/tauri.conf.json` (`visible`); `windows/app/src-tauri/src/panel.rs` (`hide`); `windows/app/src/main.ts` (`replaceChildren`) | Idle working set of `limita.exe` plus all `msedgewebview2.exe` children a few minutes after the dashboard was closed. Fix: create the window on demand, as the Settings window already is; larger, since sizing, the pill and the floating mode share one window. |
-| **The Codex reader stats every rollout each minute**, and when the newest files hold no `rate_limits` it reads them to the beginning before moving on. Memory stays bounded (64 KiB chunks), disk reads may not | `windows/core/src/codex_reader.rs`, `windows/core/src/tail.rs`; the macOS reader has the same shape (`CodexLimitsReader.swift`) | Time and bytes read per minute on a machine with thousands of rollouts. Fix: remember the newest file known to hold a snapshot. |
-| **`activity.json` is read, merged and rewritten in full on every scan**, and the active session's log always has a new mtime, so it is re-read each time the dashboard opens. macOS does the same merge | `activity.rs`; `ActivityStore.swift` | Likely fine. Worth a look only if scans show up in a profile. |
+On the development Windows machine the installed 0.28.1 sampled over one minute had 7 processes, about 13.3 MiB private in Limita and 191 MiB in WebView2, or 204–206 MiB combined. CPU was about 0.4% of one core. This is a baseline from one session. Compare on the same machine and record the enabled provider mix, WebView2 version, idle delay and sample duration.
 
-Already equal: the unchanged-file cache keyed by size and mtime, the scan only while the activity panel is open, 60 s polling and the small reset-tracker state. Windows has no `setInterval` or animation-frame loop in the frontend, and its background threads sleep.
+### Reproducing the Windows measurements
 
-## Porting checklist for Windows
+The scripts require PowerShell 7.4 or newer and a local build of this branch. They create a fresh empty demo profile in `windows/target`, disable global shortcuts and updates, and track descendants of the launched process only. The stress build is opt-in. The regular installer excludes the probe.
 
-Ordered by impact. Items marked *measure* come first because the answer decides how much work follows.
+~~~powershell
+Set-Location windows/app
+npm ci
+npm run sidecar
+npm run build
+Set-Location ..
+cargo build --locked -p limita --features panel-bench,tauri/custom-protocol
+../scripts/windows-profile.ps1 -Cycles
+Set-Location app
+npm run tauri build
+Set-Location ../..
+./scripts/windows-profile.ps1
+~~~
 
-1. **Measure memory** (*measure*). Idle and first-scan working set on a machine with a large `~/.claude` and `~/.codex`; the three risks in the table above. Then, if needed, memory-map or stream log files, and create the webview on demand.
-2. **Per-meter folding.** The ⌄ button, the capsules on the ACTIVITY line and a persisted `foldedMeters` (or `collapsedMeters`) setting in `settings.json`. Logic in `windows/core/src/view.rs`, drawing in `windows/app/src/main.ts`.
-3. **Reset-notification click.** Make a toast click open the dashboard, as on macOS; today it is not handled in this repository.
-4. **Terminal integration.** Write the same `snapshot.json` (or a documented equivalent) and decide which Windows terminal gets a plugin.
-5. **Updater test overrides**, equivalent to `LIMITA_UPDATE_FEED` and `LIMITA_UPDATE_INSTALL`, so an update can be tried without a release.
-6. **Test the glue.** `panel.rs`, `platform.rs`, `tray.rs`, `updater.rs`, the registering thread in `hotkeys.rs` and `lib.rs` have no tests; so far every regression there has needed a manual Windows run.
-7. **Version check for `Cargo.toml` and `package.json`** in `windows-release.yml`, which compares only `tauri.conf.json` and `project.yml`.
-8. **ARM64 build** of the installer.
-9. **Hide the tray icon from the dashboard** (macOS has a header button). Low priority, and probably not worth porting: Windows manages tray icons itself.
+The commands above assume the default MSVC build. For a GNU release use `npm run tauri build -- --target x86_64-pc-windows-gnu --bundles nsis` and pass `-TargetTriple x86_64-pc-windows-gnu` to the idle script. To repeat the connected test, start `python scripts/fake-api.py serve` from the repository root in another terminal and pass `-WithProviders` to the profile script.
 
-Not a Windows task, but found on the way: macOS has no CI. A workflow that runs `swift test` on every pull request would close the largest process gap between the platforms.
+### Windows 11 x64 results on 15 December 2026
+
+The release executable started with `--autostart` and the hover pill enabled. Sampling began after 75 seconds hidden and ran for about a minute. Private bytes and CPU time cover the Limita process and its own WebView2 children. Both profiles had seven processes.
+
+| Demo profile | Private memory range | CPU as a fraction of one logical core |
+|---|---:|---:|
+| Empty | 138.93–139.41 MiB | 0.106% |
+| Claude, Codex and DeepSeek using local fixtures | 149.66–150.22 MiB | 0.025% |
+
+The connected run peaked 0.22 MiB above the proposed budget. The small CPU differences are close to the resolution of the sampled counters. The installed baseline used a different profile, so these runs cannot establish a percentage improvement for a production account.
+
+In the debug integration test, eight generated Codex JSONL files totalling just over 2 GiB took 31.2 seconds to process on the first scan. With unchanged files the second scan took 10.8 ms and preserved the activity file timestamp. A separate test skipped a single malformed 2 GiB line and read the following valid record.
+
+The debug build completed 500 passive offscreen openings and closings on Windows 11 x64. There were no fallback sizes or hide timeouts. The interval from native presentation request through WebView2 measurement to a visible HWND was 10.7 ms at the median, 24.5 ms at p95 and 58.6 ms maximum. Hide p95 including animation was 173.8 ms. During cycles 150–475 the sampled process tree ranged from 233–242 MiB private and 3,195–3,213 handles. The Limita host had 333–335 handles. Memory grew during initial warm-up. These numbers include IPC and exclude keyboard dispatch and on-screen composition.
+
+## Acceptance checks
+
+- Run `cargo test --workspace --locked` from `windows` after building the CLI sidecar. The 500-cycle test covers native state, geometry, JSON and stale replies. It excludes IPC, DWM, WebView2 rendering and OS handles. Also run the ignored `large_log_is_streamed` test for the synthetic 2 GiB input. Use `cargo test -p limita-core --test large_activity -- --ignored --nocapture` to create eight temporary valid JSONL logs, then verify the aggregate, cache and unchanged history timestamp.
+- From `windows/app` run `npm ci`, `npx playwright install chromium --only-shell` and `npm run test:ui`. Compare the 11 provider views on identical fixtures with a macOS build. Check settings drafts, menu focus, reduced motion, narrow work areas and calendar navigation.
+- On both Windows 10 and 11 x64 test 100–200% DPI, negative monitor origins, taskbar edges, unplug and wake. Test fullscreen apps and presentations, offline recovery, shortcut conflicts, toast activation and launcher focus. Open Settings from the active dashboard with Ctrl+, or ⌘, and refresh with Ctrl+R or ⌘R.
+- Measure 500 real open/close cycles on an interactive test desktop. Record time to first painted frame separately from animation completion. Target warm p95 ≤100 ms and no sustained handle or private-byte growth. After the 60 s idle period, target ≤150 MiB private and ≤0.3% of one core for the whole tree. Confirm that Activity does not read logs while hidden.
+- Verify the upgrade from 0.28.1 on a disposable Windows profile. The CI smoke test compares installed binaries and fixture files. Separately check real credential persistence, shortcuts and the first launch after upgrade. Keep publishing separate from validation.

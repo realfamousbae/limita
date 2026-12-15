@@ -1,6 +1,7 @@
-//! Limita for Windows: Claude Code and Codex rate limits and the DeepSeek balance from
-//! the tray.
+// Limita for Windows: Claude Code and Codex rate limits and the DeepSeek balance from
+// the tray.
 
+mod activity_cache;
 mod hotkeys;
 mod panel;
 mod placement;
@@ -17,14 +18,15 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use chrono::{Local, Utc};
-use limita_core::activity::{self, ActivityReader};
+use limita_core::activity;
+use activity_cache::ActivityCache;
 use limita_core::hotkeys::{HotKeyAction, HotKeyBinding};
-use limita_core::settings::ServiceSettings;
 use limita_core::store::Store;
 use limita_core::{deepseek_live, prime_time, view, Service, ServiceKind};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_autostart::ManagerExt;
+#[cfg(not(windows))]
 use tauri_plugin_notification::NotificationExt;
 
 use hotkeys::HotKeyCenter;
@@ -60,7 +62,7 @@ fn current(app: AppHandle, panel: State<'_, Arc<Panel>>, store: State<'_, Store>
         hover_pill: panel.hover_pill(),
         floating: panel.floating(),
         version: app.package_info().version.to_string(),
-        view: view::panel(&store.snapshot(), Utc::now()),
+        view: view::dashboard(&store.snapshot(), Utc::now(), &store.settings().collapsed_meters()),
         update: updater.view(),
     }
 }
@@ -123,7 +125,7 @@ fn begin_opencode_sign_in(app: AppHandle, state: State<'_, Arc<OpenCodeSignIn>>)
     let url = challenge.verification_uri().ok_or("Invalid OpenCode sign-in URL")?;
     let code = challenge.user_code.clone();
     *state.challenge.lock().map_err(|_| "Could not start sign-in")? = Some((generation, challenge));
-    platform::open_url(&url);
+    if !limita_core::providers::is_demo() { platform::open_url(&url); }
     settings_window::changed(&app);
     Ok(code)
 }
@@ -216,29 +218,31 @@ fn settings_state(
 }
 
 #[tauri::command(async)]
-fn set_hover_pill(enabled: bool, app: AppHandle, panel: State<'_, Arc<Panel>>) {
+fn set_hover_pill(enabled: bool, panel: State<'_, Arc<Panel>>) {
     panel.set_hover_pill(enabled);
-    settings_window::changed(&app);
 }
 
 #[tauri::command(async)]
 fn set_providers_at_once(count: Option<usize>, app: AppHandle, store: State<'_, Store>) {
     store.settings().set_providers_at_once(count);
-    let _ = app.emit("providers-at-once", store.settings().providers_at_once());
+    let _ = app.emit_to(panel::WINDOW, "providers-at-once", store.settings().providers_at_once());
     settings_window::changed(&app);
 }
 
 #[tauri::command(async)]
-fn set_floating(enabled: bool, app: AppHandle, panel: State<'_, Arc<Panel>>) {
+fn set_floating(enabled: bool, panel: State<'_, Arc<Panel>>) {
     panel.set_floating(enabled);
-    settings_window::changed(&app);
 }
 
 #[tauri::command(async)]
-fn set_launch_at_login(enabled: bool, app: AppHandle) {
+fn set_launch_at_login(enabled: bool, app: AppHandle) -> Result<(), String> {
+    if limita_core::providers::is_demo() {
+        return Err("Launch at login is disabled in demo mode.".into());
+    }
     let manager = app.autolaunch();
-    let _ = if enabled { manager.enable() } else { manager.disable() };
+    let result = if enabled { manager.enable() } else { manager.disable() };
     settings_window::changed(&app);
+    result.map_err(|error| error.to_string())
 }
 
 #[tauri::command(async)]
@@ -328,6 +332,7 @@ async fn check_updates(updater: State<'_, Updater>) -> Result<(), ()> {
 /// The links Settings shows. Rust picks the address; the webview only names which.
 #[tauri::command(async)]
 fn open_link(link: String, updater: State<'_, Updater>) {
+    if limita_core::providers::is_demo() { return; }
     let url = match link.as_str() {
         "deepseek-keys" => Some(deepseek_live::KEYS_PAGE.to_string()),
         "release-notes" => updater
@@ -344,6 +349,7 @@ fn open_link(link: String, updater: State<'_, Updater>) {
 /// A click on a column's reset line: the announcement, or with `site` the tracker.
 #[tauri::command(async)]
 fn open_reset(service: String, site: bool, store: State<'_, Store>) {
+    if limita_core::providers::is_demo() { return; }
     if let Some(url) = Service::from_id(&service).and_then(|service| store.reset_link(service, site)) {
         platform::open_url(&url);
     }
@@ -381,8 +387,44 @@ fn hide_panel(panel: State<'_, Arc<Panel>>) {
 }
 
 #[tauri::command(async)]
-fn panel_resized(width: f64, height: f64, panel: State<'_, Arc<Panel>>) {
-    panel.resized(width, height);
+fn panel_resized(width: f64, height: f64, revision: u64, panel: State<'_, Arc<Panel>>) {
+    panel.resized(width, height, revision);
+}
+
+#[tauri::command(async)]
+fn panel_ready(panel: State<'_, Arc<Panel>>) {
+    panel.ready();
+}
+
+#[tauri::command(async)]
+fn panel_hidden(revision: u64, panel: State<'_, Arc<Panel>>) {
+    panel.hidden(revision);
+}
+
+#[tauri::command(async)]
+fn center_floating(panel: State<'_, Arc<Panel>>) {
+    panel.center_floating();
+}
+
+#[tauri::command(async)]
+fn remember_settings_tab(tab: String) {
+    settings_window::remember_tab(&tab);
+}
+
+#[tauri::command(async)]
+fn set_meter_collapsed(service: String, name: String, collapsed: bool, app: AppHandle, store: State<'_, Store>) -> Result<(), String> {
+    let service = Service::from_id(&service).ok_or("Unknown service")?;
+    let snapshot = store.snapshot();
+    let now = Utc::now();
+    let view = view::panel(&snapshot, now);
+    let column = view.services.iter().find(|row| row.id == service).ok_or("Provider disconnected")?;
+    if !column.meters.iter().chain(&column.credits).any(|meter| meter.fold_key.as_ref() == Some(&name)) {
+        return Err("Meter unavailable".into());
+    }
+    store.settings().set_meter_collapsed(service, &name, collapsed);
+    if let Some(error) = store.settings().save_error() { return Err(error); }
+    let _ = app.emit_to(panel::WINDOW, "view", view::dashboard(&store.snapshot(), Utc::now(), &store.settings().collapsed_meters()));
+    Ok(())
 }
 
 /// The activity panel under the dashboard. Logs are scanned only while it is open, on
@@ -390,6 +432,7 @@ fn panel_resized(width: f64, height: f64, panel: State<'_, Arc<Panel>>) {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ActivityPanel {
+    loading: bool,
     expanded: bool,
     period: activity::Period,
     grids: Vec<activity::ActivityGrid>,
@@ -402,14 +445,22 @@ struct SpendingGrid {
     history: Option<limita_core::providers::SpendHistory>,
 }
 
-fn activity_panel(store: &Store, reader: &ActivityReader, weeks: Option<usize>) -> ActivityPanel {
-    let settings = ServiceSettings::default();
+fn activity_panel(app: &AppHandle, weeks: Option<usize>, refresh: Option<bool>) -> ActivityPanel {
+    let store = app.state::<Store>();
+    let settings = store.settings();
+    let cache = app.state::<Arc<ActivityCache>>();
+    let panel = app.state::<Arc<Panel>>();
     let expanded = settings.activity_expanded();
     let period = settings.activity_period();
-    let (grids, spending) = if expanded {
+    let visible = expanded && panel.mode() == panel::Mode::Dashboard;
+    cache.set_expanded(expanded);
+    let mut loading = false;
+    let (grids, spending) = if visible {
         let enabled = store.snapshot().enabled;
         let today = Local::now().date_naive();
-        let days = reader.read(&enabled, &Local);
+        let weeks = weeks.map(|n| n.clamp(1, 520));
+        let (days, scanning) = cache.snapshot(app, &enabled, refresh);
+        loading = scanning;
         let grids = enabled.iter().map(|&service| match (service.kind(), days.get(&service)) {
             (ServiceKind::Limits, Some(days)) => activity::grid_with_weeks(service, days, period, today, weeks),
             _ => activity::no_activity(service),
@@ -423,31 +474,31 @@ fn activity_panel(store: &Store, reader: &ActivityReader, weeks: Option<usize>) 
     } else {
         (Vec::new(), Vec::new())
     };
-    ActivityPanel { expanded, period, grids, spending }
+    ActivityPanel { expanded, period, grids, spending, loading }
 }
 
 #[tauri::command(async)]
-fn activity(store: State<'_, Store>, reader: State<'_, Arc<ActivityReader>>) -> ActivityPanel {
-    activity_panel(&store, &reader, None)
+fn activity(app: AppHandle, force: Option<bool>) -> ActivityPanel {
+    activity_panel(&app, None, Some(force.unwrap_or(false)))
 }
 
 #[tauri::command(async)]
-fn activity_for_weeks(weeks: usize, store: State<'_, Store>, reader: State<'_, Arc<ActivityReader>>) -> ActivityPanel {
-    activity_panel(&store, &reader, Some(weeks))
+fn activity_for_weeks(app: AppHandle, weeks: Option<usize>) -> ActivityPanel {
+    activity_panel(&app, weeks, None)
 }
 
 #[tauri::command(async)]
-fn set_activity_expanded(expanded: bool, store: State<'_, Store>, reader: State<'_, Arc<ActivityReader>>) -> ActivityPanel {
-    ServiceSettings::default().set_activity_expanded(expanded);
-    activity_panel(&store, &reader, None)
+fn set_activity_expanded(expanded: bool, app: AppHandle, store: State<'_, Store>) -> ActivityPanel {
+    store.settings().set_activity_expanded(expanded);
+    activity_panel(&app, None, Some(false))
 }
 
 #[tauri::command(async)]
-fn set_activity_period(period: String, store: State<'_, Store>, reader: State<'_, Arc<ActivityReader>>) -> ActivityPanel {
+fn set_activity_period(period: String, app: AppHandle, store: State<'_, Store>) -> ActivityPanel {
     if let Some(period) = activity::Period::from_id(&period) {
-        ServiceSettings::default().set_activity_period(period);
+        store.settings().set_activity_period(period);
     }
-    activity_panel(&store, &reader, None)
+    activity_panel(&app, None, None)
 }
 
 /// `limita-cli` next to the app; Claude Code runs it as its status line.
@@ -459,13 +510,31 @@ fn cli_path() -> Option<std::path::PathBuf> {
 /// Re-renders on every store change and whenever a countdown or "UPDATED …" would
 /// change by itself.
 fn run_view_loop(app: AppHandle, store: Store, tray: Arc<Tray>, changes: mpsc::Receiver<()>) {
+    let mut spending = Vec::new();
     std::thread::Builder::new()
         .name("limita-view".into())
         .spawn(move || loop {
             let snapshot = store.snapshot();
             let now = Utc::now();
-            let _ = app.emit("view", view::panel(&snapshot, now));
-            tray.update(&store);
+            let mode = app.state::<Arc<Panel>>().mode();
+            if mode != panel::Mode::Hidden {
+                let view = view::dashboard(&snapshot, now, &store.settings().collapsed_meters());
+                let _ = app.emit_to(panel::WINDOW, "view", view);
+                if mode == panel::Mode::Dashboard && store.settings().activity_expanded() {
+                    let latest = snapshot.enabled.iter().copied()
+                        .filter(|s| s.kind() == ServiceKind::Balance)
+                        .map(|s| (s, snapshot.state(s).snapshot().map(|reading| reading.captured_at)))
+                        .collect::<Vec<_>>();
+                    if spending != latest {
+                        spending = latest;
+                        let _ = app.emit_to(panel::WINDOW, "activity-changed", ());
+                    }
+                }
+            }
+            if app.get_webview_window(settings_window::WINDOW).is_some() {
+                settings_window::changed(&app);
+            }
+            tray.update(view::tray(&snapshot, now));
             let mut changes_at = view::reset_dates(&snapshot);
             changes_at.extend(prime_time::next_changes(now));
             let next = view::next_tick(now, &changes_at);
@@ -481,7 +550,33 @@ fn run_view_loop(app: AppHandle, store: Store, tray: Arc<Tray>, changes: mpsc::R
 
 const AUTOSTART_FLAG: &str = "--autostart";
 
+fn notify(app: &AppHandle, title: &str, body: &str) {
+    if limita_core::providers::is_demo() { return; }
+    #[cfg(windows)]
+    {
+        let handle = app.clone();
+        let _ = tauri_winrt_notification::Toast::new(&app.config().identifier)
+            .title(title)
+            .text1(body)
+            .on_activated(move |_| {
+                if let Some(panel) = handle.try_state::<Arc<Panel>>() {
+                    let panel = panel.inner().clone();
+                    std::thread::spawn(move || panel.show_dashboard());
+                }
+                Ok(())
+            })
+            .show();
+    }
+    #[cfg(not(windows))]
+    let _ = app.notification().builder().title(title).body(body).show();
+}
+
 pub fn run() {
+    // A demo must never deliver its startup request to a running production instance.
+    let mut context = tauri::generate_context!();
+    if limita_core::providers::is_demo() {
+        context.config_mut().identifier.push_str(".demo");
+    }
     tauri::Builder::default()
         // Must come first: a second launch just opens the running app's dashboard.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -530,6 +625,11 @@ pub fn run() {
             toggle_floating,
             start_drag,
             panel_resized,
+            panel_ready,
+            panel_hidden,
+            center_floating,
+            remember_settings_tab,
+            set_meter_collapsed,
             activity,
             set_activity_expanded,
             set_activity_period,
@@ -546,25 +646,17 @@ pub fn run() {
                 let _ = changed.send(());
             });
             store.repair_claude_hook_if_needed();
-            // New limit resets and a low or exhausted DeepSeek balance come as a Windows
-            // notification. Clicking one starts Limita again, which the single-instance
-            // plugin turns into opening the dashboard (unverified on a real machine).
             let notifier = app.handle().clone();
             store.set_reset_notifier(Arc::new(move |event| {
-                let _ = notifier
-                    .notification()
-                    .builder()
-                    .title(event.notification_title())
-                    .body(event.notification_body())
-                    .show();
+                notify(&notifier, &event.notification_title(), &event.notification_body());
             }));
             let notifier = app.handle().clone();
             store.set_balance_notifier(Arc::new(move |title, body| {
-                let _ = notifier.notification().builder().title(title).body(body).show();
+                notify(&notifier, title, body);
             }));
             app.manage(store.clone());
             app.manage(Arc::new(OpenCodeSignIn::default()));
-            app.manage(Arc::new(ActivityReader::default()));
+            app.manage(Arc::new(ActivityCache::default()));
 
             let handle = app.handle().clone();
             let updater = Updater::new(handle.clone(), store.settings().clone());
@@ -581,6 +673,7 @@ pub fn run() {
                 // The Show Limits hint follows the shortcut, whatever it is set to.
                 if let (Some(tray), Some(hotkeys)) = (hint_app.try_state::<Arc<Tray>>(), hint_app.try_state::<Arc<HotKeyCenter>>()) {
                     tray.set_shortcut(hotkeys.dashboard_accelerator());
+                    settings_window::changed(&hint_app);
                 }
             });
             app.manage(hotkeys.clone());
@@ -604,6 +697,12 @@ pub fn run() {
                     })
                     .expect("spawn the moves thread");
                 window.on_window_event(move |event| match event {
+                    WindowEvent::CloseRequested { api, .. } => {
+                        api.prevent_close();
+                        let panel = blur_panel.clone();
+                        std::thread::spawn(move || panel.hide());
+                    }
+                    WindowEvent::ScaleFactorChanged { .. } => blur_panel.display_changed(),
                     WindowEvent::Focused(false) => {
                         let panel = blur_panel.clone();
                         std::thread::spawn(move || panel.blurred());
@@ -620,23 +719,31 @@ pub fn run() {
             store.start_auto_refresh();
             updater.start();
 
+            #[cfg(all(feature = "panel-bench", windows))]
+            if limita_core::providers::is_demo() && std::env::var("LIMITA_PANEL_BENCH").as_deref() == Ok("1") {
+                panel.start_benchmark();
+                return Ok(());
+            }
+
             // Login entries written before `AUTOSTART_FLAG` existed lack it; rewriting
             // the entry adds it.
             let autolaunch = app.autolaunch();
-            if autolaunch.is_enabled().unwrap_or(false) {
+            if !limita_core::providers::is_demo() && autolaunch.is_enabled().unwrap_or(false) {
                 let _ = autolaunch.enable();
             }
             // Opened by hand (Start menu, a shortcut, or after an update): show the
             // dashboard, so a fresh start is never just an icon in the tray. At login only
             // a floating dashboard shows, since it is meant to be always there.
-            if !std::env::args().any(|arg| arg == AUTOSTART_FLAG) || panel.floating() {
+            let login = std::env::args().any(|arg| arg == AUTOSTART_FLAG);
+            if !login || panel.floating() {
                 std::thread::spawn(move || {
-                    std::thread::sleep(Duration::from_millis(500));
-                    panel.show_dashboard();
+                    if panel.mode() == panel::Mode::Hidden {
+                        if login { panel.show_on_login(); } else { panel.show_dashboard(); }
+                    }
                 });
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running Limita");
 }

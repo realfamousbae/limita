@@ -1,4 +1,5 @@
-/* The Settings window, in the dashboard's colours and type (styles.css). */
+/* Use Windows UI typography for settings and the dashboard's monospace for
+   keyboard shortcuts, key hints and numeric values. */
 
 @font-face {
   font-family: "JetBrains Mono";
@@ -17,8 +18,8 @@
   --surface: #171a1e;
   --control: rgba(255, 255, 255, 0.1);
   --accent: rgb(79, 171, 255);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 12px;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 13px;
   color: #fff;
 }
 
@@ -73,10 +74,10 @@ button {
 .tab {
   border: 0;
   background: none;
-  padding: 6px 16px;
+  padding: 6px clamp(8px, calc(8vw - 32px), 16px);
   border-radius: 7px;
   color: var(--caption);
-  letter-spacing: 0.4px;
+  font-weight: 500;
 }
 
 .tab:hover {
@@ -92,6 +93,19 @@ button {
   flex: 1;
   overflow-y: auto;
   padding: 10px 22px 22px;
+  scrollbar-width: thin;
+  scrollbar-color: #444950 transparent;
+}
+
+.save-error {
+  margin: 8px 22px 0;
+  border: 1px solid rgba(255, 105, 97, 0.4);
+  background: rgba(255, 105, 97, 0.08);
+  padding: 8px 12px;
+  color: #ffaba5;
+  font-size: 11px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
 }
 
 /* Groups of rows, like a grouped form. */
@@ -102,8 +116,8 @@ button {
 
 .group-title {
   margin: 0 0 6px 4px;
-  font-size: 10px;
-  font-weight: normal;
+  font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.6px;
   text-transform: uppercase;
   color: var(--faint);
@@ -155,9 +169,10 @@ label.row {
 }
 
 .row-detail {
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--caption);
+  overflow-wrap: anywhere;
 }
 
 .failed {
@@ -172,7 +187,8 @@ label.row {
 }
 
 .provider-name {
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .message {
@@ -189,7 +205,7 @@ label.row {
 
 .footnote {
   margin: 10px 4px 0;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--caption);
 }
@@ -215,6 +231,7 @@ label.row {
 .badge.claude { background: rgba(255, 148, 77, 0.14); }
 .badge.codex { background: rgba(79, 171, 255, 0.14); }
 .badge.deepseek { background: rgba(var(--deepseek-rgb), 0.14); }
+.badge.external { background: rgba(107, 135, 255, 0.14); }
 
 /* Controls */
 
@@ -258,6 +275,11 @@ label.row {
   font-variant-numeric: tabular-nums;
 }
 
+.recorder, .amount, .key-hint {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12px;
+}
+
 .recorder.recording {
   border-color: var(--accent);
   color: var(--accent);
@@ -268,7 +290,7 @@ label.row {
   padding: 0;
   background: none;
   color: var(--accent);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .link:hover {
@@ -277,6 +299,7 @@ label.row {
 
 input.key,
 input.amount,
+.external-provider input,
 select {
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 7px;
@@ -287,6 +310,7 @@ select {
 
 input.key:focus,
 input.amount:focus,
+.external-provider input:focus,
 select:focus {
   border-color: var(--accent);
 }
@@ -354,6 +378,7 @@ select option {
 
 .switch:focus-visible,
 .button:focus-visible,
+.link:focus-visible,
 .tab:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -375,6 +400,52 @@ select option {
   }
 }
 
-.external-provider { padding: 4px 12px 10px; }
-.external-provider-form:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.external-provider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.external-provider .row-detail { margin: 0; }
+.external-provider .row-detail:empty { display: none; }
+
+.provider-actions,
+.external-provider-form:not([hidden]),
+.provider-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.external-provider .button {
+  padding: 6px 14px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.external-provider input,
+.external-provider .button {
+  box-sizing: border-box;
+  min-height: 32px;
+}
+
 .external-provider input { min-width: 105px; flex: 1; }
+
+.provider-help {
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+
+.provider-help .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 20px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch, .switch::after { transition: none; }
+}

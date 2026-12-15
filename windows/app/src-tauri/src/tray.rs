@@ -91,16 +91,18 @@ impl Tray {
     }
 
     /// Redraws the icon and tooltip.
-    pub fn update(&self, store: &Store) {
-        let summary = view::tray(&store.snapshot(), chrono::Utc::now());
+    pub fn update(&self, summary: view::TraySummary) {
         let light = tray_icon::light_taskbar();
         let key = (summary.level, summary.stale, light, summary.tooltip.clone());
         let mut shown = self.shown.lock().unwrap_or_else(|p| p.into_inner());
         if shown.as_ref() == Some(&key) {
             return;
         }
-        let _ = self.icon.set_icon(Some(image(summary.level, summary.stale, light)));
-        let _ = self.icon.set_tooltip(Some(&summary.tooltip));
+        if shown.as_ref().is_none_or(|old| (old.0, old.1, old.2) != (key.0, key.1, key.2))
+            && self.icon.set_icon(Some(image(summary.level, summary.stale, light))).is_err() {
+            return;
+        }
+        if self.icon.set_tooltip(Some(&summary.tooltip)).is_err() { return; }
         *shown = Some(key);
     }
 }

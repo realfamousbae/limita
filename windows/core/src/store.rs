@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{mpsc, Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
@@ -122,6 +122,9 @@ impl Snapshot {
 #[derive(Default)]
 struct Inner {
     public: Snapshot,
+    /// Keep the source readings separate so the first reply can be published
+    /// immediately and the second can still be merged by capture time.
+    locals: BTreeMap<Service, ServiceState>,
     /// Newest snapshot fetched over the network per service.
     live_snapshots: BTreeMap<Service, LimitSnapshot>,
     last_refresh: Option<Timestamp>,
@@ -148,6 +151,7 @@ pub struct Store {
     sources: Arc<Sources>,
     on_change: Arc<dyn Fn() + Send + Sync>,
     resets: ResetWatcher,
+    diagnostic: bool,
     /// How a low or exhausted DeepSeek balance is announced.
     alert: Arc<Mutex<Option<Alert>>>,
 }
@@ -167,6 +171,22 @@ impl Store {
             }
             detected
         });
+        Self::build(sources, enabled, Arc::new(on_change), false)
+    }
+
+    /// One-shot diagnostics skip first-run detection, disk writes and token renewal.
+    pub fn diagnostic(mut sources: Sources) -> Self {
+        sources.ledger_file = None;
+        sources.configurator = None;
+        Self::build(sources, Service::ALL.into(), Arc::new(|| {}), true)
+    }
+
+    fn build(
+        sources: Sources,
+        enabled: BTreeSet<Service>,
+        on_change: Arc<dyn Fn() + Send + Sync>,
+        diagnostic: bool,
+    ) -> Self {
         let mut inner = Inner {
             live_intervals: sources.settings.live_intervals(),
             low_balance_threshold: sources.settings.low_balance_threshold(),
@@ -177,14 +197,13 @@ impl Store {
             ..Inner::default()
         };
         inner.public.enabled = Service::ALL.into_iter().filter(|s| enabled.contains(s)).collect();
-        let on_change: Arc<dyn Fn() + Send + Sync> = Arc::new(on_change);
-        let resets = ResetWatcher::new(
-            sources.resets_file.clone(),
+        let resets = ResetWatcher::with_storage(
+            (!diagnostic).then(|| sources.resets_file.clone()),
             sources.settings.clone(),
             sources.reset_fetch.clone(),
             on_change.clone(),
         );
-        Self { inner: Arc::new(Mutex::new(inner)), sources: Arc::new(sources), on_change, resets, alert: Arc::default() }
+        Self { inner: Arc::new(Mutex::new(inner)), sources: Arc::new(sources), on_change, resets, diagnostic, alert: Arc::default() }
     }
 
     /// The standard store for this machine.
@@ -233,7 +252,12 @@ impl Store {
 
     /// How new limit resets are announced, e.g. a system notification.
     pub fn set_reset_notifier(&self, notify: resets::Notify) {
-        self.resets.set_notifier(notify);
+        let inner = self.inner.clone();
+        self.resets.set_notifier(Arc::new(move |event| {
+            // A disconnect can happen while the tracker is still responding.
+            let enabled = inner.lock().unwrap_or_else(|p| p.into_inner()).public.enabled.contains(&event.service);
+            if enabled { notify(event); }
+        }));
     }
 
     /// How a low or exhausted DeepSeek balance is announced.
@@ -370,6 +394,14 @@ impl Store {
                 })
                 .collect();
             inner.public.is_refreshing = true;
+            // Age network-only cards even when no request is due this minute.
+            for &service in &enabled {
+                if !matches!(service, Service::Claude | Service::Codex) {
+                    if let Some(state) = live_only_state(&inner, service, now) {
+                        inner.public.states.insert(service, state);
+                    }
+                }
+            }
             for &service in &due {
                 inner.last_live_attempt.insert(service, now);
             }
@@ -379,63 +411,82 @@ impl Store {
 
         let store = self.clone();
         Some(std::thread::spawn(move || {
-            let (mut locals, mut remotes) = std::thread::scope(|scope| {
+            std::thread::scope(|scope| {
                 let worker = &store;
-                let remotes: Vec<_> =
-                    due.iter().map(|&service| (service, scope.spawn(move || worker.fetch_live(service, Utc::now())))).collect();
-                let locals: BTreeMap<Service, ServiceState> =
-                    enabled.iter().filter_map(|&service| Some((service, worker.read_local(service)?))).collect();
-                let remotes: BTreeMap<Service, Result<LiveReading, String>> = remotes
-                    .into_iter()
-                    .map(|(service, handle)| (service, handle.join().unwrap_or_else(|_| Err("the update crashed".into()))))
-                    .collect();
-                (locals, remotes)
-            });
-
-            let (pending, observed, alerts) = {
-                let mut inner = store.lock();
-                let mut observed = Vec::new();
-                let mut alerts = Vec::new();
-                // A service disconnected while this refresh ran must stay cleared.
-                for service in Service::ALL {
-                    if !inner.public.enabled.contains(&service) || inner.provider_generation.get(&service) != generations.get(&service) {
-                        continue;
-                    }
-                    let result = remotes.remove(&service);
-                    if let Some(Ok(reading)) = &result {
-                        store.record_spending(&mut inner, service, reading);
-                    }
-                    alerts.extend(apply(&mut inner, service, result));
-                    let now = Utc::now();
-                    if let Some(local) = locals.remove(&service) {
-                        let stale_after = stale_after(&inner, service);
-                        let merged = merge(local, inner.live_snapshots.get(&service).cloned(), stale_after, now);
-                        inner.public.states.insert(service, merged);
-                    } else {
-                        // Recomputed on every pass, so a balance nobody could fetch goes stale.
-                        if let Some(state) = live_only_state(&inner, service, now) {
-                            inner.public.states.insert(service, state);
-                        }
-                    }
-                    if matches!(service, Service::Claude | Service::Codex) {
-                        let snapshot = inner.public.states.get(&service).and_then(ServiceState::snapshot).cloned();
-                        observed.push((service, snapshot, inner.public.details.get(&service).cloned()));
-                    }
+                let (send, receive) = mpsc::channel();
+                for service in due {
+                    let send = send.clone();
+                    scope.spawn(move || {
+                        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                            worker.fetch_live(service, Utc::now())
+                        })).unwrap_or_else(|_| Err("The provider update failed".into()));
+                        let _ = send.send((service, RefreshPart::Live(result)));
+                    });
                 }
+                for service in enabled.into_iter().filter(|s| matches!(s, Service::Claude | Service::Codex)) {
+                    let send = send.clone();
+                    scope.spawn(move || {
+                        let state = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| worker.read_local(service)))
+                            .unwrap_or_else(|_| Some(ServiceState::Unavailable("Could not read the local limits".into())));
+                        if let Some(state) = state {
+                            let _ = send.send((service, RefreshPart::Local(state)));
+                        }
+                    });
+                }
+                drop(send);
+                for (service, part) in receive {
+                    store.publish(service, generations.get(&service).copied(), part);
+                }
+            });
+            let pending = {
+                let mut inner = store.lock();
                 inner.last_refresh = Some(Utc::now());
                 inner.public.is_refreshing = false;
-                (std::mem::take(&mut inner.pending_live), observed, alerts)
+                std::mem::take(&mut inner.pending_live)
             };
-            store.announce(alerts);
-            // A weekly window that started over early, or a new Codex limit reset.
-            for (service, snapshot, details) in observed {
-                store.resets.observe(service, snapshot.as_ref(), details.as_ref(), Utc::now());
-            }
             (store.on_change)();
             if pending {
                 store.refresh(true);
             }
         }))
+    }
+
+    /// Publish in completion order. This runs on the coordinator, never on a UI thread.
+    fn publish(&self, service: Service, generation: Option<u64>, part: RefreshPart) {
+        let now = Utc::now();
+        let mut inner = self.lock();
+        if !inner.public.enabled.contains(&service) || inner.provider_generation.get(&service).copied() != generation {
+            return;
+        }
+        let alert = match part {
+            RefreshPart::Local(state) => {
+                inner.locals.insert(service, state);
+                None
+            }
+            RefreshPart::Live(result) => {
+                if let Ok(reading) = &result {
+                    self.record_spending(&mut inner, service, reading);
+                }
+                apply(&mut inner, service, Some(result))
+            }
+        };
+        let state = match inner.locals.get(&service) {
+            Some(local) => Some(merge(local.clone(), inner.live_snapshots.get(&service).cloned(), stale_after(&inner, service), now)),
+            None => live_only_state(&inner, service, now),
+        };
+        if let Some(state) = state {
+            inner.public.states.insert(service, state);
+        }
+        let observation = matches!(service, Service::Claude | Service::Codex).then(|| {
+            let snapshot = inner.public.states.get(&service).and_then(ServiceState::snapshot).cloned();
+            (snapshot, inner.public.details.get(&service).cloned())
+        });
+        drop(inner);
+        self.announce(alert.into_iter().collect());
+        if let Some((snapshot, details)) = observation {
+            self.resets.observe(service, snapshot.as_ref(), details.as_ref(), now);
+        }
+        (self.on_change)();
     }
 
     /// The service's cheap local read, `None` for one with only a network source.
@@ -455,6 +506,7 @@ impl Store {
             Service::Codex => (self.sources.codex_live)(now),
             Service::Claude => (self.sources.claude_live)(now),
             Service::DeepSeek => (self.sources.deepseek_live)(&self.deepseek_key()?, now),
+            _ if self.diagnostic => providers::fetch_read_only(service, now),
             _ => crate::providers::fetch(service, None, now),
         }
     }
@@ -463,7 +515,7 @@ impl Store {
     fn deepseek_key(&self) -> Result<String, String> {
         match self.sources.deepseek_key.read()? {
             Some(key) if !key.is_empty() => Ok(key),
-            _ if deepseek_live::api_override().is_some() => Ok("fake".into()),
+            _ if self.sources.deepseek_key.is_fixture() => Ok("fake".into()),
             _ => Err(deepseek_live::MISSING_KEY.into()),
         }
     }
@@ -497,9 +549,10 @@ impl Store {
             (self.on_change)();
             return;
         }
-        let message = (service == Service::Claude).then(|| self.install_claude_hook()).flatten();
         {
             let mut inner = self.lock();
+            if inner.public.enabled.contains(&service) { return; }
+            let message = (service == Service::Claude).then(|| self.install_claude_hook()).flatten();
             if let Some(message) = message {
                 inner.public.setup_message = Some((service, message));
             }
@@ -510,19 +563,45 @@ impl Store {
         self.refresh_resets();
     }
 
+    fn begin_connection(&self, service: Service) -> u64 {
+        let mut inner = self.lock();
+        let current = inner.provider_generation.entry(service).or_default();
+        *current += 1;
+        *current
+    }
+
+    /// The network check runs without the store lock. Reject superseded attempts and
+    /// invalidate any refresh that started with the old credentials during that check.
+    fn checked_connection(
+        &self, service: Service, generation: u64, result: Result<LiveReading, String>,
+    ) -> Result<(MutexGuard<'_, Inner>, LiveReading), String> {
+        let mut inner = self.lock();
+        if inner.provider_generation.get(&service) != Some(&generation) {
+            return Err("Connection changed".into());
+        }
+        match result {
+            Ok(reading) => {
+                inner.provider_generation.insert(service, generation + 1);
+                Ok((inner, reading))
+            }
+            Err(error) if live::rate_limit_of(&error).is_some() => {
+                apply(&mut inner, service, Some(Err(error)));
+                let message = inner.public.live_errors[&service].clone();
+                drop(inner);
+                (self.on_change)();
+                Err(message)
+            }
+            Err(error) => Err(error),
+        }
+    }
+
     pub fn connect_provider(&self, service: Service, credentials: Credentials) -> Result<(), String> {
         if !service.uses_provider_connection() { return Err("Unsupported provider".into()); }
-        let generation = {
-            let mut inner = self.lock();
-            let current = inner.provider_generation.entry(service).or_default();
-            *current += 1;
-            *current
-        };
-        let reading = providers::fetch(service, Some(&credentials), Utc::now())?;
+        let generation = self.begin_connection(service);
+        let result = providers::fetch(service, Some(&credentials), Utc::now());
         let secret = providers::credential_store(service);
         {
-            let mut inner = self.lock();
-            if inner.provider_generation.get(&service) != Some(&generation) { return Err("Connection changed".into()); }
+            let (mut inner, reading) = self.checked_connection(service, generation, result)?;
             let _secret_guard = providers::CREDENTIALS_LOCK.lock().unwrap_or_else(|guard| guard.into_inner());
             let equivalent = secret.read()?.as_deref().and_then(|data| serde_json::from_str::<Credentials>(data).ok()) == Some(credentials.clone());
             let json = serde_json::to_string(&credentials).map_err(|_| "Could not store provider connection")?;
@@ -550,7 +629,8 @@ impl Store {
 
     fn record_spending(&self, inner: &mut Inner, service: Service, reading: &LiveReading) {
         if let Some(history) = reading.details.provider.as_ref().and_then(|data| data.history.as_ref()) {
-            inner.spending.insert(service, history.merge(&self.spending_path(service)));
+            let history = if self.diagnostic { history.clone() } else { history.merge(&self.spending_path(service)) };
+            inner.spending.insert(service, history);
         }
     }
 
@@ -577,16 +657,17 @@ impl Store {
         if key.is_empty() {
             return Err("Enter a DeepSeek API key".into());
         }
+        let generation = self.begin_connection(Service::DeepSeek);
         let now = Utc::now();
-        let reading = (self.sources.deepseek_live)(key, now)?;
-        // Another key may be another account: its history would read as spending.
-        let replaced = self.sources.deepseek_key.read().ok().flatten().as_deref() != Some(key);
-        if replaced {
-            self.lock().ledger.clear();
-        }
-        self.sources.deepseek_key.save(key)?;
+        let result = (self.sources.deepseek_live)(key, now);
         let alert = {
-            let mut inner = self.lock();
+            let (mut inner, reading) = self.checked_connection(Service::DeepSeek, generation, result)?;
+            // Preserve the previous account's ledger if Credential Manager refuses the new key.
+            let replaced = self.sources.deepseek_key.read()?.as_deref() != Some(key);
+            self.sources.deepseek_key.save(key)?;
+            if replaced {
+                inner.ledger.clear();
+            }
             if !inner.public.enabled.contains(&Service::DeepSeek) {
                 set_enabled(&mut inner, &self.sources.settings, Service::DeepSeek, true);
             }
@@ -615,20 +696,19 @@ impl Store {
     /// status-line hook and restores the previous status line; for DeepSeek it removes
     /// the API key from the Credential Manager and the balance history.
     pub fn disconnect(&self, service: Service) {
-        if !self.is_enabled(service) {
-            return;
-        }
-        let failure = match (&self.sources.configurator, service) {
-            (Some(configurator), Service::Claude) => configurator
-                .uninstall()
-                .err()
-                .map(|error| format!("Could not restore the Claude Code status line: {error}")),
-            (_, Service::DeepSeek) => self.sources.deepseek_key.delete().err(),
-            _ => None,
-        };
         {
             let mut inner = self.lock();
+            // Cancel initial sign-in too, before the service first becomes enabled.
             *inner.provider_generation.entry(service).or_default() += 1;
+            if !inner.public.enabled.contains(&service) { return; }
+            let failure = match (&self.sources.configurator, service) {
+                (Some(configurator), Service::Claude) => configurator
+                    .uninstall()
+                    .err()
+                    .map(|error| format!("Could not restore the Claude Code status line: {error}")),
+                (_, Service::DeepSeek) => self.sources.deepseek_key.delete().err(),
+                _ => None,
+            };
             if inner.public.setup_message.as_ref().is_some_and(|(id, _)| *id == service) {
                 inner.public.setup_message = None;
             }
@@ -653,6 +733,7 @@ impl Store {
             inner.public.states.remove(&service);
             inner.public.live_errors.remove(&service);
             inner.public.details.remove(&service);
+            inner.locals.remove(&service);
             inner.live_snapshots.remove(&service);
         }
         (self.on_change)();
@@ -742,6 +823,14 @@ impl Store {
         self.sources.settings.set_balance_alerts(enabled);
         (self.on_change)();
     }
+}
+
+// Each refresh queues at most two local snapshots and one reply per provider.
+// Keeping them inline avoids allocating another box for every network reading.
+#[expect(clippy::large_enum_variant, reason = "the number of queued readings is bounded by the service list")]
+enum RefreshPart {
+    Local(ServiceState),
+    Live(Result<LiveReading, String>),
 }
 
 fn hook_installed(configurator: Option<&Configurator>) -> bool {
@@ -884,7 +973,7 @@ mod tests {
 
     fn sources(root: &std::path::Path, claude_live: LiveFetch) -> Sources {
         Sources {
-            codex_reader: CodexLimitsReader { sessions_dir: root.join("none"), archived_sessions_dir: root.join("none") },
+            codex_reader: CodexLimitsReader::new(root.join("none"), root.join("none")),
             claude_reader: ClaudeLimitsReader { cache_file: root.join("claude.json") },
             codex_live: Arc::new(|_| Err("Codex CLI not found".into())),
             claude_live,
@@ -905,6 +994,85 @@ mod tests {
 
     fn no_token() -> LiveFetch {
         Arc::new(|_| Err("no token in tests".into()))
+    }
+
+    #[test]
+    fn publishes_local_and_fast_provider_before_a_slow_one_finishes() {
+        let dir = tempfile::tempdir().unwrap();
+        let (unblock, gate) = mpsc::channel();
+        let gate = Mutex::new(gate);
+        let slow: LiveFetch = Arc::new(move |_| {
+            let _ = gate.lock().unwrap().recv_timeout(Duration::from_secs(10));
+            Err("slow".into())
+        });
+        let mut sources = sources(dir.path(), slow);
+        std::fs::write(&sources.claude_reader.cache_file,
+            r#"{"fiveHour":{"usedPercent":55},"capturedAt":"2026-09-26T10:00:00Z"}"#).unwrap();
+        sources.codex_live = Arc::new(|now| Ok(LiveReading {
+            snapshot: LimitSnapshot::new(Some(LimitWindow::new(8.0, None)), None, now),
+            details: AccountDetails::default(),
+        }));
+        let (changed, changes) = mpsc::channel();
+        let store = Store::new(sources, || [Service::Claude, Service::Codex].into(), move || {
+            let _ = changed.send(());
+        });
+        let worker = store.refresh(true).unwrap();
+        loop {
+            changes.recv_timeout(Duration::from_secs(5)).unwrap();
+            let snapshot = store.snapshot();
+            assert!(snapshot.is_refreshing);
+            if snapshot.state(Service::Claude).snapshot().is_some() && snapshot.state(Service::Codex).snapshot().is_some() {
+                break;
+            }
+        }
+        unblock.send(()).unwrap();
+        worker.join().unwrap();
+        let finished = store.snapshot();
+        assert!(!finished.is_refreshing);
+        assert_eq!(finished.live_errors[&Service::Claude], "slow");
+        assert!(finished.state(Service::Claude).snapshot().is_some());
+    }
+
+    #[test]
+    fn diagnostic_reads_do_not_write_settings_ledgers_or_resets() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut sources = sources(dir.path(), no_token());
+        sources.ledger_file = Some(dir.path().join("deepseek-balance.json"));
+        let store = Store::diagnostic(sources);
+        let reading = LiveReading {
+            snapshot: LimitSnapshot::new(None, None, Utc::now()),
+            details: AccountDetails {
+                provider: Some(providers::ProviderData { history: Some(SpendHistory::new("USD")), ..Default::default() }),
+                ..Default::default()
+            },
+        };
+        store.publish(Service::OpenRouter, None, RefreshPart::Live(Ok(reading)));
+        let balance = FakeDeepSeek::new(7.0).fetch()("demo", Utc::now());
+        store.publish(Service::DeepSeek, None, RefreshPart::Live(balance));
+        for handle in store.refresh_resets() { handle.join().unwrap(); }
+        assert!(store.spend_history(Service::OpenRouter).is_some());
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn delayed_tracker_does_not_notify_after_disconnect() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(sources(dir.path(), no_token()), || [Service::Codex].into(), || {});
+        let count = Arc::new(AtomicUsize::new(0));
+        let called = count.clone();
+        store.set_reset_notifier(Arc::new(move |_| { called.fetch_add(1, Ordering::SeqCst); }));
+        let now = Utc::now();
+        let ingest = |minutes| {
+            let event = ResetEvent::new(format!("event-{minutes}"), Service::Codex, resets::ResetKind::Global,
+                now - chrono::Duration::minutes(minutes), resets::ResetSource::CodexReset);
+            store.resets.ingest(vec![event], Service::Codex, &[Service::Codex], now);
+        };
+        ingest(120);
+        ingest(60);
+        assert_eq!(count.load(Ordering::SeqCst), 1);
+        store.disconnect(Service::Codex);
+        ingest(0);
+        assert_eq!(count.load(Ordering::SeqCst), 1);
     }
 
     #[test]
@@ -1066,6 +1234,64 @@ mod tests {
         sources.deepseek_live = fake.fetch();
         sources.deepseek_key = secret.clone();
         Store::new(sources, BTreeSet::new, || {})
+    }
+
+    #[test]
+    fn late_key_check_cannot_restore_an_account_or_overwrite_a_newer_key() {
+        for disconnect in [true, false] {
+            let dir = tempfile::tempdir().unwrap();
+            let secret = Arc::new(MemorySecret::default());
+            let mut sources = sources(dir.path(), no_token());
+            sources.deepseek_key = secret.clone();
+            let (started, waiting) = mpsc::channel();
+            let (release, gate) = mpsc::channel();
+            let gate = Mutex::new(gate);
+            sources.deepseek_live = Arc::new(move |key, now| {
+                if key == "slow" {
+                    started.send(()).unwrap();
+                    gate.lock().unwrap().recv_timeout(Duration::from_secs(5)).unwrap();
+                }
+                FakeDeepSeek::new(30.0).fetch()(key, now)
+            });
+            let store = Store::new(sources, BTreeSet::new, || {});
+            store.connect_deepseek("first").unwrap();
+            let task = store.clone();
+            let worker = std::thread::spawn(move || task.connect_deepseek("slow"));
+            waiting.recv_timeout(Duration::from_secs(5)).unwrap();
+            if disconnect {
+                store.disconnect(Service::DeepSeek);
+            } else {
+                store.connect_deepseek("second").unwrap();
+            }
+            release.send(()).unwrap();
+            assert_eq!(worker.join().unwrap().unwrap_err(), "Connection changed");
+            assert_eq!(store.is_enabled(Service::DeepSeek), !disconnect);
+            assert_eq!(secret.read().unwrap().as_deref(), (!disconnect).then_some("second"));
+        }
+    }
+
+    #[test]
+    fn failed_credential_write_preserves_the_previous_ledger() {
+        struct RefuseReplacement;
+        impl SecretStore for RefuseReplacement {
+            fn read(&self) -> Result<Option<String>, String> { Ok(Some("old".into())) }
+            fn save(&self, key: &str) -> Result<(), String> {
+                if key == "old" { Ok(()) } else { Err("refused".into()) }
+            }
+            fn delete(&self) -> Result<(), String> { Ok(()) }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let mut sources = sources(dir.path(), no_token());
+        let ledger = dir.path().join("balance.json");
+        sources.ledger_file = Some(ledger.clone());
+        sources.deepseek_key = Arc::new(RefuseReplacement);
+        sources.deepseek_live = FakeDeepSeek::new(10.0).fetch();
+        let store = Store::new(sources, BTreeSet::new, || {});
+        store.connect_deepseek("old").unwrap();
+        let history = std::fs::read(&ledger).unwrap();
+        assert_eq!(store.connect_deepseek("new").unwrap_err(), "refused");
+        assert_eq!(std::fs::read(ledger).unwrap(), history);
+        assert!(store.is_enabled(Service::DeepSeek));
     }
 
     #[test]

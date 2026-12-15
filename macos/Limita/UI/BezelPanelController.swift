@@ -14,6 +14,7 @@ enum PanelState: Equatable {
 @MainActor
 final class PanelModel {
     var state: PanelState = .hidden
+    var keyboardPresented = false
     var visibleProviders = 0
     var dashboardWidth: CGFloat = 300
     var firstProvider: Service?
@@ -70,6 +71,7 @@ final class BezelPanelController {
     private let store: LimitsStore
     private let model = PanelModel()
     private let panel: DashboardPanel
+    private var previousApplication: NSRunningApplication?
     /// Watches mouse movement; installed only while the hover pill is on.
     private var moveMonitors: [Any] = []
     /// Closes the panel on a click elsewhere; installed only while the panel is open.
@@ -112,7 +114,18 @@ final class BezelPanelController {
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
         panel.isMovable = false
-        panel.onCenter = { [weak self] in self?.centerFloatingPanel() }
+        panel.onCommand = { [weak self] command in
+            guard let self, self.model.state == .expanded else { return }
+            switch command {
+            case .dismiss: self.hide()
+            case .center: self.centerFloatingPanel()
+            case .refresh: self.store.refresh(live: true)
+            case .settings:
+                self.previousApplication = nil
+                self.store.onOpenSettings?(nil)
+            }
+        }
+        panel.onLostFocus = { [weak self] in self?.previousApplication = nil }
         // Shown on demand, so it moves to whichever Space is active when ordered front,
         // including full-screen Spaces. `.canJoinAllSpaces` left it stuck on one desktop.
         panel.collectionBehavior = [.moveToActiveSpace, .ignoresCycle, .fullScreenAuxiliary]
@@ -185,6 +198,7 @@ final class BezelPanelController {
     private func forgetOffscreenPanel() {
         if model.state != .hidden, !isOnScreen {
             model.state = .hidden
+            releaseKeyboard(restore: false)
             removeClickMonitor()
         }
     }
@@ -330,7 +344,7 @@ final class BezelPanelController {
     /// The floating dashboard can be dragged by its background and is on every Space; the
     /// ordinary one is fixed and moves to whichever Space is active when ordered front.
     private func applyFloatingBehaviour() {
-        panel.allowsKeyboardFocus = floating
+        panel.allowsKeyboardFocus = floating || model.keyboardPresented
         panel.isMovable = floating
         panel.isMovableByWindowBackground = floating
         panel.collectionBehavior = floating
@@ -374,7 +388,17 @@ final class BezelPanelController {
             hide()
             return
         }
+        let front = NSWorkspace.shared.frontmostApplication
+        previousApplication = front?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : front
+        model.keyboardPresented = true
+        panel.allowsKeyboardFocus = true
         showAtTopOfCursorScreen(avoidsNotch: false)
+        guard model.state == .expanded else {
+            releaseKeyboard(restore: false)
+            return
+        }
+        NSApp.activate()
+        panel.makeKeyAndOrderFront(nil)
     }
 
     /// Opens the dashboard centred at the top of the screen the cursor is on. Never
@@ -395,6 +419,17 @@ final class BezelPanelController {
 
     func hide(animated: Bool = true) {
         transition(to: .hidden, animated: animated)
+    }
+
+    private func releaseKeyboard(restore: Bool) {
+        let target = previousApplication
+        previousApplication = nil
+        model.keyboardPresented = false
+        let stillActive = panel.isKeyWindow && NSApp.isActive
+        panel.allowsKeyboardFocus = floating
+        if restore, stillActive, let target, !target.isTerminated {
+            target.activate(options: [])
+        }
     }
 
     // MARK: - Mouse tracking
@@ -524,6 +559,7 @@ final class BezelPanelController {
         switch state {
         case .hidden:
             model.state = .hidden
+            releaseKeyboard(restore: true)
             removeClickMonitor()
             store.setupMessage = nil
             guard animated else {
@@ -573,33 +609,54 @@ final class BezelPanelController {
     }
 }
 
-/// Opening the panel leaves the keyboard with the current app. A click on the floating
-/// dashboard makes it the target of window commands until focus moves elsewhere.
+/// AppKit tracks menus in their own event loop, so Escape dismisses a menu
+/// before reaching the key dashboard.
+enum DashboardCommand: Equatable {
+    case dismiss, center, refresh, settings
+
+    static func resolve(key: UInt16, modifiers: NSEvent.ModifierFlags, pinned: Bool) -> Self? {
+        let flags = modifiers.intersection([.function, .control, .command, .option, .shift])
+        if flags.isEmpty, key == UInt16(kVK_Escape) { return .dismiss }
+        if flags == .command {
+            if key == UInt16(kVK_ANSI_Comma) { return .settings }
+            if key == UInt16(kVK_ANSI_R) { return .refresh }
+        }
+        if pinned, flags == [.function, .control], key == UInt16(kVK_ANSI_C) { return .center }
+        return nil
+    }
+}
+
 private final class DashboardPanel: NSPanel {
     var allowsKeyboardFocus = false
-    var onCenter: (() -> Void)?
+    var onCommand: ((DashboardCommand) -> Void)?
+    var onLostFocus: (() -> Void)?
 
     override var canBecomeKey: Bool { allowsKeyboardFocus }
+
+    override func resignKey() {
+        super.resignKey()
+        onLostFocus?()
+    }
 
     override func sendEvent(_ event: NSEvent) {
         if event.type == .leftMouseDown, allowsKeyboardFocus, !isKeyWindow {
             NSApp.activate()
             makeKey()
         }
-        if handleCenterShortcut(event) { return }
+        if handleCommand(event) { return }
         super.sendEvent(event)
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        handleCenterShortcut(event) || super.performKeyEquivalent(with: event)
+        handleCommand(event) || super.performKeyEquivalent(with: event)
     }
 
-    private func handleCenterShortcut(_ event: NSEvent) -> Bool {
+    private func handleCommand(_ event: NSEvent) -> Bool {
         guard allowsKeyboardFocus, isKeyWindow, event.type == .keyDown,
-              event.keyCode == UInt16(kVK_ANSI_C),
-              event.modifierFlags.intersection([.function, .control, .command, .option, .shift]) == [.function, .control]
-        else { return false }
-        if !event.isARepeat { onCenter?() }
+              let command = DashboardCommand.resolve(
+                key: event.keyCode, modifiers: event.modifierFlags, pinned: isMovable
+              ) else { return false }
+        if !event.isARepeat { onCommand?(command) }
         return true
     }
 }

@@ -16,6 +16,8 @@ pub trait SecretStore: Send + Sync {
     fn save(&self, value: &str) -> Result<(), String>;
     /// Removes the secret; removing nothing is fine.
     fn delete(&self) -> Result<(), String>;
+    /// Fixture APIs do not need a real credential. Test doubles opt out by default.
+    fn is_fixture(&self) -> bool { false }
 }
 
 /// A secret in memory, for tests.
@@ -139,41 +141,40 @@ mod credential_manager {
     }
 }
 
-#[cfg(windows)]
 impl SecretStore for CredentialStore {
+    fn is_fixture(&self) -> bool {
+        self.target == deepseek_target(true)
+    }
+
     fn read(&self) -> Result<Option<String>, String> {
-        credential_manager::read(&self.target)
-    }
-
-    fn save(&self, value: &str) -> Result<(), String> {
-        credential_manager::save(&self.target, value)
-    }
-
-    fn delete(&self) -> Result<(), String> {
-        credential_manager::delete(&self.target)
-    }
-}
-
-/// Development builds elsewhere: per target, in memory, until the process ends.
-#[cfg(not(windows))]
-static DEVELOPMENT_SECRETS: Mutex<std::collections::BTreeMap<String, String>> = Mutex::new(std::collections::BTreeMap::new());
-
-#[cfg(not(windows))]
-impl SecretStore for CredentialStore {
-    fn read(&self) -> Result<Option<String>, String> {
+        #[cfg(windows)]
+        if !crate::providers::is_demo() {
+            return credential_manager::read(&self.target);
+        }
         Ok(DEVELOPMENT_SECRETS.lock().unwrap_or_else(|p| p.into_inner()).get(&self.target).cloned())
     }
 
     fn save(&self, value: &str) -> Result<(), String> {
+        #[cfg(windows)]
+        if !crate::providers::is_demo() {
+            return credential_manager::save(&self.target, value);
+        }
         DEVELOPMENT_SECRETS.lock().unwrap_or_else(|p| p.into_inner()).insert(self.target.clone(), value.into());
         Ok(())
     }
 
     fn delete(&self) -> Result<(), String> {
+        #[cfg(windows)]
+        if !crate::providers::is_demo() {
+            return credential_manager::delete(&self.target);
+        }
         DEVELOPMENT_SECRETS.lock().unwrap_or_else(|p| p.into_inner()).remove(&self.target);
         Ok(())
     }
 }
+
+/// Demo and non-Windows builds: per target, in memory, until the process ends.
+static DEVELOPMENT_SECRETS: Mutex<std::collections::BTreeMap<String, String>> = Mutex::new(std::collections::BTreeMap::new());
 
 #[cfg(test)]
 mod tests {

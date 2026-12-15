@@ -45,6 +45,7 @@ struct State {
 pub struct HotKeyCenter {
     settings: ServiceSettings,
     state: Mutex<State>,
+    registration: Mutex<()>,
     worker: Option<worker::Worker>,
     /// Called after any change, e.g. to update the tray menu's hint.
     on_change: Box<dyn Fn() + Send + Sync>,
@@ -61,7 +62,8 @@ impl HotKeyCenter {
         let center = Arc::new(Self {
             settings,
             state: Mutex::new(State { keys, failed: BTreeSet::new(), registered: BTreeSet::new(), suspended: false }),
-            worker: worker::Worker::spawn(actions),
+            registration: Mutex::new(()),
+            worker: if limita_core::providers::is_demo() { None } else { worker::Worker::spawn(actions) },
             on_change: Box::new(on_change),
         });
         center.register_all();
@@ -74,6 +76,7 @@ impl HotKeyCenter {
 
     /// Sets a shortcut, `None` to turn it off. One already used by another action moves here.
     pub fn set(&self, action: HotKeyAction, binding: Option<HotKeyBinding>) {
+        let _guard = self.registration.lock().unwrap_or_else(|e| e.into_inner());
         let keys = {
             let mut state = self.lock();
             state.keys.set(action, binding);
@@ -88,6 +91,7 @@ impl HotKeyCenter {
     }
 
     pub fn suspend(&self, suspended: bool) {
+        let _guard = self.registration.lock().unwrap_or_else(|e| e.into_inner());
         {
             let mut state = self.lock();
             if state.suspended == suspended {
