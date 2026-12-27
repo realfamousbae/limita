@@ -49,15 +49,7 @@ struct ExpandedView: View {
             VStack(spacing: 0) {
                 header
 
-                divider.frame(height: 1)
-                    .overlay(alignment: .top) {
-                        if store.showsHolidayDecor {
-                            SnowDrift().snowColored()
-                                .frame(height: SnowDrift.height)
-                                .offset(y: -SnowDrift.height)
-                        }
-                    }
-                    .padding(.horizontal, 18)
+                divider.frame(height: 1).padding(.horizontal, 18)
 
                 if store.enabledServices.isEmpty {
                     ConnectPrompt(store: store)
@@ -93,6 +85,15 @@ struct ExpandedView: View {
         .overlay {
             RoundedRectangle(cornerRadius: DashboardStyle.cornerRadius, style: .continuous)
                 .stroke(Color.white.opacity(0.06), lineWidth: 1)
+        }
+        // Lies on the outside of the top edge; the panel keeps room for it above the dashboard.
+        .overlay(alignment: .top) {
+            if store.showsHolidayDecor {
+                SnowDrift().snowColored()
+                    .frame(height: SnowDrift.height)
+                    .padding(.horizontal, DashboardStyle.cornerRadius)
+                    .offset(y: -SnowDrift.height)
+            }
         }
     }
 

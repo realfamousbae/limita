@@ -205,6 +205,21 @@ button:focus-visible, summary:focus-visible {
   pointer-events: none;
 }
 
+/* In season the window reaches this far (`SNOW_ROOM`) over the dashboard's top edge. */
+#app.snow-room {
+  position: relative;
+  padding-top: 5px;
+}
+
+.snow-ledge {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  width: calc(100% - 32px);
+  height: 5px;
+  pointer-events: none;
+}
+
 /* Bound the body to the target monitor and keep the header accessible. */
 .dashboard-scroll {
   overflow-y: auto;

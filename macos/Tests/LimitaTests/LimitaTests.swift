@@ -899,6 +899,18 @@ final class LimitaTests: XCTestCase {
         XCTAssertFalse(ServiceSettings(defaults: defaults).holidayDecorEnabled, "saving services keeps the choice")
     }
 
+    func testHiddenFocusIsRevealedByTabAndNeverPressed() {
+        func key(_ code: Int, _ flags: NSEvent.ModifierFlags = []) -> HiddenFocusKey? {
+            HiddenFocusKey.resolve(key: UInt16(code), modifiers: flags)
+        }
+        XCTAssertEqual(key(kVK_Tab), .reveal)
+        XCTAssertEqual(key(kVK_Tab, .shift), .reveal)
+        XCTAssertNil(key(kVK_Tab, .control))
+        XCTAssertEqual(key(kVK_Space), .press)
+        XCTAssertEqual(key(kVK_Return), .press)
+        XCTAssertNil(key(kVK_LeftArrow))
+    }
+
     func testSnowStaysInsideThePanelAndIsRepeatable() {
         for time in [0, 12.5, 820_000_000] {
             let flakes = Snow.flakes(width: 460, height: 300, time: time)

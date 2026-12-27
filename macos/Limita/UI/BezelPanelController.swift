@@ -15,6 +15,9 @@ enum PanelState: Equatable {
 final class PanelModel {
     var state: PanelState = .hidden
     var keyboardPresented = false
+    /// The focus ring shows once Tab is pressed, not on the control that merely got the
+    /// focus when the dashboard opened.
+    var showsFocusRing = false
     var visibleProviders = 0
     var dashboardWidth: CGFloat = 300
     var firstProvider: Service?
@@ -129,7 +132,17 @@ final class BezelPanelController {
                 self.store.onOpenSettings?(nil)
             }
         }
-        panel.onLostFocus = { [weak self] in self?.previousApplication = nil }
+        panel.onLostFocus = { [weak self] in
+            self?.previousApplication = nil
+            self?.model.showsFocusRing = false
+        }
+        panel.onHiddenFocusKey = { [weak self] key in
+            guard let self, self.model.state == .expanded, !self.model.showsFocusRing else { return false }
+            guard key == .reveal else { return true }
+            self.model.showsFocusRing = true
+            // The first Tab shows where the focus already is; without one, Tab finds it.
+            return self.model.keyboardPresented
+        }
         // Shown on demand, so it moves to whichever Space is active when ordered front,
         // including full-screen Spaces. `.canJoinAllSpaces` left it stuck on one desktop.
         panel.collectionBehavior = [.moveToActiveSpace, .ignoresCycle, .fullScreenAuxiliary]
@@ -259,6 +272,8 @@ final class BezelPanelController {
             _ = store.primeTimeServices
             _ = store.updater.available
             _ = store.isHolidaySeason
+            // The window's shadow follows the snow on its top edge.
+            _ = store.showsHolidayDecor
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 self?.relayout()
@@ -269,7 +284,7 @@ final class BezelPanelController {
 
     private func relayout() {
         guard model.state != .hidden, let frame = targetFrame(for: model.state) else { return }
-        place(frame, display: true)
+        place(frame, for: model.state, display: true)
         refreshShadow()
     }
 
@@ -298,10 +313,25 @@ final class BezelPanelController {
         return CGPoint(x: frame.minX, y: frame.maxY)
     }
 
-    private func place(_ frame: CGRect, display: Bool) {
+    /// `frame` is where the pill or the dashboard itself goes; the window also reaches
+    /// over the dashboard's top edge for the snow lying there.
+    private func place(_ frame: CGRect, for state: PanelState, display: Bool) {
+        var window = frame
+        window.size.height += snowRoom(for: state)
         isPlacing = true
-        panel.setFrame(frame, display: display)
+        panel.setFrame(window, display: display)
         isPlacing = false
+    }
+
+    private func snowRoom(for state: PanelState) -> CGFloat {
+        state == .expanded ? SnowDrift.room(inSeason: store.isHolidaySeason) : 0
+    }
+
+    /// The dashboard inside the window, without the room for the snow.
+    private var dashboardFrame: CGRect {
+        var frame = panel.frame
+        frame.size.height -= snowRoom(for: .expanded)
+        return frame
     }
 
     /// The user dragged the floating dashboard: remember where it is now.
@@ -314,14 +344,14 @@ final class BezelPanelController {
     }
 
     private func rememberFloatingPosition() {
-        let topLeft = CGPoint(x: panel.frame.minX, y: panel.frame.maxY)
+        let topLeft = CGPoint(x: dashboardFrame.minX, y: dashboardFrame.maxY)
         pinnedTopLeft = topLeft
         if store.floatingOrigin != topLeft { store.floatingOrigin = topLeft }
     }
 
     private func centerFloatingPanel() {
         guard isFloatingShown, let screen = panel.screen else { return }
-        place(PanelLayout.centeredFloatingFrame(size: panel.frame.size, visibleFrame: screen.visibleFrame), display: true)
+        place(PanelLayout.centeredFloatingFrame(size: dashboardFrame.size, visibleFrame: screen.visibleFrame), for: .expanded, display: true)
         rememberFloatingPosition()
     }
 
@@ -431,6 +461,7 @@ final class BezelPanelController {
         let target = previousApplication
         previousApplication = nil
         model.keyboardPresented = false
+        model.showsFocusRing = false
         let stillActive = panel.isKeyWindow && NSApp.isActive
         panel.allowsKeyboardFocus = floating
         if restore, stillActive, let target, !target.isTerminated {
@@ -586,7 +617,7 @@ final class BezelPanelController {
         case .pill, .expanded:
             guard let frame = targetFrame(for: state) else { return }
             let wasHidden = model.state == .hidden
-            place(frame, display: false)
+            place(frame, for: state, display: false)
             model.state = state
             // Only the shortcut, the menu-bar icon or the toggle closes the floating dashboard.
             if floating, state == .expanded {
@@ -632,10 +663,29 @@ enum DashboardCommand: Equatable {
     }
 }
 
+/// What a key means while the dashboard has the focus but shows no focus ring.
+enum HiddenFocusKey: Equatable {
+    /// Tab: show the ring.
+    case reveal
+    /// Return or Space would press a control nobody can see is focused.
+    case press
+
+    static func resolve(key: UInt16, modifiers: NSEvent.ModifierFlags) -> Self? {
+        let flags = modifiers.intersection([.control, .command, .option, .shift])
+        switch Int(key) {
+        case kVK_Tab where flags.isEmpty || flags == .shift: return .reveal
+        case kVK_Return, kVK_ANSI_KeypadEnter, kVK_Space: return flags.isEmpty ? .press : nil
+        default: return nil
+        }
+    }
+}
+
 private final class DashboardPanel: NSPanel {
     var allowsKeyboardFocus = false
     var onCommand: ((DashboardCommand) -> Void)?
     var onLostFocus: (() -> Void)?
+    /// Returns whether the key is used up.
+    var onHiddenFocusKey: ((HiddenFocusKey) -> Bool)?
 
     override var canBecomeKey: Bool { allowsKeyboardFocus }
 
@@ -650,6 +700,9 @@ private final class DashboardPanel: NSPanel {
             makeKey()
         }
         if handleCommand(event) { return }
+        if event.type == .keyDown, isKeyWindow,
+           let key = HiddenFocusKey.resolve(key: event.keyCode, modifiers: event.modifierFlags),
+           onHiddenFocusKey?(key) == true { return }
         super.sendEvent(event)
     }
 
@@ -687,6 +740,8 @@ struct PanelRootView: View {
                     .background(GeometryReader { geometry in
                         Color.clear.preference(key: DashboardHeightKey.self, value: geometry.size.height)
                     })
+                    .focusEffectDisabled(!model.showsFocusRing)
+                    .padding(.top, SnowDrift.room(inSeason: store.isHolidaySeason))
                     .transition(.scale(scale: 0.96, anchor: .top).combined(with: .opacity))
             }
         }

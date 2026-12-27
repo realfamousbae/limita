@@ -19,8 +19,19 @@ test("the snowflake button turns the winter look off and on", async ({ page }, i
   expect(await page.evaluate(painted)).toBeGreaterThan(100);
   await page.locator(".dashboard").screenshot({ path: info.outputPath("snow.png") });
   const snowy = (await page.locator(".dashboard").boundingBox())!;
+  // The lying snow is outside, right on the top edge, and the window has room for it.
+  const ledge = (await page.locator("canvas.snow-ledge").boundingBox())!;
+  expect(ledge.y).toBe(0);
+  expect(ledge.y + ledge.height).toBe(snowy.y);
+  expect(await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>("canvas.snow-ledge")!;
+    return canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value > 0);
+  })).toBe(true);
+  const reported = await page.evaluate(() => window.shell.calls.filter(({ name }) => name === "panel_resized").at(-1)!.args.height);
+  expect(reported).toBe(snowy.height + ledge.height);
+  await page.screenshot({ path: info.outputPath("ledge.png") });
   await button.click();
-  await expect(page.locator("canvas.snow")).toHaveCount(0);
+  await expect(page.locator("canvas.snow, canvas.snow-ledge")).toHaveCount(0);
   await expect(button).toHaveAttribute("aria-pressed", "false");
   await expect(button).toBeFocused();
   expect(await page.locator(".dashboard").boundingBox()).toEqual(snowy);
@@ -59,7 +70,7 @@ test("out of season there is neither snow nor its switches", async ({ page }) =>
   await mockShell(page, {}, ["claude"]);
   await page.goto("/");
   await expect(page.locator("#settings")).toBeVisible();
-  await expect(page.locator("#holiday, canvas.snow")).toHaveCount(0);
+  await expect(page.locator("#holiday, canvas.snow, canvas.snow-ledge")).toHaveCount(0);
   await page.goto("/settings.html#general");
   await expect(page.getByText("Floating window", { exact: true })).toBeVisible();
   await expect(page.getByText("Holiday look")).toHaveCount(0);

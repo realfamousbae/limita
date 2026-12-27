@@ -4,7 +4,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { icons } from "./icons";
-import { capPill, snowOff, snowOn } from "./snow";
+import { capPill, SNOW_ROOM, snowOff, snowOn } from "./snow";
 import { providerUsesSettings, reportsSpending } from "./view";
 import type { ActivityDay, ActivityGrid, ActivityPanel, Current, Holiday, Meter, Mode, PanelView, Period, Presentation, PrimeTimeNotice, ServiceView, SpendingGrid, UpdateView } from "./view";
 
@@ -124,6 +124,11 @@ function fitPill(node: HTMLElement, total: number) {
 }
 
 // MARK: - Dashboard
+
+/** Kept above the dashboard for the snow lying on it. */
+function snowRoom() {
+  return holiday.inSeason && mode === "dashboard" ? SNOW_ROOM : 0;
+}
 
 function availableWidth() {
   return Math.max(1, (workWidth ?? screen.availWidth) - 24);
@@ -305,7 +310,7 @@ function dashboard(current: PanelView): HTMLElement {
     ]));
 
   const dashboard = el("div", "dashboard", header, el("div", "divider horizontal"));
-  dashboard.style.maxHeight = `${Math.max(1, (workHeight ?? screen.availHeight) - 24)}px`;
+  dashboard.style.maxHeight = `${Math.max(1, (workHeight ?? screen.availHeight) - 24 - snowRoom())}px`;
   dashboard.style.maxWidth = `${availableWidth()}px`;
   const scroll = el("div", "dashboard-scroll");
   dashboard.append(scroll);
@@ -888,6 +893,7 @@ function render(modeChanged = false, startingSlide = false) {
   reconcileProviders(view.services);
   const content = mode === "pill" ? pill(view) : dashboard(view);
   app.replaceChildren(content);
+  app.classList.toggle("snow-room", snowRoom() > 0);
   if (mode === "pill") fitPill(content, view.pill.length);
   if (mode === "dashboard") {
     const header = content.querySelector("header")!;
@@ -919,7 +925,7 @@ function render(modeChanged = false, startingSlide = false) {
   // and Rust waits for this size before making it visible.
   // Layout dimensions exclude the scale of the presentation animation. An
   // Activity result arriving mid-spring must not shrink the native window.
-  const box = { width: content.offsetWidth, height: content.offsetHeight };
+  const box = { width: content.offsetWidth, height: content.offsetHeight + snowRoom() };
   const size = `${revision}:${Math.ceil(box.width)}x${Math.ceil(box.height)}`;
   if (!modeChanged && size === reported) return;
   reported = size;

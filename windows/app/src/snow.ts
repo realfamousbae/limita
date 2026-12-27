@@ -1,5 +1,5 @@
-// The winter look: snow falling behind the dashboard's numbers, and snow lying on the
-// line under the header and on the pill. `HolidayDecor.swift` has the same formulas and
+// The winter look: snow falling behind the dashboard's numbers, and snow lying outside on
+// its top edge and on the pill. `HolidayDecor.swift` has the same formulas and
 // numbers; change them together.
 //
 // A flake's place depends only on its index and the time, so the dashboard can be rebuilt
@@ -12,6 +12,9 @@ const LAYERS = [
   { upTo: 0.85, radius: 1.9, speed: 24, opacity: 0.26, drift: 8 },
   { upTo: 1, radius: 2.9, speed: 36, opacity: 0.34, drift: 12 },
 ];
+/** Room above the dashboard for the snow lying on it, kept all season so that switching
+ *  the snow does not move the dashboard. */
+export const SNOW_ROOM = 5;
 /** Lying snow: bright, a touch cooler and dimmer than the white text. */
 const LYING = "rgba(230, 240, 250, 0.88)";
 
@@ -84,25 +87,38 @@ function flakeSprite(): HTMLCanvasElement {
 }
 
 const canvas = makeCanvas();
+const ledge = makeCanvas();
+ledge.className = "snow-ledge";
 let host: HTMLElement | null = null;
-/** The box and the line the snow lies on, read once per rebuild rather than per frame. */
-let area = { width: 0, height: 0, x: 0, y: 0, length: 0 };
+/** Read once per rebuild rather than per frame. */
+let area = { width: 0, height: 0 };
 let frame: number | null = null;
 let drawnAt = 0;
 let still = false;
 
 function measure() {
   if (!host) return;
-  const line = host.querySelector<HTMLElement>(":scope > .divider.horizontal");
-  area = {
-    width: host.clientWidth, height: host.clientHeight,
-    x: line?.offsetLeft ?? 0, y: line?.offsetTop ?? 0, length: line?.offsetWidth ?? 0,
-  };
+  area = { width: host.clientWidth, height: host.clientHeight };
   draw();
+  drawLedge();
+}
+
+/** Snow along the top edge, between the round corners. */
+function drawLedge() {
+  const length = ledge.clientWidth;
+  const context = length > 0 && fit(ledge, length, SNOW_ROOM);
+  if (!context) return;
+  context.clearRect(0, 0, length, SNOW_ROOM);
+  context.fillStyle = LYING;
+  context.beginPath();
+  context.moveTo(0, SNOW_ROOM);
+  for (let x = 0; x <= length; x++) context.lineTo(x, SNOW_ROOM - lyingDepth(x, length));
+  context.lineTo(length, SNOW_ROOM);
+  context.fill();
 }
 
 function draw() {
-  const { width, height, x: left, y: bottom, length } = area;
+  const { width, height } = area;
   if (width <= 0 || height <= 0) return;
   const context = fit(canvas, width, height);
   if (!context) return;
@@ -114,12 +130,6 @@ function draw() {
     context.drawImage(flakeSprite(), flake.x - radius, flake.y - radius, 2 * radius, 2 * radius);
   }
   context.globalAlpha = 1;
-  context.fillStyle = LYING;
-  context.beginPath();
-  context.moveTo(left, bottom);
-  for (let x = 0; x <= length; x++) context.lineTo(left + x, bottom - lyingDepth(x, length));
-  context.lineTo(left + length, bottom);
-  context.fill();
 }
 
 function tick(now: number) {
@@ -132,12 +142,13 @@ function tick(now: number) {
 
 const resized = new ResizeObserver(measure);
 
-/** Puts the snow behind a freshly built dashboard; `calm` stops the flakes in the air. */
+/** Puts the snow behind and on top of a freshly built dashboard; `calm` stops the flakes in the air. */
 export function snowOn(dashboard: HTMLElement, calm: boolean) {
   resized.disconnect();
   host = dashboard;
   still = calm;
   dashboard.prepend(canvas);
+  dashboard.before(ledge);
   measure();
   resized.observe(dashboard);
   if (calm) stop();
@@ -155,6 +166,7 @@ export function snowOff() {
   resized.disconnect();
   host = null;
   canvas.remove();
+  ledge.remove();
 }
 
 /** Snow on top of the pill, following its round ends from the inside: the pill keeps its

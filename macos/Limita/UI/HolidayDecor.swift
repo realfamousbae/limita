@@ -97,6 +97,9 @@ struct Snowfall: View {
 struct SnowDrift: Shape {
     static let height: CGFloat = 5
 
+    /// Kept clear above the dashboard all season, so switching the snow does not move it.
+    static func room(inSeason: Bool) -> CGFloat { inSeason ? height : 0 }
+
     func path(in rect: CGRect) -> Path {
         var path = Path()
         path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
