@@ -6,7 +6,7 @@ struct ActivitySection: View {
     let services: [Service]
 
     var body: some View {
-        let showsChartModes = services.contains { $0.kind == .balance && store.spendHistory($0)?.hasModelBreakdown == true }
+        let showsChartModes = services.contains { $0.kind == .balance && SpendingMode.available(for: store.spendHistory($0)).count > 1 }
         HStack(alignment: .top, spacing: 0) {
             ForEach(Array(services.enumerated()), id: \.element) { index, service in
                 if index > 0 {
@@ -25,13 +25,14 @@ struct ActivitySection: View {
 
     private func column(_ service: Service, showsChartModes: Bool) -> some View {
         let history = service.kind == .balance ? store.spendHistory(service) : nil
-        let offersModels = history?.hasModelBreakdown == true
+        let modes = SpendingMode.available(for: history)
+        let mode = SpendingMode.shown(store.spendingModes[service], for: history)
         return VStack(alignment: .leading, spacing: 12) {
             if showsChartModes {
                 HStack {
-                    if offersModels {
-                        ChartSwitch(values: SpendingMode.allCases, selection: Binding(
-                            get: { store.spendingModes[service] ?? .money },
+                    if modes.count > 1 {
+                        ChartSwitch(values: modes, selection: Binding(
+                            get: { mode },
                             set: { store.spendingModes[service] = $0 }
                         ), label: "\(service.displayName) graph", title: \.title)
                     }
@@ -40,8 +41,7 @@ struct ActivitySection: View {
             }
 
             if service.kind == .balance {
-                SpendingColumn(service: service, history: history,
-                               mode: offersModels ? (store.spendingModes[service] ?? .money) : .money,
+                SpendingColumn(service: service, history: history, mode: mode,
                                period: store.activity.period)
             } else if !service.usesProviderConnection {
                 ActivityColumn(service: service, grid: store.activity.grids[service],

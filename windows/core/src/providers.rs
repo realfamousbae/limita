@@ -36,6 +36,10 @@ pub struct Quota {
 pub struct SpendHistory {
     pub currency: String,
     pub days: BTreeMap<String, BTreeMap<String, f64>>,
+    /// Tokens by day and model, where the provider reports them. A day missing here has
+    /// no token data, even when its spending is known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tokens: Option<BTreeMap<String, BTreeMap<String, f64>>>,
     #[serde(default)]
     pub estimated: bool,
     #[serde(default)]
@@ -105,6 +109,7 @@ impl SpendHistory {
         Self {
             currency: currency.into(),
             days: BTreeMap::new(),
+            tokens: None,
             estimated: false,
             account_scope: None,
         }
@@ -121,6 +126,18 @@ impl SpendHistory {
         }
     }
 
+    pub fn add_tokens(&mut self, day: &str, model: &str, count: f64) {
+        if NaiveDate::parse_from_str(day, "%Y-%m-%d").is_ok() && count.is_finite() && count >= 0.0 {
+            *self
+                .tokens
+                .get_or_insert_with(BTreeMap::new)
+                .entry(day.into())
+                .or_default()
+                .entry(model.into())
+                .or_default() += count;
+        }
+    }
+
     pub fn load(path: &Path) -> Option<Self> {
         serde_json::from_slice(&std::fs::read(path).ok()?).ok()
     }
@@ -134,6 +151,14 @@ impl SpendHistory {
         merged.days.extend(self.days.clone());
         while merged.days.len() > 370 {
             merged.days.pop_first();
+        }
+        // A reading without tokens keeps the saved ones.
+        if let Some(tokens) = &self.tokens {
+            let saved = merged.tokens.get_or_insert_with(BTreeMap::new);
+            saved.extend(tokens.clone());
+            while saved.len() > 370 {
+                saved.pop_first();
+            }
         }
         if let (Some(parent), Ok(bytes)) = (path.parent(), serde_json::to_vec(&merged)) {
             if std::fs::create_dir_all(parent).is_ok() {
@@ -588,6 +613,9 @@ fn zai_billing(
                             .filter(|name| !name.is_empty())
                             .unwrap_or("Other");
                         month.add(day, model, cost);
+                        if let Some(count) = zai_tokens(row) {
+                            month.add_tokens(day, model, count);
+                        }
                     }
                 }
             }
@@ -601,6 +629,9 @@ fn zai_billing(
         if complete {
             coverage = true;
             history.days.extend(month.days);
+            if let Some(tokens) = month.tokens {
+                history.tokens.get_or_insert_with(BTreeMap::new).extend(tokens);
+            }
         } else {
             provider.notice = Some(
                 "Some Z.ai billing history is unavailable. Open billing or reconnect in Settings."
@@ -610,6 +641,15 @@ fn zai_billing(
     }
     provider.history = coverage.then_some(history);
     Ok((balance, provider))
+}
+
+/// Input, cached input and output come as separate rows; tools are billed by use, not in
+/// tokens.
+fn zai_tokens(row: &Value) -> Option<f64> {
+    (row["usageUnit"].as_str() == Some("token"))
+        .then(|| number(&row["usageCount"]))
+        .flatten()
+        .filter(|count| *count >= 0.0)
 }
 
 fn zai_data(text: &str) -> Result<Value, String> {
@@ -844,13 +884,24 @@ fn open_router_history(report: &Value, now: Timestamp) -> Option<SpendHistory> {
         let day = now.date_naive().checked_sub_days(Days::new(offset))?;
         output.days.entry(day.to_string()).or_default();
     }
+    output.tokens = Some(output.days.clone());
+    let mut complete = true;
     for row in rows {
         let Some(day) = row["date"].as_str().and_then(|value| value.get(..10)) else {
             continue;
         };
         if let (true, Some(cost)) = (output.days.contains_key(day), number(&row["usage"])) {
-            output.add(day, row["model"].as_str().unwrap_or("Other"), cost);
+            let model = row["model"].as_str().unwrap_or("Other");
+            output.add(day, model, cost);
+            // Completion tokens already include reasoning, and prompt tokens the cached ones.
+            match (number(&row["prompt_tokens"]), number(&row["completion_tokens"])) {
+                (Some(prompt), Some(completion)) => output.add_tokens(day, model, prompt + completion),
+                _ => complete = false,
+            }
         }
+    }
+    if !complete {
+        output.tokens = None; // A partial count would look like a real total.
     }
     Some(output)
 }
@@ -911,6 +962,14 @@ fn open_code_history(csv: &str) -> Option<SpendHistory> {
     let model = header.iter().position(|v| v == "model")?;
     let cost = header.iter().position(|v| v == "cost_micro_cents")?;
     let provider = header.iter().position(|v| v == "provider");
+    // Input excludes cached tokens, output includes reasoning.
+    let column = |name: &str| header.iter().position(|v| v == name);
+    let required = column("input_tokens").zip(column("output_tokens"));
+    let cached: Vec<usize> = ["cache_read_tokens", "cache_write_5m_tokens", "cache_write_1h_tokens"]
+        .into_iter()
+        .filter_map(column)
+        .collect();
+    let mut complete = required.is_some();
     let mut output = SpendHistory::new("USD");
     for row in rows.iter().skip(1).filter(|row| row.len() == header.len()) {
         if provider
@@ -919,16 +978,20 @@ fn open_code_history(csv: &str) -> Option<SpendHistory> {
             continue;
         }
         if let Ok(amount) = row[cost].parse::<f64>() {
-            output.add(
-                &row[day],
-                if row[model].is_empty() {
-                    "Other"
-                } else {
-                    &row[model]
-                },
-                amount / 100_000_000.0,
-            );
+            let name: &str = if row[model].is_empty() { "Other" } else { &row[model] };
+            output.add(&row[day], name, amount / 100_000_000.0);
+            let count = |index: usize| row[index].parse::<f64>().ok();
+            match required.and_then(|(input, output)| count(input).zip(count(output))) {
+                Some((input, out)) => {
+                    let cached: f64 = cached.iter().filter_map(|&index| count(index)).sum();
+                    output.add_tokens(&row[day], name, input + out + cached);
+                }
+                None => complete = false,
+            }
         }
+    }
+    if !complete {
+        output.tokens = None; // A partial count would look like a real total.
     }
     Some(output)
 }
@@ -1322,6 +1385,7 @@ mod tests {
         let report = "day,user,provider,model,cost_micro_cents\r\n2026-11-24,\"Last, First\",opencode,qwen,25000000\r\n2026-11-24,A,opencode-go,qwen,5000000\r\n2026-11-24,A,external,qwen,100000000\r\n";
         let history = open_code_history(report).unwrap();
         assert_eq!(history.days["2026-11-24"]["qwen"], 0.30);
+        assert_eq!(history.tokens, None, "missing token columns must not read as zero tokens");
         let history = qwen_history(&json!({ "data": {
             "costTotals": { "currency": "USD" },
             "resultByTime": [{ "period": "20261124", "total": { "amount": "0.15" },
@@ -1331,6 +1395,45 @@ mod tests {
         .unwrap();
         assert_eq!(history.days["2026-11-24"]["qwen-plus"], 0.10);
         assert!((history.days["2026-11-24"]["Other"] - 0.05).abs() < 1e-8);
+    }
+
+    #[test]
+    fn provider_tokens_are_counted_once() {
+        let report = "day,provider,model,input_tokens,output_tokens,cache_read_tokens,cache_write_5m_tokens,cache_write_1h_tokens,cost_micro_cents\n2026-11-24,opencode,qwen,100,20,300,4,5,0\n2026-11-24,zen,qwen,1,1,0,0,0,0\n2026-11-24,external,qwen,999,999,0,0,0,0\n";
+        let tokens = open_code_history(report).unwrap().tokens.unwrap();
+        assert_eq!(tokens["2026-11-24"]["qwen"], 431.0);
+
+        let now = time::parse_flexible("2026-11-26T16:00:00Z").unwrap();
+        let row = json!({ "date": "2026-11-25", "model": "glm", "usage": 0.1, "prompt_tokens": 50,
+            "completion_tokens": 125, "reasoning_tokens": 25, "cached_tokens": 10 });
+        let tokens = open_router_history(&json!({ "data": [row] }), now).unwrap().tokens.unwrap();
+        assert_eq!(tokens["2026-11-25"]["glm"], 175.0);
+        assert!(tokens["2026-11-24"].is_empty());
+        assert!(!tokens.contains_key("2026-11-26"));
+        let bare = json!({ "date": "2026-11-24", "model": "glm", "usage": 0.1 });
+        assert_eq!(open_router_history(&json!({ "data": [row, bare] }), now).unwrap().tokens, None);
+
+        assert_eq!(zai_tokens(&json!({ "usageUnit": "token", "tokenType": "CACHE", "usageCount": "1200" })), Some(1200.0));
+        assert_eq!(zai_tokens(&json!({ "usageUnit": "time", "usageCount": 3 })), None);
+        assert_eq!(zai_tokens(&json!({ "usageCount": 3 })), None);
+    }
+
+    #[test]
+    fn token_history_reads_old_files_and_merges_by_day() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("history.json");
+        std::fs::write(&file, r#"{"currency":"USD","days":{"2026-11-23":{"glm":1.0}}}"#).unwrap();
+        let old = SpendHistory::load(&file).unwrap();
+        assert_eq!(old.tokens, None);
+
+        let mut new = SpendHistory::new("USD");
+        new.add("2026-11-24", "glm", 2.0);
+        new.add_tokens("2026-11-24", "glm", 10.0);
+        new.merge(&file);
+        let merged = new.merge(&file);
+        assert_eq!(merged.days.len(), 2);
+        assert_eq!(merged.tokens, new.tokens);
+        assert_eq!(old.merge(&file).tokens, new.tokens);
     }
 
     #[test]

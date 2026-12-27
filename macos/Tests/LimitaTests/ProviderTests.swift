@@ -80,7 +80,7 @@ final class ProviderTests: XCTestCase {
         ])
         let activity = ActivityGrid(days: [:], period: .all, today: now, calendar: calendar, visibleWeeks: 2)
         let spending = ActivityGrid(days: [:], period: .all, today: now, calendar: calendar, visibleWeeks: 2,
-                                    spending: history.dailyTotals)
+                                    spending: history.dailyTotals())
         XCTAssertEqual(spending.cells.map { $0.map { $0?.key } }, activity.cells.map { $0.map { $0?.key } })
         XCTAssertEqual(spending.columnLabels, activity.columnLabels)
         XCTAssertEqual(spending.rowLabels, activity.rowLabels)
@@ -130,5 +130,59 @@ final class ProviderTests: XCTestCase {
         let csv = "day,user,provider,model,cost_micro_cents\r\n2026-11-24,\"Last, First\",opencode,qwen,25000000\r\n2026-11-24,A,opencode-go,qwen,5000000\r\n2026-11-24,A,external,qwen,100000000\r\n"
         let history = try ProviderClient.openCodeHistory(csv)
         XCTAssertEqual(history.days["2026-11-24"]?["qwen"] ?? -1, 0.30, accuracy: 0.000001)
+        XCTAssertNil(history.tokens, "an export without token columns must not read as zero tokens")
+    }
+
+    func testOpenCodeTokensAddEveryKindOnce() throws {
+        let csv = "day,provider,model,input_tokens,output_tokens,cache_read_tokens,cache_write_5m_tokens,cache_write_1h_tokens,cost_micro_cents\n2026-11-24,opencode,qwen,100,20,300,4,5,0\n2026-11-24,zen,qwen,1,1,0,0,0,0\n2026-11-24,external,qwen,999,999,0,0,0,0\n"
+        let history = try ProviderClient.openCodeHistory(csv)
+        XCTAssertEqual(history.tokens, ["2026-11-24": ["qwen": 431]])
+        XCTAssertEqual(SpendingMode.shown(nil, for: history), .tokens)
+    }
+
+    func testOpenRouterTokensDoNotCountReasoningTwice() throws {
+        let now = try XCTUnwrap(ISO8601DateFormatter.parseFlexible("2026-11-26T16:00:00Z"))
+        let row: ProviderClient.JSON = ["date": "2026-11-25", "model": "glm", "usage": 0.1, "prompt_tokens": 50,
+                                        "completion_tokens": 125, "reasoning_tokens": 25, "cached_tokens": 10]
+        let history = ProviderClient.openRouterHistory([row], now: now)
+        XCTAssertEqual(history.tokens?["2026-11-25"], ["glm": 175])
+        XCTAssertEqual(history.tokens?["2026-11-24"], [:])
+        XCTAssertNil(history.tokens?["2026-11-26"])
+        let bare: ProviderClient.JSON = ["date": "2026-11-24", "model": "glm", "usage": 0.1]
+        XCTAssertNil(ProviderClient.openRouterHistory([row, bare], now: now).tokens)
+    }
+
+    func testZaiCountsOnlyTokenRows() {
+        XCTAssertEqual(ProviderClient.zaiTokens(["usageUnit": "token", "tokenType": "CACHE", "usageCount": "1200"]), 1200)
+        XCTAssertNil(ProviderClient.zaiTokens(["usageUnit": "time", "usageCount": 3]))
+        XCTAssertNil(ProviderClient.zaiTokens(["usageCount": 3]))
+    }
+
+    func testTokenHistoryReadsOldFilesAndMergesByDay() throws {
+        let old = try JSONDecoder().decode(SpendHistory.self, from: Data(#"{"currency":"USD","days":{"2026-11-23":{"glm":1}},"estimated":false}"#.utf8))
+        XCTAssertNil(old.tokens)
+        XCTAssertEqual(SpendingMode.available(for: old), [.models, .money])
+        XCTAssertEqual(SpendingMode.shown(.tokens, for: old), .money)
+
+        let new = SpendHistory(currency: "USD", days: ["2026-11-24": ["glm": 2]], tokens: ["2026-11-24": ["glm": 10]])
+        let merged = new.merged(over: new.merged(over: old))
+        XCTAssertEqual(merged.days.count, 2)
+        XCTAssertEqual(merged.tokens, ["2026-11-24": ["glm": 10]])
+        XCTAssertEqual(old.merged(over: merged).tokens, merged.tokens)
+    }
+
+    func testTokenTilesCountOnlyDaysWithTokens() throws {
+        let now = try XCTUnwrap(ISO8601DateFormatter.parseFlexible("2026-11-26T16:00:00Z"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let history = SpendHistory(currency: "USD", days: ["2026-11-22": ["glm": 9], "2026-11-24": ["glm": 1], "2026-11-25": ["qwen": 1]],
+                                   tokens: ["2026-11-23": [:], "2026-11-24": ["glm": 3000], "2026-11-25": ["qwen": 1000]])
+        let grid = ActivityGrid(days: [:], period: .week, today: now, calendar: calendar, spending: history.dailyTotals(.tokens))
+        let tiles = Dictionary(uniqueKeysWithValues: history.periodTiles(for: grid, measure: .tokens))
+        XCTAssertEqual(tiles["TOTAL TOKENS"], "4,000")
+        XCTAssertEqual(tiles["TOP MODEL"], "glm")
+        XCTAssertEqual(tiles["PEAK DAY"], "Nov 24")
+        XCTAssertEqual(tiles["AVG / REPORTED DAY"], "1,333")
+        XCTAssertEqual(tiles["REPORTED DAYS"], "3")
     }
 }

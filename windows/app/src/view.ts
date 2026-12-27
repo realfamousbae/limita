@@ -152,5 +152,12 @@ export interface ActivityDay {
 
 export interface SpendingGrid {
   grid: ActivityGrid;
-  history: { currency: string; estimated: boolean; days: Record<string, Record<string, number>> } | null;
+  /** The same days counted in tokens, for providers that report them. */
+  tokenGrid: ActivityGrid | null;
+  history: {
+    currency: string;
+    estimated: boolean;
+    days: Record<string, Record<string, number>>;
+    tokens?: Record<string, Record<string, number>>;
+  } | null;
 }

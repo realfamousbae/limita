@@ -18,8 +18,17 @@ struct ProviderData: Sendable, Equatable {
 struct SpendHistory: Codable, Sendable, Equatable {
     let currency: String
     var days: [DayKey: [String: Double]]
+    /// Tokens by day and model, where the provider reports them. A day missing here has
+    /// no token data, even when its spending is known.
+    var tokens: [DayKey: [String: Double]]?
     var estimated = false
     var accountScope: String?
+
+    enum Measure {
+        case money, tokens
+    }
+
+    var hasTokens: Bool { tokens?.isEmpty == false }
 
     var hasModelBreakdown: Bool {
         days.values.contains { $0.keys.contains { !$0.isEmpty } }
@@ -65,12 +74,21 @@ struct SpendHistory: Codable, Sendable, Equatable {
                        weekComplete: week.count == 7, topModel: top)
     }
 
-    var dailyTotals: [DayKey: Double] {
-        days.mapValues { $0.values.reduce(0, +) }
+    func amounts(_ measure: Measure) -> [DayKey: [String: Double]] {
+        measure == .tokens ? tokens ?? [:] : days
     }
 
-    func periodTiles(for grid: ActivityGrid) -> [(label: String, value: String)] {
-        let totals = dailyTotals
+    func dailyTotals(_ measure: Measure = .money) -> [DayKey: Double] {
+        amounts(measure).mapValues { $0.values.reduce(0, +) }
+    }
+
+    func text(_ value: Double, _ measure: Measure) -> String {
+        measure == .tokens ? TokenFormat.count(Int(value.rounded())) : Self.amount(value, currency: currency)
+    }
+
+    func periodTiles(for grid: ActivityGrid, measure: Measure = .money) -> [(label: String, value: String)] {
+        let byModel = amounts(measure)
+        let totals = dailyTotals(measure)
         let reported = grid.cells.flatMap { $0.compactMap { $0 } }.compactMap { day in
             totals[day.key].map { (day, $0) }
         }
@@ -78,7 +96,7 @@ struct SpendHistory: Codable, Sendable, Equatable {
         let total = reported.map(\.1).reduce(0, +)
         var models: [String: Double] = [:]
         for (day, _) in reported {
-            for (model, amount) in days[day.key] ?? [:] where !model.isEmpty && model != "Other" {
+            for (model, amount) in byModel[day.key] ?? [:] where !model.isEmpty && model != "Other" {
                 models[model, default: 0] += amount
             }
         }
@@ -86,9 +104,9 @@ struct SpendHistory: Codable, Sendable, Equatable {
             $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value
         }.first?.key
         let peak = active.sorted { $0.1 == $1.1 ? $0.0.key < $1.0.key : $0.1 > $1.1 }.first?.0
-        let amount = { Self.amount($0, currency: currency) }
+        let amount = { text($0, measure) }
         return [
-            ("TOTAL SPENT", reported.isEmpty ? "—" : amount(total)),
+            (measure == .tokens ? "TOTAL TOKENS" : "TOTAL SPENT", reported.isEmpty ? "—" : amount(total)),
             ("TOP MODEL", topModel ?? "—"),
             ("PEAK DAY", peak?.date.formatted(.dateTime.locale(.english).month(.abbreviated).day()) ?? "—"),
             ("AVG / REPORTED DAY", reported.isEmpty ? "—" : amount(total / Double(reported.count))),
@@ -111,10 +129,22 @@ struct SpendHistory: Codable, Sendable, Equatable {
         return try? JSONDecoder().decode(Self.self, from: data)
     }
 
+    /// Newer days replace saved ones. A reading without tokens keeps the saved tokens.
+    func merged(over saved: Self?) -> Self {
+        var merged = saved.flatMap { $0.currency == currency && $0.accountScope == accountScope ? $0 : nil } ?? self
+        merged.days = Self.newest(merged.days.merging(days) { _, new in new })
+        if let tokens {
+            merged.tokens = Self.newest((merged.tokens ?? [:]).merging(tokens) { _, new in new })
+        }
+        return merged
+    }
+
+    private static func newest(_ days: [DayKey: [String: Double]]) -> [DayKey: [String: Double]] {
+        Dictionary(uniqueKeysWithValues: days.sorted { $0.key > $1.key }.prefix(370).map { ($0.key, $0.value) })
+    }
+
     func merge(into service: Service) {
-        var merged = Self.load(service).flatMap { $0.currency == currency && $0.accountScope == accountScope ? $0 : nil } ?? self
-        merged.days.merge(days) { _, new in new }
-        merged.days = Dictionary(uniqueKeysWithValues: merged.days.sorted { $0.key > $1.key }.prefix(370).map { ($0.key, $0.value) })
+        let merged = self.merged(over: Self.load(service))
         let url = Self.file(for: service)
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -465,6 +495,7 @@ enum ProviderClient {
                 guard let date = months.date(byAdding: .month, value: -offset, to: now) else { continue }
                 let period = String(formatter.string(from: date).prefix(7))
                 var month: [DayKey: [String: Double]] = [:]
+                var tokens: [DayKey: [String: Double]] = [:]
                 var complete = false
                 for page in 1...25 {
                     var address = URLComponents(string: base + "/bill/day")!
@@ -477,15 +508,22 @@ enum ProviderClient {
                         guard let rawDate = row["billingDate"] as? String, let cost = number(row["settlementAmount"]) else { continue }
                         let day = String(rawDate.prefix(10))
                         guard day.hasPrefix(period), formatter.date(from: day) != nil else { continue }
-                        let model = row["modelCode"] as? String ?? "Other"
-                        month[day, default: [:]][model.isEmpty ? "Other" : model, default: 0] += cost
+                        let code = row["modelCode"] as? String ?? ""
+                        let model = code.isEmpty ? "Other" : code
+                        month[day, default: [:]][model, default: 0] += cost
+                        if let used = zaiTokens(row) {
+                            tokens[day, default: [:]][model, default: 0] += used
+                        }
                     }
                     if rows.count < 100 || number(report["total"]).map({ Double(page * 100) >= $0 }) == true {
                         complete = true
                         break
                     }
                 }
-                if complete { history.days.merge(month) { _, new in new } }
+                if complete {
+                    history.days.merge(month) { _, new in new }
+                    if !tokens.isEmpty { history.tokens = (history.tokens ?? [:]).merging(tokens) { _, new in new } }
+                }
             }
             provider.history = history
         } catch let error as Throttled { throw error }
@@ -494,6 +532,13 @@ enum ProviderClient {
             provider.notice = "Some Z.ai billing history is unavailable. Open billing or reconnect in Settings."
         }
         return (balance, provider)
+    }
+
+    /// Input, cached input and output come as separate rows; tools are billed by use, not
+    /// in tokens.
+    static func zaiTokens(_ row: JSON) -> Double? {
+        guard row["usageUnit"] as? String == "token", let used = number(row["usageCount"]), used >= 0 else { return nil }
+        return used
     }
 
     private static func zaiData(_ root: JSON) throws -> JSON {
@@ -566,17 +611,7 @@ enum ProviderClient {
             do {
                 let result = try await json(base + "/activity", authorization: auth)
                 guard let rows = result["data"] as? [JSON] else { throw Failure(text: "Activity response is missing daily data") }
-                let formatter = DayKeys.formatter(timeZone: TimeZone(secondsFromGMT: 0)!)
-                var days: [DayKey: [String: Double]] = [:]
-                for offset in 1...30 {
-                    days[formatter.string(from: now.addingTimeInterval(-Double(offset) * 86_400))] = [:]
-                }
-                for row in rows {
-                    guard let day = (row["date"] as? String).map({ String($0.prefix(10)) }),
-                          days[day] != nil, let cost = number(row["usage"]) else { continue }
-                    days[day, default: [:]][row["model"] as? String ?? "Other", default: 0] += cost
-                }
-                output.history = SpendHistory(currency: "USD", days: days)
+                output.history = openRouterHistory(rows, now: now)
             } catch let error as Throttled { throw error }
             catch { output.notice = "Model history unavailable. Use a Management key with activity access." }
         }
@@ -592,6 +627,28 @@ enum ProviderClient {
             output.notice = "Use a Management key to view model history and account credits."
         }
         return (balance, output)
+    }
+
+    static func openRouterHistory(_ rows: [JSON], now: Date) -> SpendHistory {
+        let formatter = DayKeys.formatter(timeZone: TimeZone(secondsFromGMT: 0)!)
+        var days: [DayKey: [String: Double]] = [:]
+        for offset in 1...30 {
+            days[formatter.string(from: now.addingTimeInterval(-Double(offset) * 86_400))] = [:]
+        }
+        var tokens: [DayKey: [String: Double]]? = days
+        for row in rows {
+            guard let day = (row["date"] as? String).map({ String($0.prefix(10)) }),
+                  days[day] != nil, let cost = number(row["usage"]) else { continue }
+            let model = row["model"] as? String ?? "Other"
+            days[day, default: [:]][model, default: 0] += cost
+            // Completion tokens already include reasoning, and prompt tokens the cached ones.
+            if let prompt = number(row["prompt_tokens"]), let completion = number(row["completion_tokens"]) {
+                tokens?[day, default: [:]][model, default: 0] += prompt + completion
+            } else {
+                tokens = nil // A partial count would look like a real total.
+            }
+        }
+        return SpendHistory(currency: "USD", days: days, tokens: tokens)
     }
 
     private static func openCode(_ credentials: Credentials) async throws -> (Balance?, ProviderData) {
@@ -625,14 +682,26 @@ enum ProviderClient {
             throw Failure(text: "OpenCode returned an unrecognized usage export")
         }
         let providerIndex = header.firstIndex(of: "provider")
+        // Input excludes cached tokens, output includes reasoning.
+        let required = ["input_tokens", "output_tokens"].compactMap(header.firstIndex(of:))
+        let cached = ["cache_read_tokens", "cache_write_5m_tokens", "cache_write_1h_tokens"].compactMap(header.firstIndex(of:))
+        var tokens: [DayKey: [String: Double]]? = required.count == 2 ? [:] : nil
         var days: [DayKey: [String: Double]] = [:]
         for row in table.dropFirst() where row.count == header.count {
             if let providerIndex, !["opencode", "opencode-go", "zen"].contains(row[providerIndex]) { continue }
             guard row[day].range(of: "^\\d{4}-\\d{2}-\\d{2}$", options: .regularExpression) != nil,
                   let charge = number(row[cost]) else { continue }
-            days[row[day], default: [:]][row[model].isEmpty ? "Other" : row[model], default: 0] += charge / 100_000_000
+            let name = row[model].isEmpty ? "Other" : row[model]
+            days[row[day], default: [:]][name, default: 0] += charge / 100_000_000
+            let counts = required.compactMap { number(row[$0]) }
+            if counts.count == 2 {
+                let used = counts.reduce(0, +) + cached.compactMap { number(row[$0]) }.reduce(0, +)
+                tokens?[row[day], default: [:]][name, default: 0] += used
+            } else {
+                tokens = nil // A partial count would look like a real total.
+            }
         }
-        return SpendHistory(currency: "USD", days: days)
+        return SpendHistory(currency: "USD", days: days, tokens: tokens)
     }
 
     private static func parseCSV(_ csv: String) -> [[String]] {

@@ -450,8 +450,11 @@ struct ActivityPanel {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct SpendingGrid {
     grid: activity::ActivityGrid,
+    /// The same days counted in tokens, for providers that report them.
+    token_grid: Option<activity::ActivityGrid>,
     history: Option<limita_core::providers::SpendHistory>,
 }
 
@@ -478,7 +481,8 @@ fn activity_panel(app: &AppHandle, weeks: Option<usize>, refresh: Option<bool>) 
         let spending = enabled.into_iter().filter(|service| service.kind() == ServiceKind::Balance).map(|service| {
             let history = store.spend_history(service);
             let grid = activity::spending_grid(service, history.as_ref(), period, today, weeks);
-            SpendingGrid { grid, history }
+            let token_grid = activity::token_grid(service, history.as_ref(), period, today, weeks);
+            SpendingGrid { grid, token_grid, history }
         }).collect();
         (grids, spending)
     } else {

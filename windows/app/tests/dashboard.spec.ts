@@ -97,6 +97,14 @@ test("fold groups and reach all content on a short work area", async ({ page }, 
   expect(calls.filter(({ name }) => name === "panel_resized").every(({ args }) => args.revision === 1)).toBe(true);
 });
 
+test("Activity shows money for a provider without tokens", async ({ page }) => {
+  await mockShell(page, {}, ["qwen-api"]);
+  await page.goto("/");
+  await page.locator("#activity").click();
+  await expect(page.locator("#chart-qwen-api-money")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#chart-qwen-api-tokens")).toHaveCount(0);
+});
+
 test("Activity uses cached data for updates, keyboard periods and per-service model charts", async ({ page }, info) => {
   await mockShell(page, {}, ["codex", "openrouter"]);
   await page.goto("/");
@@ -108,6 +116,13 @@ test("Activity uses cached data for updates, keyboard periods and per-service mo
     window.shell.emit("activity-changed");
   });
   await expect(page.getByRole("status")).toHaveCount(0);
+  await expect(page.locator("#chart-openrouter-tokens")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".spending.openrouter")).toContainText("TOTAL TOKENS");
+  await expect(page.locator(".spend-segment")).toHaveCount(7);
+  await page.locator(".spend-bar").first().focus();
+  await expect(page.locator(".spend-detail")).toContainText("3,000 · Model B 2,000 · Model A 1,000");
+  await page.locator("#chart-openrouter-money").click();
+  await expect(page.locator(".spending.openrouter")).toContainText("TOTAL COST");
   await page.locator("#chart-openrouter-money").focus();
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator("#chart-openrouter-models")).toHaveAttribute("aria-pressed", "true");

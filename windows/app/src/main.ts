@@ -25,7 +25,7 @@ const ANNOUNCE_MS = 8000;
 let announced: { version: string; at: number } | null = null;
 let reported = "";
 let activity: ActivityPanel = { expanded: false, loading: false, period: "all", grids: [], spending: [] };
-type ChartMode = "models" | "money";
+type ChartMode = "tokens" | "models" | "money";
 const chartModes = new Map<ServiceView["id"], ChartMode>();
 let providersAtOnce: number | null = null;
 let workWidth: number | null = null;
@@ -376,7 +376,7 @@ const PERIODS: { id: Period; title: string }[] = [
 
 // Keep hundreds of calendar cells and their listeners intact across countdown
 // ticks and provider slides. A fresh grid from Rust invalidates its chart.
-const charts = new WeakMap<ActivityGrid, { mode: ChartMode; supportsModels: boolean; chart: HTMLElement }>();
+const charts = new WeakMap<ActivityGrid, { mode: ChartMode; modes: ChartMode[]; chart: HTMLElement }>();
 
 function activityChart({ id, name }: ServiceView) {
   const spending = activity.spending.find((entry) => entry.grid.id === id);
@@ -385,13 +385,23 @@ function activityChart({ id, name }: ServiceView) {
     return { chart: el("section", `column activity ${id}`), control: null };
   }
   const cached = charts.get(grid);
-  const supportsModels = cached?.supportsModels ?? Boolean(spending?.history
-    && Object.values(spending.history.days).some((models) => Object.keys(models).some(Boolean)));
-  const mode = supportsModels ? chartModes.get(id) ?? "money" : "money";
+  const modes = cached?.modes ?? availableModes(spending);
+  const chosen = chartModes.get(id);
+  // The user's choice while the history supports it, otherwise tokens before money.
+  const mode = chosen && modes.includes(chosen) ? chosen : modes.includes("tokens") ? "tokens" : "money";
   const chart = cached?.mode === mode ? cached.chart
     : spending ? spendingColumn(spending, mode) : activityColumn(grid);
-  charts.set(grid, { mode, supportsModels, chart });
-  return { chart, control: supportsModels ? chartModeSwitch(id, name, mode) : null };
+  charts.set(grid, { mode, modes, chart });
+  return { chart, control: modes.length > 1 ? chartModeSwitch(id, name, modes, mode) : null };
+}
+
+/** The graphs a provider's history can fill. */
+function availableModes(spending?: SpendingGrid): ChartMode[] {
+  const modes: ChartMode[] = [];
+  if (spending?.tokenGrid) modes.push("tokens");
+  if (Object.values(spending?.history?.days ?? {}).some((models) => Object.keys(models).some(Boolean))) modes.push("models");
+  modes.push("money");
+  return modes;
 }
 
 type ActivityCommand = "activity" | "activity_for_weeks" | "set_activity_expanded" | "set_activity_period";
@@ -444,8 +454,7 @@ function periodSwitch(): HTMLElement {
   return controls;
 }
 
-function chartModeSwitch(service: ServiceView["id"], name: string, selected: ChartMode): HTMLElement {
-  const modes: ChartMode[] = ["models", "money"];
+function chartModeSwitch(service: ServiceView["id"], name: string, modes: ChartMode[], selected: ChartMode): HTMLElement {
   const controls = el("div", "period-switch chart-mode-switch");
   controls.dataset.service = service;
   controls.setAttribute("role", "group");
@@ -466,20 +475,23 @@ function chartModeSwitch(service: ServiceView["id"], name: string, selected: Cha
 }
 
 function spendingColumn(entry: SpendingGrid, mode: ChartMode): HTMLElement {
-  const { grid, history } = entry;
+  const { history } = entry;
+  const inTokens = mode === "tokens" && entry.tokenGrid !== null;
+  const grid = inTokens ? entry.tokenGrid! : entry.grid;
   if (!history || Object.keys(history.days).length === 0) {
     return el("section", `column activity spending ${grid.id}`, el("p", "activity-message", "No spending history yet"));
   }
-  const { days } = history;
+  const days = inTokens ? history.tokens ?? {} : history.days;
   const money = new Intl.NumberFormat(undefined, { style: "currency", currency: history.currency, maximumFractionDigits: 6 });
+  const count = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
   const breakdown = (day: ActivityDay) => Object.entries(days[day.key] ?? {})
     .filter(([name]) => name)
     .sort((a, b) => b[1] - a[1])
-    .map(([name, cost]) => `${name} ${money.format(cost)}`)
+    .map(([name, amount]) => `${name} ${(inTokens ? count : money).format(amount)}`)
     .join(" · ");
   const bestEffort = history.estimated ? el("div", "caption", "Estimated from balance changes") : null;
   if (grid.layout !== "row") {
-    const node = activityColumn(grid, mode === "models" ? breakdown : undefined);
+    const node = activityColumn(grid, mode === "money" ? undefined : breakdown);
     if (bestEffort) node.append(bestEffort);
     return node;
   }
@@ -501,7 +513,7 @@ function spendingColumn(entry: SpendingGrid, mode: ChartMode): HTMLElement {
   for (const [index, day] of grid.cells[0].entries()) {
     if (!day) continue;
     const amounts = days[day.key];
-    const grouped = mode === "models" ? breakdown(day) : "";
+    const grouped = mode === "money" ? "" : breakdown(day);
     const caption = [day.label, day.chip, grouped].filter(Boolean).join(" · ");
     const button = el("button", "spend-bar");
     button.id = `spend-${grid.id}-${day.key}`;

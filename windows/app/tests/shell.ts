@@ -78,8 +78,14 @@ export async function mockShell(page: Page, initial: Partial<Current> = {}, entr
   const activity: ActivityPanel = {
     expanded: false, loading: false, period: "week", grids,
     spending: grids.filter(({ id }) => reportsSpending(id)).map((grid) => ({
-      grid, history: {
+      grid,
+      tokenGrid: grid.id === "openrouter" ? {
+        ...grid, summary: [{ label: "TOTAL TOKENS", value: "21,000" }],
+        cells: grid.cells.map((row) => row.map((day) => day && { ...day, chip: "3,000" })),
+      } : null,
+      history: {
         currency: "USD", estimated: false,
+        ...(grid.id === "openrouter" && { tokens: Object.fromEntries(grid.cells[0].map((day) => [day!.key, { "Model A": 1000, "Model B": 2000 }])) }),
         days: Object.fromEntries(grid.cells[0].map((day, i) => [day!.key, { "Model A": (i + 1) / 10, "Model B": 1.24 - (i + 1) / 10 }])),
       },
     })),

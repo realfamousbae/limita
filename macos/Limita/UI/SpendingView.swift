@@ -1,8 +1,27 @@
 import SwiftUI
 
 enum SpendingMode: String, CaseIterable {
-    case models, money
+    case tokens, models, money
     var title: String { rawValue.uppercased() }
+    var measure: SpendHistory.Measure { self == .tokens ? .tokens : .money }
+
+    /// The graphs this history can fill.
+    static func available(for history: SpendHistory?) -> [Self] {
+        allCases.filter {
+            switch $0 {
+            case .tokens: history?.hasTokens == true
+            case .models: history?.hasModelBreakdown == true
+            case .money: true
+            }
+        }
+    }
+
+    /// The user's choice while the history supports it, otherwise tokens before money.
+    static func shown(_ chosen: Self?, for history: SpendHistory?) -> Self {
+        let modes = available(for: history)
+        if let chosen, modes.contains(chosen) { return chosen }
+        return modes.contains(.tokens) ? .tokens : .money
+    }
 }
 
 struct SpendingColumn: View {
@@ -22,19 +41,21 @@ struct SpendingColumn: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let history, !history.days.isEmpty {
-                let totals = history.dailyTotals
+                let measure = mode.measure
+                let amounts = history.amounts(measure)
+                let totals = history.dailyTotals(measure)
                 let grid = ActivityGrid(days: [:], period: period, visibleWeeks: visibleWeeks, spending: totals)
-                SummaryTiles(items: history.periodTiles(for: grid))
+                SummaryTiles(items: history.periodTiles(for: grid, measure: measure))
                 if period == .week {
                     week(grid.cells[0].compactMap { $0 }, history: history)
-                    Text(selected.map { description($0, amounts: history.days[$0], currency: history.currency) } ?? " ")
+                    Text(selected.map { description($0, amounts: amounts[$0], history: history) } ?? " ")
                         .caption()
                         .lineLimit(2, reservesSpace: true)
                 } else {
                     ActivityCalendar(grid: grid, service: service, chipText: { day in
-                        totals[day.key].map { SpendHistory.amount($0, currency: history.currency) } ?? "No data"
-                    }, dayDetails: mode == .models ? { day in
-                        breakdown(history.days[day.key], currency: history.currency)
+                        totals[day.key].map { history.text($0, measure) } ?? "No data"
+                    }, dayDetails: mode != .money ? { day in
+                        breakdown(amounts[day.key], history: history)
                     } : nil) { width in
                         visibleWeeks = ActivityGrid.weeksFitting(width: width)
                     }
@@ -50,8 +71,9 @@ struct SpendingColumn: View {
     }
 
     private func week(_ days: [ActivityGrid.Day], history: SpendHistory) -> some View {
+        let byDay = history.amounts(mode.measure)
         let peak = max(days.map {
-            let amounts = history.days[$0.key]
+            let amounts = byDay[$0.key]
             return mode == .models ? (amounts ?? [:]).values.filter { $0 > 0 }.reduce(0, +) : sum(amounts)
         }.max() ?? 0, 0.000_001)
         let models = history.days.keys.sorted().flatMap { day in
@@ -64,10 +86,10 @@ struct SpendingColumn: View {
         })
         return HStack(alignment: .bottom, spacing: 4) {
             ForEach(Array(days.enumerated()), id: \.element.key) { index, day in
-                let amounts = history.days[day.key]
+                let amounts = byDay[day.key]
                 let items = mode == .models ? (amounts ?? [:]).filter { !$0.key.isEmpty }.sorted { $0.key < $1.key } : []
                 VStack(spacing: 7) {
-                    dayButton(day.key, amounts: amounts, currency: history.currency) {
+                    dayButton(day.key, amounts: amounts, history: history) {
                         ZStack(alignment: .bottom) {
                             VStack(spacing: 0) {
                                 ForEach(0..<4) { i in
@@ -102,25 +124,25 @@ struct SpendingColumn: View {
         }
     }
 
-    private func dayButton<Content: View>(_ date: DayKey, amounts: [String: Double]?, currency: String,
+    private func dayButton<Content: View>(_ date: DayKey, amounts: [String: Double]?, history: SpendHistory,
                                          @ViewBuilder content: () -> Content) -> some View {
         Button { selected = date } label: { content().contentShape(Rectangle()) }
             .buttonStyle(.plain)
             .onHover { hovering in if hovering { selected = date } else if selected == date { selected = nil } }
-            .accessibilityLabel(description(date, amounts: amounts, currency: currency))
-            .help(description(date, amounts: amounts, currency: currency))
+            .accessibilityLabel(description(date, amounts: amounts, history: history))
+            .help(description(date, amounts: amounts, history: history))
     }
 
-    private func description(_ date: DayKey, amounts: [String: Double]?, currency: String) -> String {
+    private func description(_ date: DayKey, amounts: [String: Double]?, history: SpendHistory) -> String {
         guard let amounts else { return "\(date) · No data" }
-        let total = SpendHistory.amount(amounts.values.reduce(0, +), currency: currency)
-        let details = mode == .models ? breakdown(amounts, currency: currency) : nil
+        let total = history.text(amounts.values.reduce(0, +), mode.measure)
+        let details = mode != .money ? breakdown(amounts, history: history) : nil
         return [date, total, details].compactMap { $0 }.joined(separator: " · ")
     }
 
-    private func breakdown(_ amounts: [String: Double]?, currency: String) -> String? {
+    private func breakdown(_ amounts: [String: Double]?, history: SpendHistory) -> String? {
         let details = (amounts ?? [:]).filter { !$0.key.isEmpty }.sorted { $0.value > $1.value }.map {
-            "\($0.key) \(SpendHistory.amount($0.value, currency: currency))"
+            "\($0.key) \(history.text($0.value, mode.measure))"
         }
         return details.isEmpty ? nil : details.joined(separator: " · ")
     }

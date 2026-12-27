@@ -125,6 +125,11 @@ def demo_usage():
     ]
 
 
+def demo_tokens(cost):
+    """Input, cached input and output that a demo cost stands for."""
+    return round(cost * 900_000), round(cost * 4_000_000), round(cost * 150_000)
+
+
 def provider_response(path, query, auth):
     if auth.endswith("demo-bad"):
         return 401, {"error": "bad demo credentials"}
@@ -140,8 +145,10 @@ def provider_response(path, query, auth):
         return 200, {"code": 200, "data": {"totalBalance": "38.45"}}
     if path == "/providers/zai/api/platform-charge-zai/bill/day":
         period = query.get("billingPeriod", [""])[0]
-        rows = [{"billingDate": day.isoformat(), "modelCode": model, "settlementAmount": str(cost)}
-                for day, model, cost in demo_usage() if day.strftime("%Y-%m") == period]
+        rows = [{"billingDate": day.isoformat(), "modelCode": model, "settlementAmount": str(cost if kind == "INPUT" else 0),
+                 "tokenType": kind, "usageUnit": "token", "usageCount": count}
+                for day, model, cost in demo_usage() if day.strftime("%Y-%m") == period
+                for kind, count in zip(("INPUT", "CACHE", "OUTPUT"), demo_tokens(cost))]
         page = int(query.get("pageNum", ["1"])[0])
         size = int(query.get("pageSize", ["100"])[0])
         return 200, {"code": 200, "data": {"records": rows[(page - 1) * size:page * size], "total": len(rows)}}
@@ -151,8 +158,8 @@ def provider_response(path, query, auth):
     if path == "/providers/opencode/console/api/billing/status":
         return (403, {"error": "demo partial access"}) if auth.endswith("demo-partial") else (200, {"availableMicroCents": 1_737_000_000})
     if path == "/providers/opencode/console/api/v2/usage/export":
-        return 200, "day,user,provider,model,cost_micro_cents\r\n" + "".join(
-            f'{day},"Demo, User",opencode,{model},{round(cost * 100_000_000)}\r\n' for day, model, cost in demo_usage())
+        return 200, "day,user,provider,model,input_tokens,cache_read_tokens,output_tokens,cost_micro_cents\r\n" + "".join(
+            f'{day},"Demo, User",opencode,{model},{",".join(map(str, demo_tokens(cost)))},{round(cost * 100_000_000)}\r\n' for day, model, cost in demo_usage())
     if path == "/providers/opencode/console/auth/device/code":
         return 200, {"device_code": "demo-device", "user_code": "DEMO-1234", "verification_uri_complete": "/demo-opencode", "expires_in": 120, "interval": 1}
     if path == "/providers/opencode/console/auth/device/token":
@@ -165,8 +172,10 @@ def provider_response(path, query, auth):
     if path == "/providers/openrouter/api/v1/activity":
         if not auth.endswith("demo-management"):
             return 403, {}
-        return 200, {"data": [{"date": (day.isoformat() + "T00:00:00Z"), "model": model, "usage": cost, "byok_usage_inference": 0.75}
-                              for day, model, cost in demo_usage()[:80]]}
+        return 200, {"data": [{"date": (day.isoformat() + "T00:00:00Z"), "model": model, "usage": cost, "byok_usage_inference": 0.75,
+                               "prompt_tokens": fresh + cached, "cached_tokens": cached,
+                               "completion_tokens": output, "reasoning_tokens": output // 3}
+                              for day, model, cost in demo_usage()[:80] for fresh, cached, output in [demo_tokens(cost)]]}
     if path == "/providers/qwen/coding-plan":
         return 200, {"per5Hour": {"percentage": .21}, "perWeek": {"percentage": .32}, "perBillMonth": {"percentage": .64}}
     if path == "/providers/qwen/token-plan":

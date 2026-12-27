@@ -710,27 +710,47 @@ pub fn spending_grid(
     service: Service, history: Option<&crate::providers::SpendHistory>, period: Period,
     today: NaiveDate, visible_weeks: Option<usize>,
 ) -> ActivityGrid {
-    let totals: BTreeMap<_, f64> = history.into_iter().flat_map(|history| history.days.iter())
+    let Some(history) = history else { return calendar_grid(service, period, today, visible_weeks, None) };
+    let money = |value| crate::view::format_spend(value, &history.currency);
+    amounts_grid(service, &history.days, "TOTAL SPENT", &money, period, today, visible_weeks)
+}
+
+/// The same graph counted in tokens; `None` when the provider does not report them.
+pub fn token_grid(
+    service: Service, history: Option<&crate::providers::SpendHistory>, period: Period,
+    today: NaiveDate, visible_weeks: Option<usize>,
+) -> Option<ActivityGrid> {
+    let tokens = history?.tokens.as_ref().filter(|days| !days.is_empty())?;
+    let count = |value: f64| grouped(value.round() as u64);
+    Some(amounts_grid(service, tokens, "TOTAL TOKENS", &count, period, today, visible_weeks))
+}
+
+type Amounts = BTreeMap<String, BTreeMap<String, f64>>;
+
+fn amounts_grid(
+    service: Service, days: &Amounts, total_label: &str, format: &dyn Fn(f64) -> String,
+    period: Period, today: NaiveDate, visible_weeks: Option<usize>,
+) -> ActivityGrid {
+    let totals: BTreeMap<_, f64> = days.iter()
         .map(|(key, amounts)| (key.as_str(), amounts.values().sum())).collect();
     let first = totals.iter()
         .find(|(_, total)| **total != 0.0)
         .and_then(|(key, _)| NaiveDate::parse_from_str(key, "%Y-%m-%d").ok());
     let mut grid = calendar_grid(service, period, today, visible_weeks, first);
-    let Some(history) = history else { return grid };
     let active: Vec<f64> = grid.cells.iter().flatten().flatten()
         .filter_map(|day| totals.get(day.key.as_str()).copied()).filter(|amount| *amount > 0.0).collect();
     for day in grid.cells.iter_mut().flatten().flatten() {
         let amount = totals.get(day.key.as_str()).copied();
         day.level = level(amount.unwrap_or(0.0), &active);
-        day.chip = amount.map_or_else(|| "No data".into(), |value| crate::view::format_spend(value, &history.currency));
+        day.chip = amount.map_or_else(|| "No data".into(), format);
     }
-    grid.summary = spending_summary(&grid, history, &totals, active.len());
+    grid.summary = amounts_summary(&grid, days, &totals, active.len(), total_label, format);
     grid
 }
 
-fn spending_summary(
-    grid: &ActivityGrid, history: &crate::providers::SpendHistory,
-    totals: &BTreeMap<&str, f64>, active_days: usize,
+fn amounts_summary(
+    grid: &ActivityGrid, days: &Amounts, totals: &BTreeMap<&str, f64>, active_days: usize,
+    total_label: &str, format: &dyn Fn(f64) -> String,
 ) -> Vec<Tile> {
     let reported: Vec<_> = grid.cells.iter().flatten().flatten().filter_map(|day| {
         Some((day, *totals.get(day.key.as_str())?))
@@ -738,7 +758,7 @@ fn spending_summary(
     let total: f64 = reported.iter().map(|(_, value)| value).sum();
     let mut models: BTreeMap<&str, f64> = BTreeMap::new();
     for (day, _) in &reported {
-        for (model, amount) in &history.days[&day.key] {
+        for (model, amount) in &days[&day.key] {
             if !model.is_empty() && model != "Other" {
                 *models.entry(model).or_default() += amount;
             }
@@ -751,12 +771,12 @@ fn spending_summary(
         .max_by(|(left_day, left), (right_day, right)| left.total_cmp(right).then_with(|| right_day.key.cmp(&left_day.key)))
         .and_then(|(day, _)| NaiveDate::parse_from_str(&day.key, "%Y-%m-%d").ok())
         .map(|date| date.format("%b %-d").to_string());
-    let money = |value| if reported.is_empty() { "—".into() } else { crate::view::format_spend(value, &history.currency) };
+    let amount = |value| if reported.is_empty() { "—".into() } else { format(value) };
     [
-        ("TOTAL SPENT", money(total)),
+        (total_label, amount(total)),
         ("TOP MODEL", top.unwrap_or("—").into()),
         ("PEAK DAY", peak.unwrap_or_else(|| "—".into())),
-        ("AVG / REPORTED DAY", money(total / reported.len().max(1) as f64)),
+        ("AVG / REPORTED DAY", amount(total / reported.len().max(1) as f64)),
         ("ACTIVE DAYS", grouped(active_days as u64)),
         ("REPORTED DAYS", grouped(reported.len() as u64)),
     ].into_iter().map(|(label, value)| Tile { label: label.into(), value }).collect()
@@ -1038,6 +1058,17 @@ mod tests {
         assert_eq!(day("2026-11-26").chip, "No data");
         let values: Vec<_> = spending.summary.iter().map(|tile| tile.value.as_str()).collect();
         assert_eq!(values, ["$8.00", "qwen", "Nov 25", "$2.67", "2", "3"]);
+
+        assert!(token_grid(Service::OpenCodeApi, Some(&history), Period::All, date, Some(2)).is_none());
+        history.add_tokens("2026-11-23", "glm", 3000.0);
+        history.add_tokens("2026-11-25", "qwen", 1000.0);
+        let tokens = token_grid(Service::OpenCodeApi, Some(&history), Period::All, date, Some(2)).unwrap();
+        let day = |key: &str| tokens.cells.iter().flatten().flatten().find(|day| day.key == key).unwrap();
+        assert_eq!((day("2026-11-23").level, day("2026-11-23").chip.as_str()), (4, "3,000"));
+        assert_eq!(day("2026-11-24").chip, "No data", "spending is known, tokens are not");
+        assert_eq!(tokens.summary[0].label, "TOTAL TOKENS");
+        let values: Vec<_> = tokens.summary.iter().map(|tile| tile.value.as_str()).collect();
+        assert_eq!(values, ["4,000", "glm", "Nov 23", "2,000", "2", "2"]);
     }
 
     #[test]
