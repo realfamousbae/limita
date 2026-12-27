@@ -93,6 +93,16 @@ final class LimitsStore {
             onHoverEnabledChange?(hoverEnabled)
         }
     }
+    /// The user's choice; the winter look shows only while `isHolidaySeason` too.
+    var holidayDecorEnabled: Bool {
+        didSet {
+            guard holidayDecorEnabled != oldValue else { return }
+            settings.holidayDecorEnabled = holidayDecorEnabled
+        }
+    }
+    /// Kept up to date by `refresh`, so an open floating dashboard follows the date too.
+    private(set) var isHolidaySeason = HolidaySeason.contains(Date())
+    var showsHolidayDecor: Bool { isHolidaySeason && holidayDecorEnabled }
     var providersAtOnce: Int? {
         didSet { settings.providersAtOnce = providersAtOnce }
     }
@@ -206,6 +216,7 @@ final class LimitsStore {
         hoverArea = settings.hoverArea
         hoverEnabled = settings.hoverEnabled
         floatingEnabled = settings.floatingEnabled
+        holidayDecorEnabled = settings.holidayDecorEnabled
         collapsedMeters = settings.collapsedMeters
         liveIntervals = settings.liveIntervals
         lowBalanceThreshold = settings.lowBalanceThreshold
@@ -260,6 +271,11 @@ final class LimitsStore {
         primeTimeTimer = timer
     }
 
+    func updateHolidaySeason(now: Date = Date()) {
+        let inSeason = HolidaySeason.contains(now)
+        if inSeason != isHolidaySeason { isHolidaySeason = inSeason }
+    }
+
     /// Re-reads local sources unless that happened within `maxAge` — for opening the panel.
     func refreshIfOlder(than maxAge: TimeInterval) {
         if let lastRefresh, Date().timeIntervalSince(lastRefresh) < maxAge { return }
@@ -269,6 +285,7 @@ final class LimitsStore {
     /// Reads local sources, and also asks the network for each service when `live` is set
     /// or its last network attempt is older than its `liveInterval`. Disabled services are skipped.
     func refresh(live forceLive: Bool = false) {
+        updateHolidaySeason()
         if forceLive { activity.refresh(enabledServices) }
         guard !isRefreshing else {
             // A manual refresh during a background local read must not be lost.

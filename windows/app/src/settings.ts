@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { icons } from "./icons";
 import { providerUsesSettings, reportsSpending } from "./view";
-import type { Service } from "./view";
+import type { Holiday, Service } from "./view";
 
 type Tab = "general" | "dashboard" | "providers" | "shortcuts" | "updates";
 
@@ -48,7 +48,7 @@ interface Shortcut {
 interface SettingsState {
   saveError?: string | null;
   providersAtOnce: number | null;
-  general: { hoverPill: boolean; floating: boolean; launchAtLogin: boolean; resetNotifications: boolean; balanceAlerts: boolean };
+  general: { hoverPill: boolean; floating: boolean; holiday: Holiday; launchAtLogin: boolean; resetNotifications: boolean; balanceAlerts: boolean };
   providers: Provider[];
   deepseek: { keyHint: string | null; fake: boolean; lowBalance: string | null; currency: string };
   shortcuts: Shortcut[];
@@ -165,6 +165,9 @@ function general(s: SettingsState): HTMLElement[] {
       ),
       toggle("Floating window", "Keep the dashboard above other windows. Drag it to move it, or press Ctrl+Alt+C in the dashboard to center it.", g.floating, (on) =>
         invoke("set_floating", { enabled: on }),
+      ),
+      g.holiday.inSeason && toggle("Holiday look", "Snow on the dashboard and the pill, from December 1 to January 14.", g.holiday.enabled, (on) =>
+        invoke("set_holiday_decor", { enabled: on }),
       ),
       toggle("Launch at login", "Limita starts with Windows and waits in the tray.", g.launchAtLogin, (on) =>
         invoke("set_launch_at_login", { enabled: on }),
@@ -733,7 +736,7 @@ async function load(force = true) {
 
 async function start() {
   await Promise.all([
-    ...["settings-changed", "hover-pill", "floating"].map((event) => listen(event, () => load(false))),
+    ...["settings-changed", "hover-pill", "floating", "holiday"].map((event) => listen(event, () => load(false))),
     listen("view", () => { if (tab === "providers") load(false); }),
     listen("update", () => { if (tab === "updates") load(false); }),
     listen<string>("settings-tab", (event) => {

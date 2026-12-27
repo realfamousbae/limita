@@ -34,6 +34,8 @@ onto the taskbar to keep it visible.
   (the corners with menus and window buttons are left alone), for 300 ms. The pill appears and hides 700 ms after you leave it.
   Click it for the dashboard. It never takes keyboard focus and does not appear over
   full-screen or borderless full-screen apps such as games.
+- **Holiday look.** From December 1 to January 14 light snow falls behind the numbers. The
+  snowflake button in the dashboard or **Settings → General** turns it off.
 - **Shortcuts.** By default **Ctrl+Alt+L** opens the dashboard at the top of the screen
   the cursor is on, or closes it; **Ctrl+Alt+H** turns the hover pill on or off;
   **Ctrl+Alt+P** pins the dashboard as a floating window you can drag anywhere. They work

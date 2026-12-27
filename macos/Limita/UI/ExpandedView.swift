@@ -49,7 +49,15 @@ struct ExpandedView: View {
             VStack(spacing: 0) {
                 header
 
-                divider.frame(height: 1).padding(.horizontal, 18)
+                divider.frame(height: 1)
+                    .overlay(alignment: .top) {
+                        if store.showsHolidayDecor {
+                            SnowDrift().snowColored()
+                                .frame(height: SnowDrift.height)
+                                .offset(y: -SnowDrift.height)
+                        }
+                    }
+                    .padding(.horizontal, 18)
 
                 if store.enabledServices.isEmpty {
                     ConnectPrompt(store: store)
@@ -77,7 +85,11 @@ struct ExpandedView: View {
         .frame(maxWidth: .infinity)
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(.white)
-        .background(RoundedRectangle(cornerRadius: DashboardStyle.cornerRadius, style: .continuous).fill(Color.black))
+        .background {
+            let shape = RoundedRectangle(cornerRadius: DashboardStyle.cornerRadius, style: .continuous)
+            shape.fill(Color.black)
+            if store.showsHolidayDecor { Snowfall().clipShape(shape) }
+        }
         .overlay {
             RoundedRectangle(cornerRadius: DashboardStyle.cornerRadius, style: .continuous)
                 .stroke(Color.white.opacity(0.06), lineWidth: 1)
@@ -252,9 +264,11 @@ struct ExpandedView: View {
     }()
 
     /// Width the header needs with the `primeTime` badge in its middle, clear of the
-    /// titles and the buttons by two spacings, and with the update button when one shows.
+    /// titles and the buttons by two spacings, and with the update and snowflake buttons when they show.
     /// The panel widens to it when the columns alone are narrower.
-    static func headerWidth(primeTime: PrimeTimeNotice?, updateButton: Bool = false) -> CGFloat {
+    static func headerWidth(
+        primeTime: PrimeTimeNotice?, updateButton: Bool = false, holidayButton: Bool = false
+    ) -> CGFloat {
         var name = textWidth("LIMITA", font: AppFont.ns(appNameSize), tracking: appNameTracking)
         if !versionText.isEmpty {
             name += versionGap + textWidth(versionText, font: AppFont.ns(versionSize), tracking: DashboardStyle.captionTracking)
@@ -264,7 +278,7 @@ struct ExpandedView: View {
             textWidth(appCaption, font: AppFont.ns(DashboardStyle.captionSize), tracking: DashboardStyle.captionTracking)
         )
         let left = appGlyphSize + headerSpacing + titles
-        let buttons: CGFloat = updateButton ? 6 : 5
+        let buttons: CGFloat = 5 + (updateButton ? 1 : 0) + (holidayButton ? 1 : 0)
         let right = buttons * headerButtonSize + (buttons - 1) * headerSpacing
         guard let primeTime else { return 2 * headerPadding + left + headerSpacing + right }
         // Centered on the panel, so each half holds the wider of the two sides.
@@ -350,6 +364,21 @@ struct ExpandedView: View {
             .buttonStyle(DashboardButtonStyle())
             .accessibilityLabel(store.showsMenuBarIcon ? "Hide menu bar icon" : "Show menu bar icon")
 
+            if store.isHolidaySeason {
+                Button {
+                    store.holidayDecorEnabled.toggle()
+                } label: {
+                    ZStack {
+                        Circle().fill(Color.white.opacity(0.08))
+                        HolidayGlyph(crossedOut: !store.holidayDecorEnabled)
+                    }
+                    .frame(width: Self.headerButtonSize, height: Self.headerButtonSize)
+                }
+                .buttonStyle(DashboardButtonStyle())
+                .help(store.holidayDecorEnabled ? "Turn off the holiday look" : "Turn on the holiday look")
+                .accessibilityLabel(store.holidayDecorEnabled ? "Turn off holiday look" : "Turn on holiday look")
+            }
+
             // Settings stay reachable here while the menu-bar icon is hidden.
             Button {
                 store.onOpenSettings?(nil)
@@ -395,7 +424,7 @@ struct ExpandedView: View {
                     let covered = store.updater.isAnnouncing && store.updater.available.map {
                         Self.announcementCoversBadge(
                             notice, version: $0.version, headerWidth: geometry.size.width,
-                            buttonsAfterUpdate: store.enabledServices.isEmpty ? 4 : 5
+                            buttonsAfterUpdate: (store.enabledServices.isEmpty ? 4 : 5) + (store.isHolidaySeason ? 1 : 0)
                         )
                     } == true
                     PrimeTimeBadge(notice: notice)

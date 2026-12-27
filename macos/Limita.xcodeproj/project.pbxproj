@@ -24,6 +24,7 @@
 		4EA5262139160334A05CAE9E /* BezelPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27C03CC32416785B5AE66956 /* BezelPanelController.swift */; };
 		5594B3CBCE545DAE4D5FF135 /* ResetEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BE36D4186C29949DA370577 /* ResetEvent.swift */; };
 		5FEFB0CA065A73E18A36E8E0 /* SpendingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C235CC62ABBEC07CD90AD1 /* SpendingView.swift */; };
+		616C968A4F8728BD94342E88 /* HolidayDecor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FC1FB5873766AF80A329ECD /* HolidayDecor.swift */; };
 		61B11378717DC64DB9E74DA2 /* TailLineReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5835DDCBD37DB19D625A0446 /* TailLineReader.swift */; };
 		63B31A179ACBB3D67C8FF1FC /* TerminalSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155F0F598970B83929F1641C /* TerminalSnapshot.swift */; };
 		79DB0B875E14FFC949DF70F1 /* ResetFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E891D33219A7B56F9E5C2A6 /* ResetFeed.swift */; };
@@ -40,6 +41,7 @@
 		BAC747EEA9CBBB26B49438AD /* ActivityGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A5DF05A81A9A4696930DFF7 /* ActivityGrid.swift */; };
 		C0E87B7D549C94F8610649EE /* ExpandedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AEC302EB596BCC32079CE7A /* ExpandedView.swift */; };
 		C52279ABD99B4FE0D06EBA47 /* ClaudeLiveClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = E92BA3B28C2A304530DD3B4F /* ClaudeLiveClient.swift */; };
+		C93CA9E9360F694DA3238374 /* HolidaySeason.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F0E5DB10D67268C5D6556BE /* HolidaySeason.swift */; };
 		CE560AF28A8DA7E0D318ADA4 /* LimitData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 597AA6F50B34A3D5C5B2FBEF /* LimitData.swift */; };
 		CE5D3971941A1605BBC4BB21 /* PrimeTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E86D99120F34DF4DD09B40 /* PrimeTime.swift */; };
 		D57E3B17C29EDE48089A2A09 /* AppUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = B372E7424524BA33F8635CEE /* AppUpdater.swift */; };
@@ -73,6 +75,7 @@
 		3B5CA708E4B041F7AED42C7A /* LimitaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LimitaApp.swift; sourceTree = "<group>"; };
 		3BE36D4186C29949DA370577 /* ResetEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResetEvent.swift; sourceTree = "<group>"; };
 		45C235CC62ABBEC07CD90AD1 /* SpendingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpendingView.swift; sourceTree = "<group>"; };
+		4F0E5DB10D67268C5D6556BE /* HolidaySeason.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolidaySeason.swift; sourceTree = "<group>"; };
 		4F5FB063C0035DB21B9EE9BC /* CodexLiveClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexLiveClient.swift; sourceTree = "<group>"; };
 		50D972CBB476054189A45DBB /* JetBrainsMonoNerdFontMono-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "JetBrainsMonoNerdFontMono-Regular.ttf"; sourceTree = "<group>"; };
 		5835DDCBD37DB19D625A0446 /* TailLineReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TailLineReader.swift; sourceTree = "<group>"; };
@@ -80,6 +83,7 @@
 		60DFB0704D379B67B2927159 /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
 		67B268716942FFA368F3723B /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		6A5DF05A81A9A4696930DFF7 /* ActivityGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityGrid.swift; sourceTree = "<group>"; };
+		6FC1FB5873766AF80A329ECD /* HolidayDecor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolidayDecor.swift; sourceTree = "<group>"; };
 		70EA3E79DE05CEAB0A803A91 /* prime-time.webp */ = {isa = PBXFileReference; path = "prime-time.webp"; sourceTree = "<group>"; };
 		7E891D33219A7B56F9E5C2A6 /* ResetFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResetFeed.swift; sourceTree = "<group>"; };
 		89583B0275DAFEF3D166531A /* ActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityView.swift; sourceTree = "<group>"; };
@@ -136,6 +140,7 @@
 			isa = PBXGroup;
 			children = (
 				6A5DF05A81A9A4696930DFF7 /* ActivityGrid.swift */,
+				4F0E5DB10D67268C5D6556BE /* HolidaySeason.swift */,
 				597AA6F50B34A3D5C5B2FBEF /* LimitData.swift */,
 				B7E86D99120F34DF4DD09B40 /* PrimeTime.swift */,
 				3BE36D4186C29949DA370577 /* ResetEvent.swift */,
@@ -171,6 +176,7 @@
 				96E733C221B37B752439FF16 /* AppFont.swift */,
 				27C03CC32416785B5AE66956 /* BezelPanelController.swift */,
 				9AEC302EB596BCC32079CE7A /* ExpandedView.swift */,
+				6FC1FB5873766AF80A329ECD /* HolidayDecor.swift */,
 				E4EF6C8CCC714A70DC1BA4B0 /* MiniPillView.swift */,
 				C451434F61CC4D86D765ECC0 /* PanelLayout.swift */,
 				FB855E0A3AA6159DF89C1FB3 /* SettingsView.swift */,
@@ -347,6 +353,8 @@
 				7EE4E5F52A3D0C67F0C8F48B /* DeepSeekClient.swift in Sources */,
 				C0E87B7D549C94F8610649EE /* ExpandedView.swift in Sources */,
 				17CE4507AA53914460DD3F57 /* GlobalHotKey.swift in Sources */,
+				616C968A4F8728BD94342E88 /* HolidayDecor.swift in Sources */,
+				C93CA9E9360F694DA3238374 /* HolidaySeason.swift in Sources */,
 				9EF05755042199998B615A40 /* KeychainStore.swift in Sources */,
 				CE560AF28A8DA7E0D318ADA4 /* LimitData.swift in Sources */,
 				87D73D8E5C39EEA3F12B8F26 /* LimitaApp.swift in Sources */,

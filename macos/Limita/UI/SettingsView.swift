@@ -52,6 +52,12 @@ private struct GeneralSettings: View {
                     Text("Menu bar icon")
                     Text("Shown again at every launch, so Settings and Quit stay reachable.")
                 }
+                if store.isHolidaySeason {
+                    Toggle(isOn: $store.holidayDecorEnabled) {
+                        Text("Holiday look")
+                        Text("Snow on the dashboard and the pill, from December 1 to January 14.")
+                    }
+                }
             } header: {
                 Text("Dashboard")
             }

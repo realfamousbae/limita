@@ -877,6 +877,57 @@ final class LimitaTests: XCTestCase {
         XCTAssertTrue(reloaded.floatingEnabled, "saving services keeps the floating choice")
     }
 
+    func testHolidaySeasonRunsFromDecemberToMidJanuary() {
+        let calendar = HolidaySeason.localGregorian
+        func inSeason(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0) -> Bool {
+            HolidaySeason.contains(calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!)
+        }
+        XCTAssertFalse(inSeason(2026, 11, 30, 23))
+        XCTAssertTrue(inSeason(2026, 12, 1))
+        XCTAssertTrue(inSeason(2026, 12, 31, 23))
+        XCTAssertTrue(inSeason(2027, 1, 14, 23))
+        XCTAssertFalse(inSeason(2027, 1, 15))
+        XCTAssertFalse(inSeason(2027, 7, 1))
+    }
+
+    func testHolidayDecorIsOnUntilTurnedOff() {
+        let defaults = UserDefaults(suiteName: "limita-tests-\(UUID().uuidString)")!
+        let settings = ServiceSettings(defaults: defaults)
+        XCTAssertTrue(settings.holidayDecorEnabled)
+        settings.holidayDecorEnabled = false
+        settings.save([.claude])
+        XCTAssertFalse(ServiceSettings(defaults: defaults).holidayDecorEnabled, "saving services keeps the choice")
+    }
+
+    func testSnowStaysInsideThePanelAndIsRepeatable() {
+        for time in [0, 12.5, 820_000_000] {
+            let flakes = Snow.flakes(width: 460, height: 300, time: time)
+            XCTAssertEqual(flakes.count, 24)
+            XCTAssertEqual(flakes, Snow.flakes(width: 460, height: 300, time: time))
+            for flake in flakes {
+                XCTAssertTrue((-flake.radius...460 + flake.radius).contains(flake.x))
+                XCTAssertTrue((-flake.radius...300 + flake.radius).contains(flake.y))
+                XCTAssertLessThanOrEqual(flake.opacity, 0.35)
+            }
+        }
+        XCTAssertEqual(Snow.flakeCount(width: 3000, height: 1000), 70)
+        XCTAssertEqual(Snow.depth(at: 0, width: 300), 0)
+        for x in 0...300 {
+            XCTAssertTrue((0...Double(SnowDrift.height)).contains(Snow.depth(at: Double(x), width: 300)))
+        }
+    }
+
+    @MainActor
+    func testHolidayButtonGetsRoomInTheHeader() {
+        let notice = PrimeTimeNotice(active: [.claude], connected: [.claude])!
+        let plain = ExpandedView.headerWidth(primeTime: notice)
+        XCTAssertGreaterThan(ExpandedView.headerWidth(primeTime: notice, holidayButton: true), plain)
+        XCTAssertGreaterThanOrEqual(
+            BezelPanelController.expandedSize(services: 1, holidayButton: true).width,
+            ExpandedView.headerWidth(primeTime: nil, holidayButton: true).rounded(.up)
+        )
+    }
+
     func testServiceSettingsDetectOnceThenKeepChoice() {
         let defaults = UserDefaults(suiteName: "limita-tests-\(UUID().uuidString)")!
         let settings = ServiceSettings(defaults: defaults)

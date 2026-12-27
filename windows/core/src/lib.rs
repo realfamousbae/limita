@@ -12,6 +12,7 @@ pub mod claude_live;
 pub mod codex_live;
 pub mod codex_reader;
 pub mod deepseek_live;
+pub mod holiday;
 pub mod hotkeys;
 pub mod live;
 pub mod locator;

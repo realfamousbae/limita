@@ -33,7 +33,10 @@ struct MiniPillView: View {
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(.white)
-            .background(Capsule().fill(Color.black))
+            .background {
+                Capsule().fill(Color.black)
+                if store.showsHolidayDecor { PillSnowCap().snowColored() }
+            }
             .overlay(Capsule().stroke(Color.white.opacity(0.08), lineWidth: 1))
             .contentShape(Capsule())
         }

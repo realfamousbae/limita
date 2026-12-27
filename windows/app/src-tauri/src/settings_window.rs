@@ -7,7 +7,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use chrono::Utc;
+use chrono::{Local, Utc};
+use limita_core::holiday::Holiday;
 use limita_core::store::Store;
 use limita_core::{deepseek_live, view, Service};
 use serde::Serialize;
@@ -98,6 +99,7 @@ pub struct SettingsState {
 struct General {
     hover_pill: bool,
     floating: bool,
+    holiday: Holiday,
     launch_at_login: bool,
     reset_notifications: bool,
     balance_alerts: bool,
@@ -147,6 +149,7 @@ pub fn state(app: &AppHandle, store: &Store, panel: &Panel, hotkeys: &HotKeyCent
         general: General {
             hover_pill: panel.hover_pill(),
             floating: panel.floating(),
+            holiday: store.settings().holiday(Local::now().date_naive()),
             launch_at_login: !limita_core::providers::is_demo() && app.autolaunch().is_enabled().unwrap_or(false),
             reset_notifications: store.reset_notifications(),
             balance_alerts: store.balance_alerts(),

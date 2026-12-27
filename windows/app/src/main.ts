@@ -4,8 +4,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { icons } from "./icons";
+import { capPill, snowOff, snowOn } from "./snow";
 import { providerUsesSettings, reportsSpending } from "./view";
-import type { ActivityDay, ActivityGrid, ActivityPanel, Current, Meter, Mode, PanelView, Period, Presentation, PrimeTimeNotice, ServiceView, SpendingGrid, UpdateView } from "./view";
+import type { ActivityDay, ActivityGrid, ActivityPanel, Current, Holiday, Meter, Mode, PanelView, Period, Presentation, PrimeTimeNotice, ServiceView, SpendingGrid, UpdateView } from "./view";
 
 let mode: Mode = "hidden";
 let revision = -1;
@@ -14,6 +15,7 @@ let view: PanelView | null = null;
 let hoverPill = true;
 /** The dashboard floats where the user drags it (see `Panel::set_floating`). */
 let floating = false;
+let holiday: Holiday = { inSeason: false, enabled: false };
 /** A newer Limita, when GitHub has one (see `updater.rs`). */
 let update: UpdateView = { version: null, checking: false, installing: false, error: null };
 let version = "";
@@ -227,6 +229,10 @@ function dashboard(current: PanelView): HTMLElement {
     `round${floating ? "" : " crossed"}`, icon("pin"), () => invoke("toggle_floating"));
   pin.setAttribute("aria-pressed", String(floating));
 
+  const snow = holiday.inSeason && actionButton("holiday", holiday.enabled ? "Turn off the holiday look" : "Turn on the holiday look",
+    `round${holiday.enabled ? "" : " crossed"}`, icon("snowflake"), () => invoke("set_holiday_decor", { enabled: !holiday.enabled }));
+  if (snow) snow.setAttribute("aria-pressed", String(holiday.enabled));
+
   const settings = actionButton("settings", "Settings (Ctrl+,)", "round", icon("gear"), () => invoke("open_settings"));
 
   // Only while a newer version is out: an arrow down to a line, in the healthy green.
@@ -278,7 +284,7 @@ function dashboard(current: PanelView): HTMLElement {
     "",
     el("div", "header-side", glyph, el("div", "titles", el("div", "name-row", el("span", "app-name", "LIMITA"), version && el("span", "version", `v${version}`)), el("div", "caption", "AI USAGE MONITOR"))),
     badge,
-    el("div", "header-side end", install, hover, pin, settings, current.services.length > 0 && refresh),
+    el("div", "header-side end", install, hover, pin, snow, settings, current.services.length > 0 && refresh),
   );
 
   const all = current.services;
@@ -893,6 +899,10 @@ function render(modeChanged = false, startingSlide = false) {
         .find((button) => button.dataset.fold === fold)?.focus();
     }
   }
+  const snowy = holiday.inSeason && holiday.enabled;
+  if (snowy && mode === "dashboard") snowOn(content, reduceMotion.matches);
+  else snowOff();
+  if (snowy && mode === "pill") capPill(content);
   // Measure synchronously: when hidden the webview gets no animation frames,
   // and Rust waits for this size before making it visible.
   // Layout dimensions exclude the scale of the presentation animation. An
@@ -953,6 +963,7 @@ function hide(nextRevision: number) {
   app.inert = true;
   const finish = () => {
     if (revision !== nextRevision || mode !== "hidden") return;
+    snowOff();
     app.replaceChildren();
     hovered = null;
     // Drop cached graph nodes and their listeners while the panel is hidden.
@@ -1003,6 +1014,7 @@ async function syncPresentation() {
   version = current.version;
   hoverPill = current.hoverPill;
   floating = current.floating;
+  holiday = current.holiday;
   update = current.update;
   providersAtOnce = current.providersAtOnce;
   if (!view || before === viewSequence) replaceView(current.view);
@@ -1098,6 +1110,11 @@ async function start() {
     }),
     listen<{ enabled: boolean }>("floating", ({ payload }) => {
       floating = payload.enabled;
+      render();
+    }),
+    listen<Holiday>("holiday", ({ payload }) => {
+      if (payload.inSeason === holiday.inSeason && payload.enabled === holiday.enabled) return;
+      holiday = payload;
       render();
     }),
     listen<UpdateView>("update", ({ payload }) => {

@@ -11,6 +11,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
+use crate::holiday::{self, Holiday};
 use crate::hotkeys::HotKeys;
 use crate::locator;
 use crate::model::Service;
@@ -34,6 +35,8 @@ struct Stored {
     enabled_services: Option<Vec<String>>,
     /// Absent means on.
     hover_pill: Option<bool>,
+    /// Whether the winter look shows in its season (`holiday`). Absent means on.
+    holiday_decor: Option<bool>,
     providers_at_once: Option<serde_json::Value>,
     /// Whether the activity panel under the dashboard is open. Absent means closed.
     activity_expanded: Option<bool>,
@@ -125,6 +128,22 @@ impl ServiceSettings {
         self.update(|stored| {
             stored.hover_pill = Some(enabled);
         });
+    }
+
+    /// Whether the winter look shows in its season. On unless the user turned it off.
+    pub fn holiday_decor(&self) -> bool {
+        self.read().holiday_decor.unwrap_or(true)
+    }
+
+    pub fn set_holiday_decor(&self, enabled: bool) {
+        self.update(|stored| {
+            stored.holiday_decor = Some(enabled);
+        });
+    }
+
+    /// The winter look on `date`, the user's local date.
+    pub fn holiday(&self, date: chrono::NaiveDate) -> Holiday {
+        Holiday { in_season: holiday::in_season(date), enabled: self.holiday_decor() }
     }
 
     pub fn providers_at_once(&self) -> Option<usize> {
@@ -360,6 +379,17 @@ mod tests {
         settings.save(&[Service::Codex].into());
         assert!(!settings.hover_pill(), "saving services keeps the hover choice");
         assert_eq!(settings.load(BTreeSet::new), [Service::Codex].into());
+    }
+
+    #[test]
+    fn holiday_decor_defaults_on_and_survives_service_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = ServiceSettings { file: dir.path().join("settings.json") };
+        assert!(settings.holiday_decor());
+        settings.set_holiday_decor(false);
+        settings.save(&[Service::Codex].into());
+        let winter = chrono::NaiveDate::from_ymd_opt(2026, 12, 31).unwrap();
+        assert_eq!(settings.holiday(winter), Holiday { in_season: true, enabled: false }, "saving services keeps the choice");
     }
 
     #[test]

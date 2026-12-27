@@ -9,6 +9,9 @@ export const icons = {
     '<path d="M12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35A7.96 7.96 0 0 0 12 4z"/>',
   ),
   warning: svg('<path d="M12 2.5L1.5 21h21zm-1 7h2v6h-2zm0 7.5h2v2h-2z"/>'),
+  snowflake: svg(
+    '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4.5l3 3 3-3M9 19.5l3-3 3 3M4 10.85l4.1-1.1L7 5.65m10 12.7-1.1-4.1 4.1-1.1M7 18.35l1.1-4.1L4 13.15m16-2.3-4.1-1.1L17 5.65"/>',
+  ),
   cursor: svg('<path d="M5 3l14 8-6 1.8L9.8 19z"/>'),
   pin: svg('<path d="M8 3h8v2h-1v5l3 3v2h-5v6l-1 1-1-1v-6H6v-2l3-3V5H8z"/>'),
   chevron: svg('<path d="M5.4 8.6L12 15.2l6.6-6.6 1.4 1.4-8 8-8-8z"/>'),

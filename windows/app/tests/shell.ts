@@ -65,7 +65,7 @@ export async function mockShell(page: Page, initial: Partial<Current> = {}, entr
   const enabled = cards.map(({ id }) => id);
   const current: Current = {
     mode: "dashboard", revision: 1, workHeight: 900, workWidth: 1200, takesFocus: true,
-    version: "0.29.0", floating: false, providersAtOnce: 2, hoverPill: true,
+    version: "0.29.0", floating: false, holiday: { inSeason: false, enabled: true }, providersAtOnce: 2, hoverPill: true,
     update: { checking: false, installing: false, version: null, error: null },
     view: {
       services: cards, isRefreshing: false, longestResetText: "RESETS IN 6 DAYS 23 HOURS 59 MIN",
@@ -128,11 +128,15 @@ export async function mockShell(page: Page, initial: Partial<Current> = {}, entr
           case "activity_for_weeks": return structuredClone(activity);
           case "settings_state": return {
             providersAtOnce: current.providersAtOnce, providers, saveError: shell.saveError,
-            general: { launchAtLogin: false, hoverPill: true, floating: false, resetNotifications: true, balanceAlerts: true },
+            general: { launchAtLogin: false, hoverPill: true, floating: false, holiday: current.holiday, resetNotifications: true, balanceAlerts: true },
             deepseek: { lowBalance: null, keyHint: null, fake: true, currency: "USD" },
             shortcuts: [{ id: "dashboard", title: "Dashboard", text: "Ctrl+Alt+L", off: false, failed: false, isDefault: true, defaultText: "Ctrl+Alt+L" }],
             updates: { ...current.update, available: current.update.version, version: current.version, autoCheck: true, status: "Checked just now" },
           };
+          case "set_holiday_decor":
+            current.holiday.enabled = Boolean(args.enabled);
+            shell.emit("holiday", current.holiday);
+            break;
           case "connect_provider":
             shell.emit("settings-changed");
             if (shell.failConnection) throw new Error("Please check your connection");

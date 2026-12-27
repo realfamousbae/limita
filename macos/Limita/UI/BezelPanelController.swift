@@ -51,13 +51,17 @@ final class BezelPanelController {
         }
     }
 
-    /// The dashboard widens while the prime-time badge or the update button needs more
-    /// room than the columns.
-    static func expandedSize(services: Int, primeTime: PrimeTimeNotice? = nil, updateButton: Bool = false) -> CGSize {
+    /// The dashboard widens while the prime-time badge, the update button or the snowflake
+    /// button needs more room than the columns.
+    static func expandedSize(
+        services: Int, primeTime: PrimeTimeNotice? = nil, updateButton: Bool = false, holidayButton: Bool = false
+    ) -> CGSize {
         guard services > 0 else { return CGSize(width: 300, height: 210) }
         var width = columnWidth * CGFloat(services) + CGFloat(services - 1)
-        if primeTime != nil || updateButton {
-            width = max(width, ExpandedView.headerWidth(primeTime: primeTime, updateButton: updateButton).rounded(.up))
+        if primeTime != nil || updateButton || holidayButton {
+            width = max(width, ExpandedView.headerWidth(
+                primeTime: primeTime, updateButton: updateButton, holidayButton: holidayButton
+            ).rounded(.up))
         }
         return CGSize(width: width, height: estimatedExpandedHeight)
     }
@@ -214,7 +218,8 @@ final class BezelPanelController {
         let capacity = Int((workWidth - railWidth + 1) / (Self.columnWidth + 1))
         let visible = min(requested, max(1, capacity))
         var size = Self.expandedSize(
-            services: visible, primeTime: store.primeTimeNotice, updateButton: store.updater.available != nil
+            services: visible, primeTime: store.primeTimeNotice, updateButton: store.updater.available != nil,
+            holidayButton: store.isHolidaySeason
         )
         size.width = min(max(1, workWidth), size.width + railWidth)
         model.visibleProviders = visible
@@ -246,13 +251,14 @@ final class BezelPanelController {
     }
 
     /// Resizes the open panel when a service is connected or disconnected, when
-    /// peak hours start or end, or when an update button appears.
+    /// peak hours start or end, or when the update or the snowflake button comes or goes.
     private func observeServices() {
         withObservationTracking {
             _ = store.enabledServices
             _ = store.providersAtOnce
             _ = store.primeTimeServices
             _ = store.updater.available
+            _ = store.isHolidaySeason
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 self?.relayout()

@@ -20,6 +20,7 @@ use std::time::Duration;
 use chrono::{Local, Utc};
 use limita_core::activity;
 use activity_cache::ActivityCache;
+use limita_core::holiday::Holiday;
 use limita_core::hotkeys::{HotKeyAction, HotKeyBinding};
 use limita_core::store::Store;
 use limita_core::{deepseek_live, prime_time, view, Service, ServiceKind};
@@ -48,6 +49,7 @@ struct Current {
     providers_at_once: Option<usize>,
     hover_pill: bool,
     floating: bool,
+    holiday: Holiday,
     /// Shown next to the app name, so a screenshot tells which version it is.
     version: String,
     view: view::PanelView,
@@ -61,6 +63,7 @@ fn current(app: AppHandle, panel: State<'_, Arc<Panel>>, store: State<'_, Store>
         providers_at_once: store.settings().providers_at_once(),
         hover_pill: panel.hover_pill(),
         floating: panel.floating(),
+        holiday: store.settings().holiday(Local::now().date_naive()),
         version: app.package_info().version.to_string(),
         view: view::dashboard(&store.snapshot(), Utc::now(), &store.settings().collapsed_meters()),
         update: updater.view(),
@@ -227,6 +230,13 @@ fn set_providers_at_once(count: Option<usize>, app: AppHandle, store: State<'_, 
     store.settings().set_providers_at_once(count);
     let _ = app.emit_to(panel::WINDOW, "providers-at-once", store.settings().providers_at_once());
     settings_window::changed(&app);
+}
+
+/// The winter look, from its button in the dashboard or from Settings.
+#[tauri::command(async)]
+fn set_holiday_decor(enabled: bool, app: AppHandle, store: State<'_, Store>) {
+    store.settings().set_holiday_decor(enabled);
+    let _ = app.emit("holiday", store.settings().holiday(Local::now().date_naive()));
 }
 
 #[tauri::command(async)]
@@ -520,6 +530,8 @@ fn run_view_loop(app: AppHandle, store: Store, tray: Arc<Tray>, changes: mpsc::R
             if mode != panel::Mode::Hidden {
                 let view = view::dashboard(&snapshot, now, &store.settings().collapsed_meters());
                 let _ = app.emit_to(panel::WINDOW, "view", view);
+                // A floating dashboard stays open over the first and last day of the season.
+                let _ = app.emit_to(panel::WINDOW, "holiday", store.settings().holiday(Local::now().date_naive()));
                 if mode == panel::Mode::Dashboard && store.settings().activity_expanded() {
                     let latest = snapshot.enabled.iter().copied()
                         .filter(|s| s.kind() == ServiceKind::Balance)
@@ -605,6 +617,7 @@ pub fn run() {
             settings_state,
             set_hover_pill,
             set_providers_at_once,
+            set_holiday_decor,
             set_floating,
             set_launch_at_login,
             set_reset_notifications,

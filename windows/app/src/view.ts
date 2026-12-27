@@ -31,11 +31,18 @@ export interface UpdateView {
   error: string | null;
 }
 
+/** The winter look (`holiday.rs`): out of season there is neither snow nor its button. */
+export interface Holiday {
+  inSeason: boolean;
+  enabled: boolean;
+}
+
 export interface Current extends Presentation {
   version: string;
   providersAtOnce: number | null;
   hoverPill: boolean;
   floating: boolean;
+  holiday: Holiday;
   view: PanelView;
   update: UpdateView;
 }

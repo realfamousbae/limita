@@ -19,6 +19,7 @@ enum HoverArea: String, CaseIterable {
 struct ServiceSettings: @unchecked Sendable {
     static let enabledKey = "enabledServices"
     static let hoverKey = "hoverPillEnabled"
+    static let holidayDecorKey = "holidayDecorEnabled"
     static let collapsedKey = "collapsedMeters"
     static let floatingKey = "floatingWindowEnabled"
     static let floatingOriginKey = "floatingWindowOrigin"
@@ -55,6 +56,13 @@ struct ServiceSettings: @unchecked Sendable {
     var hoverEnabled: Bool {
         get { defaults.object(forKey: Self.hoverKey) as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: Self.hoverKey) }
+    }
+
+    /// Whether the winter look shows in its season (`HolidaySeason`). On unless turned off;
+    /// the choice is kept for the next winter.
+    var holidayDecorEnabled: Bool {
+        get { defaults.object(forKey: Self.holidayDecorKey) as? Bool ?? true }
+        nonmutating set { defaults.set(newValue, forKey: Self.holidayDecorKey) }
     }
 
     var providersAtOnce: Int? {
