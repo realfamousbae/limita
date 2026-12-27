@@ -9,7 +9,7 @@ This file lists every known difference between the two, so the Windows port can 
 How to read it:
 
 - **Notes** starts with a status: **Same** (equivalent behaviour, listed so nobody re-checks it), **Differs** (both have it, but not alike), **Missing on Windows**, **Missing on macOS**, or **Platform-specific** (follows from the operating system and needs no port).
-- Code references use file paths and a symbol, constant or string to search for. The comparison describes version 0.30.0. Historical measurements cite the changes that produced them.
+- Code references use file paths and a symbol, constant or string to search for. The comparison describes version 0.30.1. Historical measurements cite the changes that produced them.
 - A few facts could not be verified from this repository (they live in a third-party crate) and are marked *unverified*.
 
 ## Contents
