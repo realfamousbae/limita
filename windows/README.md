@@ -127,5 +127,7 @@ The webview only renders what `core/src/view.rs` produces, so wording, threshold
 formatting are unit-tested in Rust. `npm run sidecar` builds `limita-cli`, and on
 Windows the `limita` command from `../cli`, into `app/src-tauri/binaries/`, where the installer
 picks them up. The command needs Perl and a C compiler for its bundled OpenSSL and SQLCipher.
+Git Bash's own Perl is incomplete: from there, set `OPENSSL_SRC_PERL` to a full one such as
+Strawberry Perl.
 
 CI (`.github/workflows/windows.yml`) checks versions, runs Rust, provider and UI tests and checks an NSIS upgrade on a hosted Windows runner.

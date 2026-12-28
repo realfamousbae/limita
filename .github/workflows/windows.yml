@@ -93,6 +93,8 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ (github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.sign)) && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+          # Git Bash puts its own, incomplete Perl first; OpenSSL needs the whole one.
+          OPENSSL_SRC_PERL: C:/Strawberry/perl/bin/perl.exe
         run: |
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
             npm run tauri build -- --config '{"bundle":{"createUpdaterArtifacts":true}}'
