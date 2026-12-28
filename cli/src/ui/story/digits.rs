@@ -1,8 +1,8 @@
 use super::*;
 
-// Bitmap rows for 0–9, colon and percent. The narrower alphabet keeps a full
+// Bitmap rows for 0–9, colon, percent and a decimal mark. The narrower alphabet keeps a full
 // time or a long line count legible even when only five rows are available.
-const REGULAR: [[u8; 7]; 12] = [
+const REGULAR: [[u8; 7]; 13] = [
     [14, 17, 17, 17, 17, 17, 14],
     [4, 12, 4, 4, 4, 4, 14],
     [14, 17, 1, 2, 4, 8, 31],
@@ -15,9 +15,10 @@ const REGULAR: [[u8; 7]; 12] = [
     [14, 17, 17, 15, 1, 1, 14],
     [0, 0, 4, 0, 4, 0, 0],
     [25, 25, 2, 4, 8, 19, 19],
+    [0, 0, 0, 0, 0, 12, 12],
 ];
 
-const COMPACT: [[u8; 5]; 12] = [
+const COMPACT: [[u8; 5]; 13] = [
     [7, 5, 5, 5, 7],
     [2, 6, 2, 2, 7],
     [7, 1, 7, 4, 7],
@@ -30,6 +31,7 @@ const COMPACT: [[u8; 5]; 12] = [
     [7, 5, 7, 1, 7],
     [0, 2, 0, 2, 0],
     [5, 1, 2, 4, 5],
+    [0, 0, 0, 0, 2],
 ];
 
 const COMPACT_ROWS: u16 = 5;
@@ -65,7 +67,13 @@ impl<'a> Digits<'a> {
     pub fn draw(&self, frame: &mut Frame, area: Rect, color: Color, elapsed_ms: u128) {
         let line = |row| Rect::new(area.x, area.y + row, area.width, 1);
         if self.scale == 0 {
-            let text = Line::from(number(self.value)).centered().fg(color).bold();
+            let whole = self.value.bytes().all(|symbol| symbol.is_ascii_digit());
+            let value = if whole {
+                number(self.value)
+            } else {
+                self.value.to_owned()
+            };
+            let text = Line::from(value).centered().fg(color).bold();
             frame.render_widget(text, line(self.height / 2));
             return;
         }
@@ -107,6 +115,7 @@ impl<'a> Digits<'a> {
         let digit = match symbol {
             b':' => 10,
             b'%' => 11,
+            b'.' | b',' => 12,
             _ => usize::from(symbol - b'0'),
         };
 

@@ -8,8 +8,9 @@ CLI="$(cd "$(dirname "$0")/../../cli" && pwd)"
 CONTENTS="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH"
 HELPER="$CONTENTS/Helpers/limita"
 
-# Xcode started from the Dock does not have the shell's PATH.
-export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/opt/homebrew/opt/rustup/bin:/usr/local/bin:/usr/local/opt/rustup/bin:$PATH"
+# Xcode started from the Dock does not have the shell's PATH. Its own PATH is left out: it
+# starts with a bare `cc` that, unlike /usr/bin/cc, does not know where the SDK is.
+export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/opt/homebrew/opt/rustup/bin:/usr/local/bin:/usr/local/opt/rustup/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 if ! command -v cargo >/dev/null; then
     if [ "$CONFIGURATION" = Release ]; then
         echo "error: Rust is needed to build the limita command: https://rustup.rs" >&2
@@ -32,10 +33,13 @@ for arch in $TARGET_ARCHS; do
         x86_64) triple=x86_64-apple-darwin ;;
         *) echo "error: unknown architecture $arch" >&2; exit 1 ;;
     esac
-    # Xcode's own variables confuse the C compiler checks of some crates.
+    # Xcode's own variables confuse the C compiler checks of some crates. The flag keeps the
+    # builder's home folder out of the program.
     if ! (cd "$CLI" && env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" \
         ${CARGO_HOME:+CARGO_HOME="$CARGO_HOME"} ${RUSTUP_HOME:+RUSTUP_HOME="$RUSTUP_HOME"} \
         ${DEVELOPER_DIR:+DEVELOPER_DIR="$DEVELOPER_DIR"} \
+        CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=~" \
+        SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
         MACOSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" \
         cargo build --locked --quiet --target "$triple" ${FLAGS[@]+"${FLAGS[@]}"}); then
         echo "error: the limita command did not build; if Rust lacks this architecture, run: rustup target add $triple" >&2

@@ -19,7 +19,8 @@ user="$(stat -f %Su /dev/console)"
 uid="$(id -u "$user" 2>/dev/null || echo 0)"
 if [ "$uid" -ge 500 ]; then
     # The update button replaces the app as the user, without a password.
-    chown -R "$user" "$app"
+    # Links are not followed: this runs as root.
+    chown -RhP "$user" "$app"
     # Not for `sudo installer`, which may run without anyone at the screen.
     if [ -z "${COMMAND_LINE_INSTALL:-}" ]; then
         launchctl asuser "$uid" sudo -u "$user" open "$app"

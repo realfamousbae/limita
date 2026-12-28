@@ -163,23 +163,7 @@ fn weekday_name(app: &App, index: usize) -> &'static str {
 
 fn ai_tokens(app: &App) -> Option<Chapter> {
     let usage = app.ai_usage()?;
-    // A big number has no room for a fraction, so billions start where it stays precise.
-    let (count, unit) = match usage.tokens {
-        10_000_000_000.. => (
-            (usage.tokens + 500_000_000) / 1_000_000_000,
-            app.t("млрд токенов", "billion tokens"),
-        ),
-        1_000_000.. => (
-            (usage.tokens + 500_000) / 1_000_000,
-            app.t("млн токенов", "million tokens"),
-        ),
-        1_000.. => (
-            (usage.tokens + 500) / 1_000,
-            app.t("тыс. токенов", "thousand tokens"),
-        ),
-        tokens => (tokens, app.t("токенов", "tokens")),
-    };
-
+    let (count, unit) = short_tokens(app, usage.tokens);
     let mut detail = vec![number(usage.tokens)];
     detail.extend(usage.model);
     if let Some(hour) = usage.peak_hour {
@@ -196,11 +180,30 @@ fn ai_tokens(app: &App) -> Option<Chapter> {
     };
     Some(Chapter {
         heading: app.t("Работа с ИИ за тот же период", "AI use in the same period"),
-        number: count.to_string(),
+        number: count,
         unit: unit.into(),
         detail: detail.join("   /   "),
         note: note.into(),
     })
+}
+
+/// "19,5" and "млрд токенов". A long row of digits before "million" is easy to misread, so
+/// three are the most.
+fn short_tokens(app: &App, tokens: u64) -> (String, &'static str) {
+    let (size, unit) = match tokens {
+        999_500_000.. => (1_000_000_000, app.t("млрд токенов", "billion tokens")),
+        1_000_000.. => (1_000_000, app.t("млн токенов", "million tokens")),
+        1_000.. => (1_000, app.t("тыс. токенов", "thousand tokens")),
+        _ => return (tokens.to_string(), app.t("токенов", "tokens")),
+    };
+
+    let tenths = (tokens + size / 20) / (size / 10);
+    let count = if tenths >= 1_000 || tenths.is_multiple_of(10) {
+        ((tokens + size / 2) / size).to_string()
+    } else {
+        format!("{}{}{}", tenths / 10, app.t(",", "."), tenths % 10)
+    };
+    (count, unit)
 }
 
 fn long_date(app: &App, day: Date) -> String {
@@ -342,4 +345,27 @@ fn language_note(app: &App, total: u64) -> String {
     let share = 100.0 * *count as f64 / total.max(1) as f64;
 
     format!("{label} {language}   /   {share:.1}%")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn large_token_counts_stay_short() {
+        let mut app = App::isolated();
+        let mut check = |english: bool, tokens: u64, expected: &str| {
+            app.settings.english = english;
+            let (count, unit) = short_tokens(&app, tokens);
+            assert_eq!(format!("{count} {unit}"), expected);
+        };
+        check(false, 19_466_300_000, "19,5 млрд токенов");
+        check(true, 19_466_300_000, "19.5 billion tokens");
+        check(false, 1_665_200_000, "1,7 млрд токенов");
+        check(false, 999_600_000, "1 млрд токенов");
+        check(false, 999_400_000, "999 млн токенов");
+        check(false, 423_400_000, "423 млн токенов");
+        check(false, 3_500_000, "3,5 млн токенов");
+        check(false, 700, "700 токенов");
+    }
 }
