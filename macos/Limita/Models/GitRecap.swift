@@ -33,7 +33,7 @@ struct GitSummary: Decodable, Equatable, Sendable {
     let directories: [Int?]
 }
 
-/// The Git view's numbers for the days a period shows.
+/// The Git view's numbers for a period, or for one day of it.
 struct GitReport: Equatable {
     struct Row: Equatable {
         let name: String
@@ -41,10 +41,6 @@ struct GitReport: Equatable {
         let tokens: Int
     }
 
-    let today: GitDay
-    let thisWeek: GitDay
-    /// Days in a row with commits, up to today, or yesterday if today has none yet.
-    let streak: Int
     let total: GitDay
     /// Most commits first, then most tokens.
     let projects: [Row]
@@ -52,25 +48,31 @@ struct GitReport: Equatable {
     /// Tokens spent in folders that belong to no project lcommit-recap knows.
     let otherTokens: Int
 
-    /// `requested` is the list of folders the summary was asked about.
+    /// Days with commits.
+    let activeDays: Int
+    /// The longest run of days with commits.
+    let bestStreak: Int
+    /// Projects with commits.
+    let activeProjects: Int
+
+    /// `requested` is the list of folders the summary was asked about; `keys` are the days
+    /// to count, without gaps.
     init(
         summary: GitSummary, requested: [String], tokens: ActivityReader.DirectoryTokens, period keys: [DayKey],
-        maxProjects: Int = 5, now: Date = Date(), calendar: Calendar = .activity
+        maxProjects: Int = 5
     ) {
-        let formatter = DayKeys.formatter(timeZone: calendar.timeZone)
-        let midnight = calendar.startOfDay(for: now)
-        func day(_ daysAgo: Int) -> GitDay {
-            let date = calendar.date(byAdding: .day, value: -daysAgo, to: midnight)!
-            return summary.days[formatter.string(from: date)] ?? GitDay()
+        var active = 0, run = 0, best = 0
+        for key in keys.sorted() {
+            if (summary.days[key]?.commits ?? 0) > 0 {
+                active += 1
+                run += 1
+                best = max(best, run)
+            } else {
+                run = 0
+            }
         }
-
-        today = day(0)
-        let weekday = (calendar.component(.weekday, from: midnight) + 5) % 7 // Monday = 0
-        thisWeek = (0...weekday).map(day).reduce(GitDay(), +)
-        let first = today.commits > 0 ? 0 : 1
-        var length = 0
-        while day(first + length).commits > 0 { length += 1 }
-        streak = length
+        activeDays = active
+        bestStreak = best
 
         func sum(_ days: [DayKey: GitDay]) -> GitDay {
             keys.compactMap { days[$0] }.reduce(GitDay(), +)
@@ -96,6 +98,7 @@ struct GitReport: Equatable {
             .sorted {
                 ($0.total.commits, $0.tokens, $1.name) > ($1.total.commits, $1.tokens, $0.name)
             }
+        activeProjects = rows.filter { $0.total.commits > 0 }.count
         projects = Array(rows.prefix(maxProjects))
         hiddenProjects = rows.count - projects.count
     }

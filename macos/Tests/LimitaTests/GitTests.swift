@@ -75,26 +75,41 @@ final class GitTests: XCTestCase {
             "/app": ["2026-12-27": 100, "2026-10-01": 9], "/app/src": ["2026-12-26": 20],
             "/t": ["2026-12-27": 5], "/tmp": ["2026-12-27": 7], "/new": ["2026-12-27": 1],
         ]
-        var calendar = Calendar.activity
-        calendar.timeZone = utc
-        // Monday, nothing committed yet: the streak through Sunday still stands.
-        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-28T11:00:00Z"))
-        let report = GitReport(
-            summary: summary, requested: ["/app", "/app/src", "/t", "/tmp"], tokens: tokens,
-            period: (22...28).map { "2026-12-\($0)" }, now: now, calendar: calendar
-        )
-        XCTAssertEqual(report.today, GitDay())
-        XCTAssertEqual(report.thisWeek, GitDay())
-        XCTAssertEqual(report.streak, 2)
-        XCTAssertEqual(report.total, day(7))
-        XCTAssertEqual(report.projects.map(\.name), ["app", "site", "tokens-only"])
-        XCTAssertEqual(report.projects.map(\.tokens), [120, 0, 5])
-        XCTAssertEqual(report.otherTokens, 8, "a folder without a project, and one not asked about yet")
-        XCTAssertEqual(report.hiddenProjects, 0)
+        func report(_ keys: [DayKey]) -> GitReport {
+            GitReport(summary: summary, requested: ["/app", "/app/src", "/t", "/tmp"], tokens: tokens, period: keys)
+        }
+        let period = report((22...28).map { "2026-12-\($0)" })
+        XCTAssertEqual(period.total, day(7))
+        XCTAssertEqual(period.activeDays, 3)
+        XCTAssertEqual(period.bestStreak, 2, "the 25th breaks the run")
+        XCTAssertEqual(period.activeProjects, 2)
+        XCTAssertEqual(period.projects.map(\.name), ["app", "site", "tokens-only"])
+        XCTAssertEqual(period.projects.map(\.tokens), [120, 0, 5])
+        XCTAssertEqual(period.otherTokens, 8, "a folder without a project, and one not asked about yet")
+        XCTAssertEqual(period.hiddenProjects, 0)
 
-        let sunday = GitReport(summary: summary, requested: [], tokens: [:], period: [], now: now - 86_400, calendar: calendar)
-        XCTAssertEqual(sunday.today.commits, 2)
-        XCTAssertEqual(sunday.thisWeek.commits, 7)
+        let one = report(["2026-12-27"])
+        XCTAssertEqual(one.total, day(2))
+        XCTAssertEqual(one.activeProjects, 1)
+        XCTAssertEqual(one.projects.map(\.name), ["app", "tokens-only"])
+        XCTAssertEqual(one.projects.map(\.tokens), [100, 5])
+
+        let idle = report(["2026-12-25"])
+        XCTAssertEqual(idle.total, GitDay())
+        XCTAssertEqual([idle.activeDays, idle.bestStreak, idle.projects.count, idle.otherTokens], [0, 0, 0, 0])
+    }
+
+    func testBestStreakCrossesMonths() {
+        let one = GitDay(commits: 1, added: 0, deleted: 0)
+        let keys = ["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03"]
+        let summary = GitSummary(
+            version: 1, generatedAt: Date(), partial: false,
+            days: ["2026-11-29": one, "2026-11-30": one, "2026-12-01": one, "2026-12-03": one],
+            projects: [], directories: []
+        )
+        let report = GitReport(summary: summary, requested: [], tokens: [:], period: keys.reversed())
+        XCTAssertEqual(report.bestStreak, 3)
+        XCTAssertEqual(report.activeDays, 4)
     }
 
     func testTokensByFolderAreCountedOnceAndStayOutOfTheHistoryFile() throws {
@@ -194,5 +209,9 @@ final class GitTests: XCTestCase {
         XCTAssertEqual(GitSection.short(12_340), "12.3K")
         XCTAssertEqual(GitSection.short(4_500_000), "4.5M")
         XCTAssertEqual(GitSection.commits(1), "1 commit")
+        XCTAssertEqual(GitSection.share(1, of: 4), "25%")
+        XCTAssertEqual(GitSection.share(1, of: 500), "<1%")
+        XCTAssertEqual(GitSection.share(0, of: 500), "0%")
+        XCTAssertEqual(GitSection.share(0, of: 0), "—")
     }
 }

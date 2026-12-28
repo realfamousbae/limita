@@ -115,6 +115,7 @@ private struct ProviderSettings: View {
 
     var body: some View {
         Form {
+            Section { GitSettings(store: store) }
             ForEach(Service.allCases) { service in
                 Section {
                     ProviderHeader(store: store, service: service)
@@ -136,7 +137,6 @@ private struct ProviderSettings: View {
                     }
                 }
             }
-            Section { GitSettings(store: store) }
         }
         .formStyle(.grouped)
     }

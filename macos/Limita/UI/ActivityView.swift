@@ -194,6 +194,8 @@ struct ActivityCalendar: View {
     let accent: Color
     var chipText: (ActivityGrid.Day) -> String = { TokenFormat.count($0.tokens) }
     var dayDetails: ((ActivityGrid.Day) -> String?)?
+    /// For an owner that shows the hovered day itself; nil when the pointer leaves.
+    var onHover: ((ActivityGrid.Day?) -> Void)?
     let onWidthChange: (CGFloat) -> Void
 
     @State private var hovered: ActivityGrid.Day?
@@ -203,7 +205,7 @@ struct ActivityCalendar: View {
             ActivityGraph(grid: grid, accent: accent, hovered: $hovered,
                           chipText: chipText, onWidthChange: onWidthChange)
             HStack(spacing: 8) {
-                Text(hovered.map(Self.dateText) ?? "")
+                Text(onHover == nil ? hovered.map(Self.dateText) ?? "" : "")
                     .caption()
                     .lineLimit(1)
                 Spacer(minLength: 0)
@@ -216,6 +218,7 @@ struct ActivityCalendar: View {
             }
         }
         .onChange(of: grid.layout) { hovered = nil }
+        .onChange(of: hovered?.key) { onHover?(hovered) }
     }
 
     static func dateText(_ day: ActivityGrid.Day) -> String {
