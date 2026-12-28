@@ -48,14 +48,6 @@ impl App {
     }
 
     pub(super) fn change_setting(&mut self, change: Setting) {
-        if matches!(change, Setting::AutomaticUpdates) && self.updater.offline {
-            self.notice = Some(self.t(
-                "Сеть отключена ключом --offline",
-                "Networking disabled by --offline",
-            ));
-            return;
-        }
-
         let settings = &mut self.settings;
         match change {
             Setting::RemoveRoot(index) => {
@@ -67,10 +59,9 @@ impl App {
 
             Setting::Language => settings.english = !settings.english,
             Setting::Motion => settings.reduced_motion = !settings.reduced_motion,
-            Setting::Limita => settings.limita_disabled = !settings.limita_disabled,
+            Setting::Tokens => settings.tokens_disabled = !settings.tokens_disabled,
             Setting::Files => settings.all_files = !settings.all_files,
             Setting::Theme => settings.theme = settings.theme.next_mode(),
-            Setting::AutomaticUpdates => settings.updates.disabled = !settings.updates.disabled,
         }
 
         self.reload();
@@ -80,10 +71,6 @@ impl App {
         if self.settings.roots.is_empty() {
             self.notice = Some(self.t("Добавьте папку", "Add a folder"));
             return;
-        }
-
-        if !self.updater.offline {
-            self.settings.updates.disclosed = true;
         }
 
         let settings = self.settings.clone();
@@ -101,7 +88,7 @@ impl App {
             self.author = Author::from_settings(&settings);
         }
 
-        self.load_activity();
+        self.refresh_tokens();
         self.menus.clear();
         self.preview.clear();
         if rescan {

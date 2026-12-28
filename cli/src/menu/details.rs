@@ -67,7 +67,6 @@ impl App {
             ("[ ]", "Файлы в diff", "Files in diff"),
             ("Space", "Истории · ← →", "Stories · ← →"),
             ("R", "Сканировать Git", "Rescan Git"),
-            ("U", "Обновления", "Updates"),
             ("I", "Источники данных", "Data sources"),
             ("S", "Настройки", "Settings"),
             ("L", "Язык в настройках", "Settings language"),

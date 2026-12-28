@@ -6,7 +6,6 @@ mod diff;
 mod explore;
 mod palette;
 mod story;
-mod updates;
 
 use ratatui::prelude::*;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
@@ -196,9 +195,6 @@ pub fn draw(frame: &mut Frame, app: &App) {
     }
 
     draw_workspace(frame, app, full, ink);
-    if let Some(panel) = app.updater.panel {
-        updates::draw(frame, app, full, ink, panel);
-    }
 }
 
 fn draw_workspace(frame: &mut Frame, app: &App, full: Rect, ink: Ink) {

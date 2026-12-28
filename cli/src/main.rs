@@ -2,13 +2,12 @@ mod app;
 mod export;
 mod git;
 mod keys;
-mod limita;
 mod menu;
 mod model;
 mod patch;
 mod stats;
+mod tokens;
 mod ui;
-mod updates;
 mod vault;
 mod viewer;
 
@@ -18,11 +17,10 @@ use std::time::Duration;
 
 use crossterm::event::{self, Event, KeyEventKind};
 
-const HELP: &str = "lcommit-recap [--memory] [--offline]
-lcommit-recap export --json
+const HELP: &str = "limita [--memory]
+limita export --json
 
 --memory   Skip the credential store and database
---offline  Disable network access and release links
 --version  Print version
 
 export --json  Print daily commit counts and repository names for local tools";
@@ -30,14 +28,13 @@ export --json  Print daily commit counts and repository names for local tools";
 #[derive(Default)]
 struct Options {
     memory: bool,
-    offline: bool,
 }
 
 fn parse_options() -> Option<Options> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if let [argument] = args.as_slice() {
         if argument == "--version" || argument == "-V" {
-            println!("lcommit-recap {}", env!("CARGO_PKG_VERSION"));
+            println!("limita {}", env!("CARGO_PKG_VERSION"));
             return None;
         }
 
@@ -51,7 +48,6 @@ fn parse_options() -> Option<Options> {
     for argument in args {
         match argument.to_str() {
             Some("--memory") => options.memory = true,
-            Some("--offline") => options.offline = true,
             _ => {
                 println!("{HELP}");
                 std::process::exit(2);
@@ -82,18 +78,11 @@ fn main() -> io::Result<ExitCode> {
         eprintln!("Ошибка приложения / Application error.");
     }));
 
-    let mut app = app::App::new(options.memory, options.offline);
+    let mut app = app::App::new(options.memory);
     let mut terminal = ratatui::init();
     let result = run(&mut terminal, &mut app);
     ratatui::restore();
     result?;
-
-    // Release the credential store and database lock before replacing the process.
-    let handoff = app.updater.handoff.take();
-    drop(app);
-    if let Some(package) = handoff {
-        package.install(options.memory)?;
-    }
 
     Ok(ExitCode::SUCCESS)
 }

@@ -140,7 +140,7 @@ fn write_reopen_and_erase(root: &Path, account: &str) -> Result<(), ()> {
 
     let reopened = Vault::open_at(root, load)?;
     let loaded = reopened.load()?;
-    reopened.erase_with(|| keychain::delete(account))?;
+    reopened.erase_with(|| keychain::delete(SERVICE, account))?;
 
     if loaded.len() != 1 || loaded[0].repo.common != Path::new("sample") {
         return Err(());
@@ -155,16 +155,16 @@ fn disposable_keychain_roundtrip() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().join("vault");
 
-    assert!(keychain::read(&account).unwrap().is_none());
+    assert!(keychain::read(SERVICE, &account).unwrap().is_none());
     assert!(secret(&account, false).is_err());
 
     let result = write_reopen_and_erase(&root, &account);
     if result.is_err() {
-        let _ = keychain::delete(&account);
+        let _ = keychain::delete(SERVICE, &account);
     }
 
     assert!(result.is_ok());
-    assert!(keychain::read(&account).unwrap().is_none());
+    assert!(keychain::read(SERVICE, &account).unwrap().is_none());
     assert!(!root.join(DATABASE).exists());
 }
 
@@ -219,4 +219,85 @@ fn a_session_waits_for_a_short_export() {
     });
     assert!(Vault::open_within(&root, SESSION_WAIT, fixture_key).is_ok());
     reader.join().unwrap();
+}
+
+fn old_vault(root: &Path) -> Vault {
+    let mut old = Vault::open_at(root, fixture_key).unwrap();
+    let settings = Settings {
+        roots: vec!["old-root".into()],
+        ..Settings::default()
+    };
+    old.save_settings(&settings).unwrap();
+    old.save(&snapshot("old-repo")).unwrap();
+    old
+}
+
+fn new_key(_: bool) -> Result<Key, ()> {
+    Ok(Key::new(vec![46; KEY_BYTES]))
+}
+
+#[test]
+fn moves_the_old_settings_once_and_keeps_the_original() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (old, new) = (tmp.path().join("old"), tmp.path().join("new"));
+    drop(old_vault(&old));
+
+    let mut vault = Vault::open_at(&new, new_key).unwrap();
+    vault.adopt(&old, BRIEF_WAIT, fixture_key).unwrap();
+    drop(vault);
+
+    let mut vault = Vault::open_at(&new, new_key).unwrap();
+    let mut settings = vault.settings().unwrap().unwrap();
+    assert_eq!(settings.roots, [PathBuf::from("old-root")]);
+    assert_eq!(vault.load().unwrap().len(), 1);
+
+    settings.roots = vec!["changed".into()];
+    vault.save_settings(&settings).unwrap();
+    vault.adopt(&old, BRIEF_WAIT, |_| panic!()).unwrap();
+    let kept = vault.settings().unwrap().unwrap();
+    assert_eq!(kept.roots, [PathBuf::from("changed")]);
+
+    let original = Vault::open_at(&old, fixture_key).unwrap();
+    assert!(original.settings().unwrap().is_some());
+    assert_eq!(original.load().unwrap().len(), 1);
+}
+
+#[test]
+fn an_open_or_interrupted_old_vault_is_moved_on_a_later_start() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (old, new) = (tmp.path().join("old"), tmp.path().join("new"));
+    let running = old_vault(&old);
+
+    let mut vault = Vault::open_at(&new, new_key).unwrap();
+    assert!(vault.adopt(&old, BRIEF_WAIT, fixture_key).is_err());
+    assert!(vault.settings().unwrap().is_none());
+    drop(running);
+
+    // A failure half way must leave nothing behind that looks like a finished move.
+    let trigger = "CREATE TRIGGER stop BEFORE INSERT ON settings
+                   BEGIN SELECT RAISE(ABORT, 'stop'); END";
+    vault.db.execute_batch(trigger).unwrap();
+    assert!(vault.adopt(&old, BRIEF_WAIT, fixture_key).is_err());
+    assert!(vault.settings().unwrap().is_none());
+    assert!(vault.load().unwrap().is_empty());
+
+    vault.db.execute_batch("DROP TRIGGER stop").unwrap();
+    vault.adopt(&old, BRIEF_WAIT, fixture_key).unwrap();
+    assert!(vault.settings().unwrap().is_some());
+}
+
+#[test]
+fn an_unreadable_old_vault_does_not_block_a_new_start() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (old, new) = (tmp.path().join("old"), tmp.path().join("new"));
+    drop(old_vault(&old));
+
+    let mut vault = Vault::open_at(&new, new_key).unwrap();
+    vault.adopt(&old, BRIEF_WAIT, |_| Err(())).unwrap();
+    vault.adopt(&old, BRIEF_WAIT, new_key).unwrap();
+    assert!(vault.settings().unwrap().is_none());
+
+    let missing = tmp.path().join("missing");
+    vault.adopt(&missing, BRIEF_WAIT, fixture_key).unwrap();
+    assert!(!missing.exists());
 }

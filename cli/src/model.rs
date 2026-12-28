@@ -76,16 +76,14 @@ pub struct Settings {
     pub english: bool,
     pub all_files: bool,
     pub reduced_motion: bool,
-    #[serde(default)]
-    pub limita_disabled: bool,
+    #[serde(default, alias = "limita_disabled")]
+    pub tokens_disabled: bool,
     #[serde(default)]
     pub theme: Theme,
     #[serde(default)]
     pub palette: Palette,
     #[serde(default)]
     pub diff_line_limit: Option<NonZeroUsize>,
-    #[serde(default)]
-    pub updates: crate::updates::Preferences,
 }
 
 pub const DEFAULT_DIFF_LIMIT: usize = 5_000;

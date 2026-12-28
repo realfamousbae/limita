@@ -25,7 +25,7 @@ def missing_links(document):
             continue
 
         target = (document.parent / destination).resolve()
-        if not target.is_relative_to(ROOT) or not target.exists():
+        if not target.is_relative_to(ROOT.parent) or not target.exists():
             yield f"{relative_name}: invalid local link {destination}"
 
 

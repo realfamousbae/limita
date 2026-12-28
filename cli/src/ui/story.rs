@@ -114,7 +114,7 @@ fn header(frame: &mut Frame, app: &App, area: Rect, ink: Ink, index: usize, page
         Some(span) => date_range(span),
         None => app.t("Всё время", "All time").to_owned(),
     };
-    let brand = "●─╮ lcommit-recap";
+    let brand = "●─╮ Limita CLI";
     let counter = format!("{} / {pages}", index + 1);
 
     let header = Rect::new(area.x, area.y, area.width, 1);

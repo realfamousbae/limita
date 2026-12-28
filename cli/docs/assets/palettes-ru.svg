@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1248" height="712" viewBox="0 0 1248 712" role="img" aria-labelledby="title" xml:lang="ru">
-<title id="title">lcommit-recap · Цветовая палитра</title>
+<title id="title">Limita CLI · Цветовая палитра</title>
 <desc>Иллюстрация на вымышленных данных.</desc>
 <style>
 text {font-family:Menlo,"DejaVu Sans Mono","Liberation Mono",monospace;font-size:20px;white-space:pre;font-variant-ligatures:none}
@@ -11,9 +11,9 @@ text {font-family:Menlo,"DejaVu Sans Mono","Liberation Mono",monospace;font-size
 <circle cx="29" cy="26" r="8" fill="#ff605c"/>
 <circle cx="56" cy="26" r="8" fill="#ffbd44"/>
 <circle cx="83" cy="26" r="8" fill="#00ca4e"/>
-<text x="624" y="32" fill="#afb9d6" text-anchor="middle" style="font-size:17px">lcommit-recap</text>
+<text x="624" y="32" fill="#afb9d6" text-anchor="middle" style="font-size:17px">Limita CLI</text>
 <g transform="translate(24 68)" xml:space="preserve">
-<text x="24" y="19" fill="#d9e2ff" font-weight="bold" textLength="204" lengthAdjust="spacingAndGlyphs">●─╮ lcommit-recap</text>
+<text x="24" y="19" fill="#d9e2ff" font-weight="bold" textLength="168" lengthAdjust="spacingAndGlyphs">●─╮ Limita CLI</text>
 <text x="888" y="19" fill="#b1a2c6" textLength="288" lengthAdjust="spacingAndGlyphs">Локально   SQLCipher  RU</text>
 <text x="24" y="43" fill="#bb9af7" font-weight="bold" textLength="108" lengthAdjust="spacingAndGlyphs">[1] Итоги</text>
 <rect x="24" y="46.32" width="108" height="1.44" fill="#bb9af7" opacity="1"/>

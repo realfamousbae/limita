@@ -56,7 +56,6 @@ impl App {
     pub(super) fn dashboard_key(&mut self, code: KeyCode) {
         match code {
             KeyCode::Char('q') => self.quit = true,
-            KeyCode::Char('u') => self.show_updates(),
             KeyCode::Char('s') => self.open_settings(),
             KeyCode::Char('r') if !self.active() => self.refresh(),
             KeyCode::Char('?' | 'h') | KeyCode::F(1) => self.open(Page::Help),

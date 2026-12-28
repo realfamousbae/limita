@@ -9,15 +9,15 @@ use zeroize::Zeroize;
 
 use crate::vault::{KEY_BYTES, Key};
 
-fn target(account: &str) -> Vec<u16> {
-    format!("lcommit-recap/{account}")
+fn target(service: &str, account: &str) -> Vec<u16> {
+    format!("{service}/{account}")
         .encode_utf16()
         .chain([0])
         .collect()
 }
 
-pub fn read(account: &str) -> Result<Option<Key>, ()> {
-    let name = target(account);
+pub fn read(service: &str, account: &str) -> Result<Option<Key>, ()> {
+    let name = target(service, account);
     let mut entry = null_mut();
 
     // SAFETY: name is NUL-terminated. Credential Manager allocates the record
@@ -53,8 +53,8 @@ unsafe fn copy_key(record: &CREDENTIALW) -> Result<Key, ()> {
     Ok(key)
 }
 
-pub fn write(account: &str, key: &[u8]) -> Result<(), ()> {
-    let mut name = target(account);
+pub fn write(service: &str, account: &str, key: &[u8]) -> Result<(), ()> {
+    let mut name = target(service, account);
     let entry = CREDENTIALW {
         Type: CRED_TYPE_GENERIC,
         TargetName: name.as_mut_ptr(),
@@ -71,11 +71,15 @@ pub fn write(account: &str, key: &[u8]) -> Result<(), ()> {
     Ok(())
 }
 
-pub fn delete(account: &str) -> Result<(), ()> {
-    let name = target(account);
+pub fn delete(service: &str, account: &str) -> Result<(), ()> {
+    let name = target(service, account);
     // SAFETY: the NUL-terminated target outlives the call.
-    if unsafe { CredDeleteW(name.as_ptr(), CRED_TYPE_GENERIC, 0) } == 0 {
-        return Err(());
+    if unsafe { CredDeleteW(name.as_ptr(), CRED_TYPE_GENERIC, 0) } != 0 {
+        return Ok(());
     }
-    Ok(())
+    // SAFETY: GetLastError has no preconditions.
+    if unsafe { GetLastError() } == ERROR_NOT_FOUND {
+        return Ok(());
+    }
+    Err(())
 }

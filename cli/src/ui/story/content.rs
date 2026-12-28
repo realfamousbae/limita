@@ -163,7 +163,12 @@ fn weekday_name(app: &App, index: usize) -> &'static str {
 
 fn ai_tokens(app: &App) -> Option<Chapter> {
     let usage = app.ai_usage()?;
+    // A big number has no room for a fraction, so billions start where it stays precise.
     let (count, unit) = match usage.tokens {
+        10_000_000_000.. => (
+            (usage.tokens + 500_000_000) / 1_000_000_000,
+            app.t("млрд токенов", "billion tokens"),
+        ),
         1_000_000.. => (
             (usage.tokens + 500_000) / 1_000_000,
             app.t("млн токенов", "million tokens"),
@@ -175,21 +180,26 @@ fn ai_tokens(app: &App) -> Option<Chapter> {
         tokens => (tokens, app.t("токенов", "tokens")),
     };
 
-    let mut detail = Vec::new();
-    if let Some(model) = usage.model {
-        detail.push(model);
-    }
+    let mut detail = vec![number(usage.tokens)];
+    detail.extend(usage.model);
     if let Some(hour) = usage.peak_hour {
         detail.push(format!("{} {hour:02}:00", app.t("пик", "peak")));
     }
 
-    let source = app.t("Данные Limita от", "Limita data as of");
+    let note = if usage.complete {
+        app.t("Claude Code и Codex", "Claude Code and Codex")
+    } else {
+        app.t(
+            "Сохранённая история, журналы ещё читаются",
+            "Saved history, still reading the logs",
+        )
+    };
     Some(Chapter {
         heading: app.t("Работа с ИИ за тот же период", "AI use in the same period"),
         number: count.to_string(),
         unit: unit.into(),
         detail: detail.join("   /   "),
-        note: format!("{source} {}", usage.updated),
+        note: note.into(),
     })
 }
 

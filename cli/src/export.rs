@@ -1,4 +1,4 @@
-//! `export --json`: daily totals for other local tools, such as Limita.
+//! `export --json`: daily totals for other local tools, such as the Limita app.
 //!
 //! The output holds counts and short repository names. Paths, addresses, commit
 //! titles and hashes never leave this process, not even in error messages.
@@ -82,11 +82,11 @@ pub fn run() -> ExitCode {
             ExitCode::FAILURE
         }
         Err(Failure::NotConfigured) => {
-            eprintln!("Run lcommit-recap in a terminal and choose folders first.");
+            eprintln!("Run limita in a terminal and choose folders first.");
             ExitCode::from(NOT_CONFIGURED)
         }
         Err(Failure::Unavailable) => {
-            eprintln!("Storage is busy or unavailable. Is lcommit-recap open?");
+            eprintln!("Storage is busy or unavailable. Is limita already open?");
             ExitCode::from(UNAVAILABLE)
         }
     }

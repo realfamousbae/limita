@@ -16,7 +16,7 @@ pub(super) struct Lock {
 
 impl Lock {
     pub fn acquire(root: &Path, wait: Duration) -> Result<Self, ()> {
-        // A fresh Linux account may not have an XDG data directory yet.
+        // On first run Limita's own folder may not exist either.
         DirBuilder::new()
             .mode(0o700)
             .recursive(true)

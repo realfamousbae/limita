@@ -148,7 +148,7 @@ fn check_tab_labels(app: &mut App, width: u16, height: u16) {
         app.tab = tab;
         let output = screen(app, width, height);
 
-        for label in ["lcommit-recap", "[Tab]", "[Enter]", "◆"] {
+        for label in ["Limita CLI", "[Tab]", "[Enter]", "◆"] {
             assert!(output.contains(label), "{output}");
         }
 
@@ -683,10 +683,10 @@ fn preview_limit_is_positive_editable_and_resettable() {
 }
 
 #[test]
-fn limita_adds_a_story_and_a_line_only_for_the_whole_picture() {
+fn tokens_add_a_story_and_a_line_only_for_the_whole_picture() {
     let mut app = example();
     assert_eq!(app.story_pages(), 6);
-    app.activity = Some(crate::limita::sample());
+    app.tokens = Some(crate::tokens::sample());
     assert_eq!(app.story_pages(), 7);
 
     for (width, height) in DASHBOARD_SIZES {
@@ -698,7 +698,7 @@ fn limita_adds_a_story_and_a_line_only_for_the_whole_picture() {
                 output.contains("7 / 7") && output.contains(unit),
                 "{output}"
             );
-            assert!(output.contains("Opus 5.5") && output.contains("2024-12-28"));
+            assert!(output.contains("Opus 5.5") && output.contains("3 500 000"));
             key(&mut app, KeyCode::Right);
             assert!(app.story.is_none());
             check_analysis_navigation(&mut app, width, height);

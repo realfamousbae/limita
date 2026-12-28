@@ -89,7 +89,7 @@ impl App {
     }
 
     pub fn refresh(&mut self) {
-        self.load_activity();
+        self.refresh_tokens();
         let roots = self.settings.roots.clone();
         let excluded = self.settings.excluded.clone();
         let cache = self.data.clone();
@@ -127,7 +127,7 @@ impl App {
         }
 
         // Detail views hold indices into the current snapshots and report.
-        let inspecting = !self.menus.is_empty() || self.story.is_some() || self.updater.visible();
+        let inspecting = !self.menus.is_empty() || self.story.is_some();
         if self.worker.is_none() || inspecting {
             return false;
         }

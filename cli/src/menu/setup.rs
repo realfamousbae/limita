@@ -35,11 +35,6 @@ impl App {
 
         let language = self.t("Язык   Русский  /  EN", "Language   English  /  RU");
         menu.add(language, Cmd::Change(Setting::Language));
-        let updates = self.t("Проверка GitHub · 3 ч", "GitHub checks · 3h");
-        menu.add(
-            format!("{updates}   {}", self.update_status()),
-            Cmd::Change(Setting::AutomaticUpdates),
-        );
 
         for (index, path) in self.settings.roots.iter().enumerate() {
             menu.add(

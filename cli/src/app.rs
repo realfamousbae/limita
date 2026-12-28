@@ -10,10 +10,10 @@ use jiff::civil::{Date, DateTime};
 use jiff::tz::TimeZone;
 use jiff::{Timestamp, Zoned};
 
-use crate::limita::{self, Activity, Usage};
 use crate::menu::{Dialog, Edit, Page};
 use crate::model::*;
-use crate::{stats, updates::Updater, vault::Vault, viewer::Viewer};
+use crate::tokens::{Activity, Tokens, Usage};
+use crate::{stats, vault, vault::Vault, viewer::Viewer};
 
 const INITIAL_VIEWPORT: (u16, u16) = (80, 24);
 const MIN_VIEWER_WIDTH: u16 = 40;
@@ -141,8 +141,7 @@ pub struct App {
     pub filter: Filter,
     pub author: Author,
     pub report: Report,
-    activity_path: Option<PathBuf>, // none in a memory-only session
-    pub activity: Option<Activity>,
+    pub tokens: Option<Tokens>, // none in a memory-only session
 
     pub progress: Progress,
     pub preview: Vec<Repo>,
@@ -164,7 +163,6 @@ pub struct App {
     pub story: Option<usize>,
     pub reveal: Instant,
     pub viewer: Option<Viewer>,
-    pub updater: Updater,
 
     pub quit: bool,
     pub notice: Option<&'static str>,
@@ -174,11 +172,10 @@ impl App {
     #[cfg(test)]
     pub(crate) fn isolated() -> Self {
         let memory_only = true;
-        let offline = true;
-        Self::new(memory_only, offline)
+        Self::new(memory_only)
     }
 
-    pub fn new(memory: bool, offline: bool) -> Self {
+    pub fn new(memory: bool) -> Self {
         let saved = if memory {
             SavedState::default()
         } else {
@@ -201,8 +198,7 @@ impl App {
             },
             author: Author::Mine,
             report: Report::default(),
-            activity_path: limita::default_path().filter(|_| !memory),
-            activity: None,
+            tokens: (!memory).then(Tokens::default),
 
             progress: Progress::default(),
             preview: Vec::new(),
@@ -224,7 +220,6 @@ impl App {
             story: None,
             reveal: Instant::now(),
             viewer: None,
-            updater: Updater::new(offline),
 
             quit: false,
             notice: None,
@@ -240,10 +235,17 @@ impl App {
         }
 
         if !memory && app.vault.is_none() {
-            app.notice = Some(app.t(
-                "Хранилище недоступно. Работа только в памяти.",
-                "Storage unavailable. Memory only.",
-            ));
+            app.notice = Some(if vault::blocked_by_old_version() {
+                app.t(
+                    "Закройте lcommit-recap и откройте limita снова: настройки ещё не перенесены.",
+                    "Quit lcommit-recap and reopen limita: your settings have not moved yet.",
+                )
+            } else {
+                app.t(
+                    "Хранилище недоступно. Работа только в памяти.",
+                    "Storage unavailable. Memory only.",
+                )
+            });
         }
 
         app
@@ -257,20 +259,27 @@ impl App {
         self.data[index].repo.name()
     }
 
-    pub fn load_activity(&mut self) {
-        let path = self.activity_path.as_deref();
-        self.activity = path
-            .filter(|_| !self.settings.limita_disabled)
-            .and_then(Activity::load);
+    pub fn refresh_tokens(&mut self) {
+        if let Some(tokens) = &mut self.tokens {
+            if self.settings.tokens_disabled {
+                tokens.clear();
+            } else {
+                tokens.refresh();
+            }
+        }
     }
 
-    /// Limita's history covers everything the user did on this computer. It cannot be
+    /// The token history covers everything the user did on this computer. It cannot be
     /// narrowed down to a project or an author, so a narrower filter hides it.
     pub fn ai_usage(&self) -> Option<Usage> {
         let everything =
             self.filter.scope == Scope::All && self.author == Author::from_settings(&self.settings);
-        let activity = self.activity.as_ref().filter(|_| everything)?;
+        let activity = self.activity().filter(|_| everything)?;
         activity.usage(self.filter.period.span())
+    }
+
+    fn activity(&self) -> Option<&Activity> {
+        self.tokens.as_ref()?.activity.as_ref()
     }
 
     pub fn story_pages(&self) -> usize {
@@ -354,9 +363,9 @@ impl App {
     }
 
     pub fn update(&mut self) -> bool {
-        let release_changed = self.update_release();
+        let tokens_changed = self.tokens.as_mut().is_some_and(Tokens::update);
         let workspace_changed = self.update_workspace();
-        release_changed || workspace_changed
+        tokens_changed || workspace_changed
     }
 
     pub fn key(&mut self, key: KeyEvent) {
@@ -367,11 +376,6 @@ impl App {
         }
 
         self.notice = None;
-        if self.updater.visible() {
-            self.update_key(shortcut(key.code));
-            return;
-        }
-
         if let Some(viewer) = &mut self.viewer {
             if viewer.key(key, self.viewport) {
                 self.viewer = None;

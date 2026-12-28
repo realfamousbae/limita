@@ -3,8 +3,8 @@ use std::ops::Range;
 
 use super::*;
 use crate::app::{METRICS, Metric, analysis_columns};
-use crate::limita::Usage;
 use crate::model::Report;
+use crate::tokens::Usage;
 
 #[derive(Clone, Copy)]
 enum TimeAxis {
@@ -27,7 +27,9 @@ fn ai_summary(app: &App, usage: &Usage) -> String {
     if let Some(hour) = usage.peak_hour {
         parts.push(format!("{} {hour:02}:00", app.t("Пик", "Peak")));
     }
-    parts.push(format!("Limita {}", usage.updated));
+    if !usage.complete {
+        parts.push(app.t("Читаю журналы…", "Reading logs…").into());
+    }
     parts.join("   ")
 }
 

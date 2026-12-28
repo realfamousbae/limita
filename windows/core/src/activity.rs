@@ -260,26 +260,7 @@ impl ActivityReader {
         let loaded = self.load_history();
         let mut history = loaded.clone().unwrap_or_default();
         for &service in services {
-            let scanned = match service {
-                Service::Claude => scan_claude(&mut cache, &self.claude_projects, tz, active),
-                Service::Codex => scan_codex(&mut cache, &self.codex_dirs, tz, active),
-                // No local logs: DeepSeek is called by whatever tool holds the key.
-                _ => continue,
-            };
-            let saved = history.entry(service.id().to_string()).or_default();
-            if service == Service::Codex {
-                for (key, day) in &scanned {
-                    if let Some(old) = saved.get_mut(key) {
-                        if day.tokens >= old.tokens && day.cache_write > old.cache_write {
-                            old.input = day.input;
-                            old.output = day.output;
-                            old.cache_read = day.cache_read;
-                            old.cache_write = day.cache_write;
-                        }
-                    }
-                }
-            }
-            merge(saved, &scanned);
+            self.scan_into(&mut history, &mut cache, service, None, tz, active);
         }
         if !active() { return None; }
         if loaded.as_ref().is_some_and(|old| *old != history) {
@@ -289,6 +270,52 @@ impl ActivityReader {
             .iter()
             .map(|&service| (service, history.get(service.id()).cloned().unwrap_or_default()))
             .collect())
+    }
+
+    /// The saved history of every service, without looking at the logs or changing the
+    /// file. `None` when there is a file but it cannot be read.
+    pub fn saved(&self) -> Option<BTreeMap<String, Days>> {
+        self.load_history()
+    }
+
+    /// The saved history brought up to date from the logs, for a reader that does not own
+    /// `activity.json` and must not write it. A service's days before its last saved one
+    /// are complete, so only logs changed since that day began are read. `None` if
+    /// `active` turned false.
+    pub fn read_only<Tz: TimeZone>(&self, services: &[Service], tz: &Tz, active: &dyn Fn() -> bool) -> Option<BTreeMap<String, Days>> {
+        let mut cache = self.cache.lock().unwrap_or_else(|p| p.into_inner());
+        let mut history = self.load_history().unwrap_or_default();
+        for &service in services {
+            let since = history.get(service.id()).and_then(|days| days.keys().next_back()).and_then(|day| start_of_day(day, tz));
+            self.scan_into(&mut history, &mut cache, service, since, tz, active);
+        }
+        active().then_some(history)
+    }
+
+    fn scan_into<Tz: TimeZone>(
+        &self, history: &mut BTreeMap<String, Days>, cache: &mut Cache, service: Service,
+        since: Option<SystemTime>, tz: &Tz, active: &dyn Fn() -> bool,
+    ) {
+        let scanned = match service {
+            Service::Claude => scan_claude(cache, &self.claude_projects, since, tz, active),
+            Service::Codex => scan_codex(cache, &self.codex_dirs, since, tz, active),
+            // No local logs: DeepSeek is called by whatever tool holds the key.
+            _ => return,
+        };
+        let saved = history.entry(service.id().to_string()).or_default();
+        if service == Service::Codex {
+            for (key, day) in &scanned {
+                if let Some(old) = saved.get_mut(key) {
+                    if day.tokens >= old.tokens && day.cache_write > old.cache_write {
+                        old.input = day.input;
+                        old.output = day.output;
+                        old.cache_read = day.cache_read;
+                        old.cache_write = day.cache_write;
+                    }
+                }
+            }
+        }
+        merge(saved, &scanned);
     }
 
     fn load_history(&self) -> Option<BTreeMap<String, Days>> {
@@ -321,10 +348,17 @@ fn day_and_hour<Tz: TimeZone>(timestamp: &str, tz: &Tz) -> Option<(String, u32)>
     Some((local.date_naive().format("%Y-%m-%d").to_string(), local.hour()))
 }
 
+/// When a "2026-10-16" day begins. The hour is taken from the first one that exists, for
+/// time zones that change the clock at midnight.
+fn start_of_day<Tz: TimeZone>(day: &str, tz: &Tz) -> Option<SystemTime> {
+    let date = NaiveDate::parse_from_str(day, "%Y-%m-%d").ok()?;
+    (0..3).find_map(|hour| tz.from_local_datetime(&date.and_hms_opt(hour, 0, 0)?).earliest()).map(SystemTime::from)
+}
+
 // MARK: - Claude Code
 
-fn scan_claude<Tz: TimeZone>(cache: &mut Cache, root: &Path, tz: &Tz, active: &dyn Fn() -> bool) -> Days {
-    refresh(&mut cache.claude, jsonl_files(root, |_| true, active), active, |data| read_claude(data, tz, active));
+fn scan_claude<Tz: TimeZone>(cache: &mut Cache, root: &Path, since: Option<SystemTime>, tz: &Tz, active: &dyn Fn() -> bool) -> Days {
+    refresh(&mut cache.claude, jsonl_files(root, |_| true, since, active), active, |data| read_claude(data, tz, active));
     let mut events: HashMap<&str, &Event> = HashMap::new();
     for file in cache.claude.values() {
         for (id, event) in &file.value {
@@ -398,11 +432,11 @@ fn is_prompt(object: &Value, message: &Value) -> bool {
 
 // MARK: - Codex
 
-fn scan_codex<Tz: TimeZone>(cache: &mut Cache, dirs: &[PathBuf], tz: &Tz, active: &dyn Fn() -> bool) -> Days {
+fn scan_codex<Tz: TimeZone>(cache: &mut Cache, dirs: &[PathBuf], since: Option<SystemTime>, tz: &Tz, active: &dyn Fn() -> bool) -> Days {
     let files = dirs
         .iter()
         .flat_map(|dir| {
-            jsonl_files(dir, |path| path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("rollout-")), active)
+            jsonl_files(dir, |path| path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("rollout-")), since, active)
         })
         .collect();
     refresh(&mut cache.codex, files, active, |data| read_codex(data, tz, active));
@@ -514,7 +548,7 @@ struct FileInfo {
     modified: Option<SystemTime>,
 }
 
-fn jsonl_files(root: &Path, include: impl Fn(&Path) -> bool + Copy, active: &dyn Fn() -> bool) -> Vec<FileInfo> {
+fn jsonl_files(root: &Path, include: impl Fn(&Path) -> bool + Copy, since: Option<SystemTime>, active: &dyn Fn() -> bool) -> Vec<FileInfo> {
     let mut files = Vec::new();
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
@@ -527,7 +561,9 @@ fn jsonl_files(root: &Path, include: impl Fn(&Path) -> bool + Copy, active: &dyn
             if meta.is_dir() {
                 stack.push(path);
             } else if meta.is_file() && path.extension().is_some_and(|e| e == "jsonl") && include(&path) {
-                files.push(FileInfo { path, size: meta.len(), modified: meta.modified().ok() });
+                let modified = meta.modified().ok();
+                if since.zip(modified).is_some_and(|(since, modified)| modified < since) { continue; }
+                files.push(FileInfo { path, size: meta.len(), modified });
             }
         }
     }

@@ -130,7 +130,7 @@ class Terminal:
         w = cols * CELL_WIDTH_PX + 48
         h = rows * CELL_HEIGHT_PX + 88
         self.svg = [f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-labelledby="title" xml:lang="{locale}">
-<title id="title">lcommit-recap · {escape(self.t(*title))}</title>
+<title id="title">Limita CLI · {escape(self.t(*title))}</title>
 <desc>{self.t("Иллюстрация на вымышленных данных.", "Illustration with fictional data.")}</desc>
 <style>
 text {{font-family:Menlo,"DejaVu Sans Mono","Liberation Mono",monospace;font-size:20px;white-space:pre;font-variant-ligatures:none}}
@@ -142,7 +142,7 @@ text {{font-family:Menlo,"DejaVu Sans Mono","Liberation Mono",monospace;font-siz
 <circle cx="29" cy="26" r="8" fill="#ff605c"/>
 <circle cx="56" cy="26" r="8" fill="#ffbd44"/>
 <circle cx="83" cy="26" r="8" fill="#00ca4e"/>
-<text x="{w//2}" y="32" fill="#afb9d6" text-anchor="middle" style="font-size:17px">lcommit-recap</text>
+<text x="{w//2}" y="32" fill="#afb9d6" text-anchor="middle" style="font-size:17px">Limita CLI</text>
 <g transform="translate(24 68)" xml:space="preserve">''']
 
     def t(self, ru, en):
@@ -240,25 +240,19 @@ text {{font-family:Menlo,"DejaVu Sans Mono","Liberation Mono",monospace;font-siz
         self.text(x, self.footer_row, key, BG, bold=True)
         self.svg.append("</g>")
 
-    def header(self, tab=0, menu=False, update=False):
+    def header(self, tab=0, menu=False):
         t = self.t
         w = self.cols
-        self.text(2, 0, "●─╮ lcommit-recap", FG, bold=True)
+        self.text(2, 0, "●─╮ Limita CLI", FG, bold=True)
         self.status = t("Локально   SQLCipher  RU", "Local   SQLCipher  EN")
         self.right(w - 2, 0, self.status, self.muted)
 
-        first_key = 21
-        if update:
-            badge = "[U] ↑ 0.4.1"
-            self.rect(20, 0, len(badge), 1, self.accent)
-            self.text(20, 0, badge, BG, bold=True)
-            first_key += len(badge) + 1
+        first_key = 18
         if not menu:
             shortcuts = [
                 ("Space", t("Истории", "Stories")),
                 ("S", t("Настройки", "Settings")),
                 ("R", t("Сканировать", "Rescan")),
-                ("U", t("Обновления", "Updates")),
                 ("I", t("Источники", "Sources")),
             ]
             self.hotkeys(0, shortcuts, first_key, w - 3 - len(self.status))
@@ -446,14 +440,14 @@ def highlights(screen, top):
         screen.right(screen.cols - 2, y, value)
 
 
-def dashboard(screen, dialog=False, update=False):
+def dashboard(screen, dialog=False):
     t = screen.t
     start = 2 * screen.tab_row + 1
     gap = 1 if screen.rows >= 30 else 0
     calendar_top = start + 4 + gap
     calendar_bottom = calendar_top + 11
 
-    screen.header(menu=dialog, update=update)
+    screen.header(menu=dialog)
     annual_summary(screen, start)
 
     legend = t("Меньше ·░▒▓█ Больше", "Less ·░▒▓█ More")
@@ -875,7 +869,7 @@ def plural(n, one, few, many):
 def story(locale):
     s = Terminal(locale, ("Истории · Год в Git", "Stories · A year in Git"))
     t = s.t
-    s.text(3, 1, "●─╮ lcommit-recap", s.accent, bold=True)
+    s.text(3, 1, "●─╮ Limita CLI", s.accent, bold=True)
     s.center(1, "2025-01-01 – 2025-12-31", s.muted)
     s.right(97, 1, "1 / 6", FG, bold=True)
 
@@ -954,41 +948,6 @@ def palettes(locale):
     s.save("palettes")
 
 
-def updates(locale):
-    s = Terminal(locale, ("Обновление lcommit-recap", "Update lcommit-recap"))
-    t = s.t
-    dashboard(s, update=True)
-    title = t("Обновление lcommit-recap", "Update lcommit-recap")
-    x = s.modal(3, 62, 19, title, "Stable", margin=0)
-
-    s.text(x, 4, "v0.4.0  →  v0.4.1   macos-universal.pkg", s.accent, bold=True)
-    s.text(x, 5, t("Доступна новая версия", "New version available"))
-    s.text(x, 6, t("Последняя проверка", "Last check") + "  2026-01-08 16:42", s.muted)
-
-    signature = t("Подпись проверена", "Signature verified")
-    s.text(x, 8, f"2026-01-08   6.4 MiB   {signature}", GREEN)
-    s.text(x, 9, t("• Ускорена загрузка больших патчей.", "• Large patches load faster."), s.muted)
-    s.text(x, 10, t("• Исправлено выравнивание дат в календаре.", "• Fixed date alignment in the calendar."), s.muted)
-
-    options = [
-        t("Скачать и установить", "Download and install"),
-        t("Что нового", "What's new"),
-        t("Напомнить через сутки", "Remind me tomorrow"),
-        t("Пропустить эту версию", "Skip this version"),
-        t("Проверить сейчас", "Check now"),
-        t("Открыть GitHub Release", "Open GitHub Release"),
-        t("Закрыть", "Close"),
-    ]
-    s.rect(x, 14, len(options[0]) + 3, 1, s.accent)
-    s.text(x, 14, "› " + options[0], BG, bold=True)
-    for row, option in enumerate(options[1:], 15):
-        s.text(x + 2, row, option)
-
-    hints = [("Enter", t("Выбрать", "Select")), ("Esc", t("Закрыть", "Close")), ("↑↓", t("Выбор", "Select"))]
-    s.hotkeys(s.footer_row, hints)
-    s.save("updates")
-
-
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for language in ("ru", "en"):
@@ -998,4 +957,3 @@ if __name__ == "__main__":
         device(language)
         story(language)
         palettes(language)
-        updates(language)

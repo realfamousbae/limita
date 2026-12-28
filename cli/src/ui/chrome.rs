@@ -58,9 +58,9 @@ pub(super) fn header(frame: &mut Frame, app: &App, area: Rect, ink: Ink, wizard:
 
 fn title_line(frame: &mut Frame, app: &App, row: Rect, ink: Ink, wizard: bool) {
     let brand = if row.width >= 56 {
-        "●─╮ lcommit-recap"
+        "●─╮ Limita CLI"
     } else {
-        "lcommit-recap"
+        "Limita CLI"
     };
     let brand_cols = brand.width() as u16;
     let brand_style = Style::new().fg(ink.fg).bold();
@@ -83,8 +83,7 @@ fn title_line(frame: &mut Frame, app: &App, row: Rect, ink: Ink, wizard: bool) {
     let room = status_x.saturating_sub(start + 1);
     let shortcuts = Rect::new(start, row.y, room, 1);
 
-    let show_badge = !wizard && app.updater.badge(&app.settings.updates);
-    title_shortcuts(frame, app, shortcuts, ink, show_badge);
+    title_shortcuts(frame, app, shortcuts, ink);
 }
 
 fn status_message(app: &App, width: u16, wizard: bool, issues: usize) -> String {
@@ -119,31 +118,18 @@ fn status_message(app: &App, width: u16, wizard: bool, issues: usize) -> String 
     app.t("Локально   SQLCipher", "Local   SQLCipher").into()
 }
 
-fn title_shortcuts(frame: &mut Frame, app: &App, area: Rect, ink: Ink, show_badge: bool) {
-    let mut x = area.x;
-    if show_badge {
-        let badge = super::updates::badge(app, usize::from(area.width));
-        let badge_cols = badge.width() as u16;
-        if badge_cols > 0 {
-            print(frame, x, area.y, badge_cols, badge, ink.label(true));
-            x += badge_cols + 1;
-        }
-    }
-
-    x += 1;
+fn title_shortcuts(frame: &mut Frame, app: &App, area: Rect, ink: Ink) {
+    let x = area.x + 1;
     if !app.menus.is_empty() || x >= area.right() {
         return;
     }
 
-    let mut shortcuts = vec![
+    let shortcuts = [
         ("Space", app.t("Истории", "Stories")),
         ("S", app.t("Настройки", "Settings")),
         ("R", app.t("Сканировать", "Rescan")),
+        ("I", app.t("Источники", "Sources")),
     ];
-    if !show_badge && !app.updater.offline {
-        shortcuts.push(("U", app.t("Обновления", "Updates")));
-    }
-    shortcuts.push(("I", app.t("Источники", "Sources")));
 
     let remaining = Rect::new(x, area.y, area.right() - x, 1);
     keys(frame, remaining, ink, &shortcuts);

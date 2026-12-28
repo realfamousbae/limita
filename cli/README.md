@@ -1,115 +1,104 @@
 <div align="center">
   <img src="docs/assets/logo.svg" width="72" alt="">
-  <h1>lcommit-recap</h1>
-  <p><strong>От целого года в Git до одной изменённой строки.</strong></p>
-  <p>Интерактивные итоги по локальным репозиториям в терминале.</p>
-  <p><strong>Русский</strong> · <a href="README.en.md">English</a></p>
-
-  <a href="https://github.com/realfamousbae/lcommit-recap/releases/latest"><img alt="Скачать из GitHub Releases" src="https://img.shields.io/badge/Скачать-GitHub%20Releases-5ddbb2?style=for-the-badge&amp;labelColor=24283b"></a>
-  <p><a href="https://github.com/realfamousbae/lcommit-recap/actions/workflows/ci.yml"><img src="https://github.com/realfamousbae/lcommit-recap/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-7aa2f7" alt="Лицензия MIT"></a>
-  <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-24283b" alt="macOS, Linux, Windows"></p>
+  <h1>Limita CLI</h1>
+  <p><strong>Explore a year in Git, down to a single changed line.</strong></p>
+  <p>The terminal side of <a href="../README.md">Limita</a>: your local repositories and AI tokens.</p>
+  <p><strong>English</strong> · <a href="README.ru.md">Русский</a></p>
 </div>
 
-![Годовой календарь, выбор коммита и просмотр изменений](docs/assets/tour-ru.svg)
+![From the yearly calendar to a commit and its diff](docs/assets/tour-en.svg)
 
-**В какой день ты сделал больше всего коммитов?** Выбери его на календаре, открой список и посмотри, что именно изменилось. Или нажми пробел и пролистай шесть историй о своих проектах, сериях и рекордах.
+**Which day did you make the most commits?** Select it on the calendar, open the commit list and see exactly what changed. Or press **Space** to flip through the stories about your projects, streaks and personal records.
 
-[Установка](#установка) · [Первый запуск](#первый-запуск) · [Клавиши](#клавиши) · [Галерея](#галерея) · [Приватность](#приватность)
+[Start](#start) · [First run](#first-run) · [Keyboard shortcuts](#keyboard-shortcuts) · [Gallery](#gallery) · [Privacy](#privacy)
 
-## Установка
+## Start
 
-Нужны Git в `PATH` и терминал от 40×12. При 80×24 на одном экране помещаются весь год и обе нижние панели. Для готовых сборок Rust не нужен.
-
-Открой [последний выпуск](https://github.com/realfamousbae/lcommit-recap/releases/latest) и выбери файл по окончанию имени. Пакеты появляются после публикации релиза.
-
-| Система | Установщик | Переносимый архив |
-| --- | --- | --- |
-| macOS, Apple Silicon | `macos-universal.pkg` | `macos-arm64.tar.gz` |
-| macOS, Intel | тот же `.pkg` | `macos-x64.tar.gz` |
-| Linux, x64 | `linux-amd64.deb` для Debian и Ubuntu | `linux-x64.tar.gz` |
-| Windows, x64 | `windows-x64.msi` | `windows-x64.zip` |
-
-На Mac и Windows открой установщик и следуй подсказкам. На Debian и Ubuntu установи скачанный пакет командой `sudo apt install ./lcommit-recap-<версия>-linux-amd64.deb`, заменив имя файла. В новом окне терминала выполни
+The command comes with the Limita app for macOS and Windows and is updated together with it. After [installing Limita](../README.md#install), open a new terminal window and run
 
 ```sh
-lcommit-recap
+limita
 ```
 
-[Инструкция для каждой ОС](docs/installation.md) включает проверку контрольных сумм, статус подписи, сборку через Cargo, смену способа установки и удаление. Если релиз ещё не опубликован, [собери из исходников](docs/development.md).
+You need Git on your `PATH` and a terminal at least 40 columns wide and 12 rows tall. At 80×24, the full year and both lower panels fit on one screen. You can also open it from Limita: **Settings → Git → Open in Terminal**.
 
-## Первый запуск
+If you used lcommit-recap before, close it first. On the first start, `limita` copies its folders, profiles and settings, and macOS may ask for access to its Keychain item. The old data stays where it is, so you can uninstall lcommit-recap whenever you like.
 
-1. **Папки.** Добавь каталоги с проектами. Если существует `~/Projects`, мастер предложит его первым. На этом же экране можно отключить проверку обновлений на GitHub.
-2. **Репозитории.** Нажми Enter на «Найти репозитории» и исключи ненужные каталоги. Утилита опустит символьные ссылки и вложенные `target`, `node_modules`, `dist`, `build`, `.venv` и `vendor`. Их можно выбрать корнем явно.
-3. **Профили.** Проверь предложенные адреса Git. Добавь старую почту и адреса GitHub noreply. В одном профиле может быть несколько адресов и отпечатков публичных ключей. Без адресов по умолчанию показываются все авторы.
+## First run
 
-Сохрани выбор. За прошлый год отвечают две клавиши — `[`, затем пробел. Чтобы изучить один проект, нажми **F**, затем **/** и введи часть пути. Для собственного диапазона в **P** введи, например, `2025-01-01..2025-12-31`. Обе даты включаются.
+1. **Folders.** Press **L** on the first screen to switch to English. Add the folders that contain your projects. The wizard suggests `~/Projects` if it exists.
+2. **Repositories.** Press **Enter** on **Find repositories**, then exclude any folders you want to skip. The scan skips symbolic links and nested `target`, `node_modules`, `dist`, `build`, `.venv` and `vendor` directories. You can select one of those directories directly as a scan root.
+3. **Profiles.** Review the suggested Git email addresses. Add any older addresses and GitHub noreply addresses you’ve used. Each profile can have several email addresses and public key fingerprints. If you leave the addresses empty, the recap defaults to all authors.
 
-## Клавиши
+Choose **Save and open recap** or, if you left the addresses empty, **View all authors**. To see last year’s stories, press `[`, then **Space**. To explore one project, press **F**, then **/** and type part of the path. For a specific date range, press **P**, select **Custom range…** and enter a range such as `2025-01-01..2025-12-31`. Both dates are included.
 
-Ромб ◆ на рамке показывает активный блок, › отмечает выбранную строку. Подсказки внизу меняются при переходе между блоками. Мышь остаётся в распоряжении терминала.
+## Keyboard shortcuts
 
-| Клавиши | Действие |
+A ◆ on the border marks the active panel. A › marks the selected row. The shortcuts at the bottom change as you move between panels. Your terminal keeps its usual mouse controls.
+
+| Keys | Action |
 | --- | --- |
-| **1** … **4** | Итоги, проекты, аналитика, действия на устройстве |
-| **Tab** / **Shift+Tab** | Следующий и предыдущий блок |
-| **↑ ↓** / **← →** | Строки списка, дни и недели календаря |
-| **Enter** / **Esc** | Открыть подробности или вернуться |
-| **P** / `[` / `]` | Период, шаг назад или вперёд |
-| **F** / **A** | Папка или репозиторий, профиль или автор |
-| **C** / **D** | Список коммитов и полный diff выбранного коммита |
-| **Пробел** | Истории, затем ← → для перелистывания |
-| **/** | Поиск в списке |
-| **R** / **I** | Пересканировать Git или проверить охват и ошибки |
-| **S** / **U** | Настройки или обновления приложения |
-| **?** / **Q** | Справка или выход из сводки |
+| **1** … **4** | Switch between Recap, Projects, Analysis and On this device |
+| **Tab** / **Shift+Tab** | Move to the next or previous panel |
+| **↑ ↓** / **← →** | Move through a list or by day and week on the calendar |
+| **Enter** / **Esc** | Open details or go back |
+| **P** / `[` / `]` | Choose a period or step backward or forward |
+| **F** / **A** | Choose a folder or repository, or filter by profile or author |
+| **C** / **D** | Open the commit list or view the selected commit’s full diff |
+| **Space** | Open stories, then use ← → to flip through them |
+| **/** | Search a list |
+| **R** / **I** | Rescan repositories or review scan coverage and errors |
+| **S** | Open Settings |
+| **?** / **Q** | Open Help or quit from the dashboard |
 
-В карточке коммита выбери файл и нажми Enter. Клавиша D открывает весь патч, включая скрытые из статистики файлы. От 110 колонок показываются «Было» и «Стало». **V** меняет режим, при ширине меньше 80 остаётся единый список. **/** ищет точный текст с учётом регистра, **N** и **Shift+N** листают совпадения. `[` и `]` переходят между файлами, стрелки и PgUp/PgDn прокручивают текст, Home/End перемещают к краям загруженной части.
+In the commit details, select a file and press **Enter** to see its diff. Press **D** for the entire patch, including files excluded from the statistics. At 110 columns or wider, the viewer opens **Before** and **After** side by side. Press **V** to switch views. Below 80 columns, the viewer stays in unified mode. Use **/** for a literal, case-sensitive search and **N** or **Shift+N** to move between matches. Use `[` and `]` to switch files, the arrow keys and **PgUp**/**PgDn** to scroll, and **Home**/**End** to jump to the beginning or end of the loaded text.
 
-Сначала читаются **5 000 строк** с заголовками и контекстом. **L** предлагает загрузить весь остаток. Esc останавливает догрузку. Лимит меняется в **S → Diff**, пустое значение восстанавливает 5 000. Строки длиннее 8 КиБ отображаются с отметкой `[>8 KiB]` и остаются обрезанными после догрузки. Поиск работает по видимой части загруженного текста.
+The viewer initially loads **5,000 lines**, including headers and context. Press **L** to load the rest after confirmation, or **Esc** to stop loading. Change the limit under **S → Diff → Preview lines**. Leave the field blank to restore the default of 5,000. Lines longer than 8 KiB are marked `[>8 KiB]` and stay truncated even after you load the rest of the patch. Search covers the loaded text up to each line’s cutoff.
 
-## Галерея
+## Gallery
 
-| Проекты и подробности | Аналитика |
+| Projects and details | Analysis |
 | :---: | :---: |
-| [![Проекты](docs/assets/projects-ru.svg)](docs/assets/projects-ru.svg) | [![Аналитика](docs/assets/analysis-ru.svg)](docs/assets/analysis-ru.svg) |
-| **События на устройстве** | **Истории за период** |
-| [![Хронология](docs/assets/device-ru.svg)](docs/assets/device-ru.svg) | [![Итоги](docs/assets/story-ru.svg)](docs/assets/story-ru.svg) |
-| **Цветовые палитры** | **Обновление приложения** |
-| [![Темы](docs/assets/palettes-ru.svg)](docs/assets/palettes-ru.svg) | [![Обновления](docs/assets/updates-ru.svg)](docs/assets/updates-ru.svg) |
+| [![Projects](docs/assets/projects-en.svg)](docs/assets/projects-en.svg) | [![Analysis](docs/assets/analysis-en.svg)](docs/assets/analysis-en.svg) |
+| **On this device** | **Stories for the selected period** |
+| [![Activity timeline](docs/assets/device-en.svg)](docs/assets/device-en.svg) | [![Recap stories](docs/assets/story-en.svg)](docs/assets/story-en.svg) |
+| **Color palettes** | |
+| [![Themes](docs/assets/palettes-en.svg)](docs/assets/palettes-en.svg) | |
 
-Иллюстрации интерфейса и анимация используют вымышленные данные. Версия 0.4.1 в примере демонстрирует уведомление. В настройках доступны русский и английский языки, Ocean, Mint, Amber и Violet, светлый, тёмный и монохромный режимы. Автоматический режим учитывает `COLORFGBG`, переменная `NO_COLOR` отключает цвет.
+The illustrations and animation use fictional data. In Settings, choose Russian or English, pick a palette (Ocean, Mint, Amber or Violet) and select a light, dark or monochrome theme. Auto mode uses `COLORFGBG`. Set `NO_COLOR` to disable color.
 
-## Как читать цифры
+## How to read the numbers
 
-- Авторство определяется по email. Публичный SSH-ключ служит ярлыком профиля. Установить по коммиту, с какого компьютера и каким ключом его отправили, нельзя. Учитывается история из локальных копий при любом протоколе доступа.
-- В выборку входят достижимые коммиты веток, уже загруженных remote-tracking веток, тегов и HEAD выбранных рабочих деревьев. Связанные рабочие деревья объединяются. Один хеш считается один раз после фильтрации, в первом по пути проекте. Выбери отдельный клон для всей его локальной истории.
-- Время автора переводится в местный часовой пояс. Неделя начинается с понедельника. Для текущего периода сравнивается прошедшая часть предыдущего. При нулевой базе показывается абсолютный прирост.
-- Слияния считаются отдельно. Размер коммита — сумма добавленных и удалённых строк. Языки определяются по пути и расширению, доли — по объёму изменений. Бинарные файлы учитываются в частоте изменений. [Исключения для зависимостей и сборок](src/stats/files.rs) можно отключить.
-- На четвёртой вкладке показаны сохранившиеся записи HEAD reflog о checkout, reset и завершённых rebase. Здесь фильтр применяется к участнику операции. Старые записи могут истекать. Клавиша I показывает неполные клоны и ошибки чтения.
+- The recap identifies authors by email. A public SSH key serves as a shortcut to a profile. A commit can’t tell you which computer or key was used to push it. The recap includes history in local copies regardless of the protocol used to access the repository.
+- The scan includes commits reachable from local branches, locally available remote-tracking branches, tags and the HEAD of each selected worktree. Linked worktrees count as one repository. After filtering, each commit hash counts once, in the first project by path. Select a single clone to see its full local history.
+- Author timestamps use your local time zone. Weeks start on Monday. For a period still in progress, the comparison covers the same elapsed portion of the previous period. If the previous count was zero, the recap shows the absolute increase.
+- Merge commits count separately. Commit size is the sum of lines added and deleted. File paths and extensions determine languages, and each language’s share reflects the number of lines changed. Binary files count toward file change frequency. You can turn off the [exclusions for dependencies and build output](src/stats/files.rs).
+- **On this device** shows the remaining HEAD reflog entries for checkouts, resets and completed rebases. The author filter here matches the person who performed the operation. Older entries can expire. Press **I** to see repositories with partial history and any read errors.
 
-## Вместе с Limita
+## AI tokens
 
-[Limita](https://github.com/realfamousbae/limita) показывает лимиты и токены Claude Code и Codex. Программы дополняют друг друга, но работают и по отдельности.
+The recap has a story and the analysis tab a line with the tokens of Claude Code and Codex, your favorite model and the peak hour. They are counted like in the app: `limita` takes the history the app saved and reads the session logs that changed since. Until that is done, it shows the saved numbers. Tokens belong to the whole computer, so they appear only with the **All repositories** and **My profiles** filters. Turn them off in **S → Data**.
 
-- Если на этом компьютере есть история Limita, в итогах появляется седьмая история, а в аналитике строка с токенами, любимой моделью и пиковым часом. История общая для всего компьютера, поэтому видна только при фильтрах «Все репозитории» и «Мои профили». Отключается в **S → Данные**.
-- Команда `lcommit-recap export --json` передаёт Limita числа за последние 26 недель: коммиты и строки по дням и короткие имена репозиториев. Пути, email, заголовки и хеши коммитов в вывод не попадают. Сначала выбери папки в обычном запуске. Пока сводка открыта в терминале, хранилище занято и команда завершается с кодом 4.
+## For other programs
 
-## Приватность
+`limita export --json` prints numbers for the last 26 weeks: commits and lines per day, and short repository names. The app shows them in its GIT view. Paths, email addresses, commit subjects and hashes are never printed. Choose folders in a normal session first.
 
-```sh
-lcommit-recap --offline          # запретить обращения к сети
-lcommit-recap --memory           # не открывать хранилище
-lcommit-recap --offline --memory # оба ограничения
-```
+| Exit code | Meaning |
+| --- | --- |
+| 0 | JSON on standard output |
+| 1 | The input could not be read, or another error |
+| 2 | Unknown command |
+| 3 | No folders chosen yet |
+| 4 | Storage is busy, usually because `limita` is open in a terminal, or unavailable |
 
-История Git читается локально. Утилита не выполняет fetch, не отправляет статистику, не требует токенов и не читает закрытые SSH-ключи. Содержимое diff и заголовки коммитов остаются в памяти на время просмотра. Файл `activity.json` из Limita только читается, при `--memory` не открывается.
+To match folders with projects, send `{"directories": ["/path"]}` on standard input. The answer has a project id or `null` for each of them, in the same order.
 
-SQLCipher шифрует профили, пути, адреса авторов, метаданные коммитов, счётчики и настройки. Ключ хранится в Keychain, Secret Service или Credential Manager. Если хранилище недоступно, сессия работает в памяти. Открытый терминал может показывать код и адреса авторов.
+## Privacy
 
-По умолчанию во время работы утилита проверяет GitHub Releases раз в три часа. GitHub видит обычные сетевые метаданные запроса. Установка начинается только после подтверждения. **U** открывает окно обновления, **S** позволяет отключить автоматические проверки. У официальных сборок проверяются подпись Ed25519 манифеста и SHA-256 пакета. Для Cargo и сторонних сборок выводится инструкция по обновлению.
+`limita` works offline: it makes no network requests. It never runs `git fetch` or reads private SSH keys. Diffs and commit subjects stay in memory only while you view them. The session logs of Claude Code and Codex and the app’s `activity.json` are only read, never written.
 
-## Участие
+`limita --memory` skips the credential store, the database and the token history.
 
-[Как внести изменения](CONTRIBUTING.md) · [Разработка](docs/development.md) · [Изменения версий](CHANGELOG.md) · [Сообщить об уязвимости](SECURITY.md) · [MIT](LICENSE) · [Сторонние лицензии](THIRD_PARTY_NOTICES.md)
+SQLCipher encrypts profiles, paths, author email addresses, commit metadata, counts and settings. The encryption key lives in macOS Keychain or Windows Credential Manager. If storage is unavailable, the session runs in memory. An open terminal can show code and author email addresses.
+
+[Development](docs/development.md) · [MIT](../LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

@@ -74,7 +74,6 @@ enum Cmd {
     Change(Setting),
     RemoveProfile(usize),
     ChoosePalette(Palette),
-    ShowUpdates,
     ClearCache,
     EraseData,
 
@@ -90,9 +89,8 @@ enum Setting {
     Email(usize, String),
     Key(usize, String),
     Language,
-    AutomaticUpdates,
     Motion,
-    Limita,
+    Tokens,
     Files,
     Theme,
 }
@@ -311,7 +309,6 @@ impl App {
                 self.settings.palette = palette;
                 self.back();
             }
-            Cmd::ShowUpdates => self.check_updates_now(),
             Cmd::ClearCache => self.clear_cache(),
             Cmd::EraseData => self.erase_data(),
 

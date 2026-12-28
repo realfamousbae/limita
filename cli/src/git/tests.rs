@@ -365,9 +365,9 @@ fn assert_line_totals(path: &Path, snapshot: &Snapshot) {
 
 // Explicit opt-in only. Never print refs, paths, identities or messages.
 #[test]
-#[ignore = "set LCOMMIT_SMOKE_REPOS to a path list of complete working repositories"]
+#[ignore = "set LIMITA_SMOKE_REPOS to a path list of complete working repositories"]
 fn local_repository_smoke() {
-    let paths = std::env::var_os("LCOMMIT_SMOKE_REPOS").unwrap();
+    let paths = std::env::var_os("LIMITA_SMOKE_REPOS").unwrap();
     for path in std::env::split_paths(&paths) {
         let path = path.canonicalize().unwrap();
         let before = repository_state(&path);

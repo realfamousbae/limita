@@ -1,7 +1,5 @@
 # Разработка · Development
 
-[Установка готовой версии / Install a release](installation.md) · [Выпуск / Release process](releasing.md)
-
 ## Среда / Prerequisites
 
 Используйте актуальный стабильный Rust, Cargo, Git и компилятор C. Для работы в терминале нужен UTF-8. Для проверки интерфейса используйте вымышленные данные. Команды ниже предназначены для разработки. Обычным пользователям достаточно готового пакета.
@@ -11,18 +9,16 @@ Use current stable Rust with Cargo, Git, a C compiler and a UTF-8 terminal. Buil
 | Платформа / Platform | Подготовка / Setup |
 | --- | --- |
 | macOS | Xcode Command Line Tools, native Apple frameworks and Keychain |
-| Ubuntu / Debian | `build-essential pkg-config perl libdbus-1-dev`. For persistent storage use a Secret Service provider in the user's D-Bus session |
 | Windows x64 | MSVC Rust host, Visual Studio C++ Build Tools, Windows SDK, Git for Windows, Perl and a native build environment for vendored OpenSSL |
 
 ```sh
 cargo build --locked
-cargo run --locked -- --offline --memory
-cargo install --path . --locked
+cargo run --locked -- --memory
 ```
 
-Команда установки помещает бинарник в каталог Cargo. Сборка из исходников не заменяет себя через встроенный updater. Чтобы обновить её, получите исходники нужной версии и повторите установку.
+Приложение собирает утилиту само: на macOS это фаза сборки в `macos/project.yml`, на Windows `windows/app/scripts/sidecar.mjs`.
 
-The last command installs into Cargo's binary directory. A source build can notify you of a release but never replaces itself. Update the checkout and repeat the install command to upgrade.
+The app builds this crate itself: in a build phase of `macos/project.yml` on macOS, and in `windows/app/scripts/sidecar.mjs` on Windows.
 
 ## Карта проекта / Code map
 
@@ -32,14 +28,12 @@ The last command installs into Cargo's binary directory. A source build can noti
 | `src/menu.rs`, `src/menu/` | First run, settings drafts, input validation and detail pages |
 | `src/git.rs`, `src/git/history.rs`, `src/git/patch.rs` | Repository discovery, incremental history, reflog and bounded patch streaming |
 | `src/stats.rs`, `src/stats/` | Author filters, deduplication, calendar periods, file and language statistics |
-| `src/export.rs`, `src/limita.rs` | JSON totals for other local tools, AI token history read from Limita |
+| `src/export.rs`, `src/tokens.rs` | JSON totals for the app, AI tokens counted by `limita-core` (`../windows/core`) |
 | `src/patch.rs`, `src/viewer.rs` | Diff row mapping, cancellation, search and scrolling |
 | `src/ui/charts.rs`, `src/ui/activity/` | Dashboard layout and activity calendar |
 | `src/ui/explore/`, `src/ui/story/`, `src/ui/diff/` | Projects, analysis, device history, recap chapters and patch rows |
 | `src/ui.rs`, `src/ui/chrome.rs`, `src/ui/dialog.rs` | Shared rendering, keyboard hints and dialogs |
 | `src/vault.rs`, `src/vault/` | Encrypted settings and snapshots, per-user filesystem checks and native credential stores |
-| `src/updates.rs`, `src/updates/`, `src/ui/updates.rs` | Release checks, confirmation, download verification and platform handoff |
-| `packaging/` | Native installers, portable archives, release metadata and CI verification |
 
 ## Проверки / Checks
 
@@ -49,15 +43,15 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
-Обычные тесты используют синтетические репозитории и локальный HTTP-сервер с временным ключом. Платформенные проверки установки выполняются только на одноразовых машинах CI. Не запускайте сценарии упаковки на рабочем компьютере. В них есть команды системной установки и удаления.
+Обычные тесты используют синтетические репозитории и журналы.
 
-Ordinary tests use synthetic repositories and a loopback release server with a disposable signing key. Installer checks belong on ephemeral CI runners. Packaging scripts install and remove system software.
+Ordinary tests use synthetic repositories and logs.
 
 Two checks are explicitly opt-in. The first creates and removes a unique credential and a temporary vault. The second compares an actual complete local repository against Git. Set the environment variable to a path list using the separator for your OS.
 
 ```sh
 cargo test --locked vault::tests::disposable_keychain_roundtrip -- --ignored --exact
-LCOMMIT_SMOKE_REPOS="$HOME/Projects/example" cargo test --locked local_repository_smoke -- --ignored
+LIMITA_SMOKE_REPOS="$HOME/Projects/example" cargo test --locked local_repository_smoke -- --ignored
 ```
 
 ## Материалы / Project assets
