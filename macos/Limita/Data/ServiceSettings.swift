@@ -67,7 +67,7 @@ struct ServiceSettings: @unchecked Sendable {
         nonmutating set { defaults.set(newValue, forKey: Self.holidayDecorKey) }
     }
 
-    /// Whether Limita may run lcommit-recap. Off until the user connects Git.
+    /// Whether Limita may read Git through the `limita` command. Off until the user connects Git.
     var gitConnected: Bool {
         get { defaults.bool(forKey: Self.gitKey) }
         nonmutating set { defaults.set(newValue, forKey: Self.gitKey) }

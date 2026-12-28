@@ -2,11 +2,13 @@ import Foundation
 import Observation
 
 /// The activity panel under the dashboard: whether it is open, which period it shows,
-/// and each service's graph. Logs are scanned only while the panel is open, never on
-/// the minute timer.
+/// and each service's graph. Logs are scanned while the panel is open, and otherwise once
+/// an hour: Claude Code deletes old ones, and a day nobody looked at would be lost.
 @Observable
 @MainActor
 final class ActivityStore {
+    /// How old the saved history may get while the panel is closed.
+    static let historyInterval: TimeInterval = 60 * 60
     static let expandedKey = "activityExpanded"
     static let periodKey = "activityPeriod"
     static let showsGitKey = "activityShowsGit"
@@ -67,7 +69,17 @@ final class ActivityStore {
     /// Rescans unless that happened within `maxAge`. Unchanged files are not re-read, so
     /// a rescan is cheap after the first.
     func refresh(_ services: [Service], ifOlderThan maxAge: TimeInterval = 0) {
-        guard isExpanded, !isScanning, !services.isEmpty else { return }
+        guard isExpanded else { return }
+        scan(services, ifOlderThan: maxAge)
+    }
+
+    /// Saves the days to the history even if the panel is never opened.
+    func keepHistory(_ services: [Service]) {
+        scan(services, ifOlderThan: Self.historyInterval)
+    }
+
+    private func scan(_ services: [Service], ifOlderThan maxAge: TimeInterval) {
+        guard !isScanning, !services.isEmpty else { return }
         if let lastScan, Date().timeIntervalSince(lastScan) < maxAge { return }
         isScanning = true
         let reader = reader

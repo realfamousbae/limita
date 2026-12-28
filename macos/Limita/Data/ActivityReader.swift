@@ -169,7 +169,8 @@ final class ActivityReader: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let clock = LocalClock(timeZone: timeZone)
-        var history = loadHistory()
+        let loaded = loadHistory()
+        var history = loaded ?? [:]
         var directories: DirectoryTokens = [:]
         for service in services {
             let scanned: Days
@@ -181,7 +182,8 @@ final class ActivityReader: @unchecked Sendable {
             }
             history[service.rawValue] = Self.merge(history[service.rawValue] ?? [:], scanned, codex: service == .codex)
         }
-        saveHistory(history)
+        // A file that exists but cannot be read may still hold days whose logs are gone.
+        if loaded != nil { saveHistory(history) }
         let days = Dictionary(uniqueKeysWithValues: services.map { ($0, history[$0.rawValue] ?? [:]) })
         return Scan(days: days, directories: directories)
     }
@@ -201,9 +203,15 @@ final class ActivityReader: @unchecked Sendable {
 
     // MARK: - History file
 
-    private func loadHistory() -> [String: Days] {
-        guard let data = try? Data(contentsOf: historyURL) else { return [:] }
-        return (try? JSONDecoder().decode([String: Days].self, from: data)) ?? [:]
+    /// `nil` when there is a file but it cannot be read.
+    private func loadHistory() -> [String: Days]? {
+        do {
+            return try JSONDecoder().decode([String: Days].self, from: Data(contentsOf: historyURL))
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return [:]
+        } catch {
+            return nil
+        }
     }
 
     private func saveHistory(_ history: [String: Days]) {

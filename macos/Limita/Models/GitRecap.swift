@@ -11,7 +11,7 @@ struct GitDay: Decodable, Equatable, Sendable {
     }
 }
 
-/// What `lcommit-recap export --json` answers: numbers and short project names. Limita
+/// What `limita export --json` answers: numbers and short project names. Limita
 /// keeps it in memory only.
 struct GitSummary: Decodable, Equatable, Sendable {
     static let supportedVersion = 1
@@ -45,8 +45,12 @@ struct GitReport: Equatable {
     /// Most commits first, then most tokens.
     let projects: [Row]
     let hiddenProjects: Int
-    /// Tokens spent in folders that belong to no project lcommit-recap knows.
+    /// Tokens spent in folders that belong to no project `limita` knows.
     let otherTokens: Int
+    /// Tokens of days whose session logs are gone: only their total was saved.
+    let unattributedTokens: Int
+    /// All tokens of the period; the rows above add up to it.
+    let totalTokens: Int
 
     /// Days with commits.
     let activeDays: Int
@@ -58,7 +62,8 @@ struct GitReport: Equatable {
     /// `requested` is the list of folders the summary was asked about; `keys` are the days
     /// to count, without gaps.
     init(
-        summary: GitSummary, requested: [String], tokens: ActivityReader.DirectoryTokens, period keys: [DayKey],
+        summary: GitSummary, requested: [String], tokens: ActivityReader.DirectoryTokens,
+        tokensByDay: [DayKey: Int], period keys: [DayKey],
         maxProjects: Int = 5
     ) {
         var active = 0, run = 0, best = 0
@@ -91,6 +96,9 @@ struct GitReport: Equatable {
             }
         }
         otherTokens = other
+        let attributed = spent.values.reduce(other, +)
+        totalTokens = max(attributed, keys.reduce(0) { $0 + (tokensByDay[$1] ?? 0) })
+        unattributedTokens = totalTokens - attributed
 
         let rows = summary.projects
             .map { Row(name: $0.name, total: sum($0.days), tokens: spent[$0.id] ?? 0) }

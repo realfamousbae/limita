@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Fake `lcommit-recap export --json` with made-up commits.
+"""Fake `limita export --json` with made-up commits.
 
-    LIMITA_LCOMMIT_CLI=$PWD/scripts/fake-lcommit path/to/Limita.app/Contents/MacOS/Limita
+    LIMITA_CLI=$PWD/scripts/fake-cli path/to/Limita.app/Contents/MacOS/Limita
 
-LIMITA_FAKE_GIT picks the answer: ok (default), partial, outdated, setup, busy or slow.
+LIMITA_FAKE_GIT picks the answer: ok (default), partial, setup, busy or slow.
 Folders are matched to the fake projects in turn; every fourth belongs to none.
 """
 import json
@@ -13,7 +13,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 NAMES = ["aurora", "harbor-api", "a-project-with-a-rather-long-name", "notes", "pixel", "tiny"]
-EXIT = {"outdated": 2, "setup": 3, "busy": 4}
+EXIT = {"setup": 3, "busy": 4}
 
 
 def totals(seed, day):

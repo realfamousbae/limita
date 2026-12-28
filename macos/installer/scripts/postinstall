@@ -1,0 +1,28 @@
+#!/bin/bash
+# Runs as root after the files are in place.
+set -u
+
+app="${3%/}/Applications/Limita.app"
+command="$app/Contents/Helpers/limita"
+link=/usr/local/bin/limita
+
+# Another program may own the name. Then the app's settings say so.
+if [ -L "$link" ]; then
+    case "$(readlink "$link")" in
+        */Limita.app/Contents/Helpers/limita) ln -sfn "$command" "$link" ;;
+    esac
+elif [ ! -e "$link" ]; then
+    mkdir -p /usr/local/bin && ln -s "$command" "$link"
+fi
+
+user="$(stat -f %Su /dev/console)"
+uid="$(id -u "$user" 2>/dev/null || echo 0)"
+if [ "$uid" -ge 500 ]; then
+    # The update button replaces the app as the user, without a password.
+    chown -R "$user" "$app"
+    # Not for `sudo installer`, which may run without anyone at the screen.
+    if [ -z "${COMMAND_LINE_INSTALL:-}" ]; then
+        launchctl asuser "$uid" sudo -u "$user" open "$app"
+    fi
+fi
+exit 0

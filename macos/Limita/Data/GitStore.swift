@@ -1,7 +1,7 @@
 import AppKit
 import Observation
 
-/// Commits from lcommit-recap. Nothing runs until the user connects Git in Settings, and
+/// Commits from the `limita` command. Nothing runs until the user connects Git in Settings, and
 /// nothing is written to disk.
 @Observable
 @MainActor
@@ -79,7 +79,7 @@ final class GitStore {
         }
     }
 
-    /// Opens lcommit-recap in the app that runs command-line tools, Terminal by default.
+    /// Opens `limita` in the app that runs command-line tools, Terminal by default.
     func openInTerminal() {
         guard let executable = client.findExecutable() else { return }
         NSWorkspace.shared.open(executable)

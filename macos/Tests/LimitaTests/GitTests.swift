@@ -13,7 +13,7 @@ final class GitTests: XCTestCase {
 
     /// A client whose CLI is a shell script.
     private func client(_ script: String, timeout: TimeInterval = 20) throws -> GitRecapClient {
-        let url = try temporaryDirectory().appendingPathComponent("lcommit-recap")
+        let url = try temporaryDirectory().appendingPathComponent("limita")
         try Data("#!/bin/sh\n\(script)\n".utf8).write(to: url)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
         return GitRecapClient(timeout: timeout, findExecutable: { url })
@@ -44,13 +44,12 @@ final class GitTests: XCTestCase {
                 return nil
             } catch { return error as? GitProblem }
         }
-        // 2 also covers old versions, which exit without reading their input.
-        XCTAssertEqual(try problem("exit 2"), .outdated)
+        XCTAssertEqual(try problem("exit 2"), .failed)
         XCTAssertEqual(try problem("cat > /dev/null; exit 3"), .notConfigured)
         XCTAssertEqual(try problem("cat > /dev/null; exit 4"), .busy)
         XCTAssertEqual(try problem("exit 1"), .failed)
         XCTAssertEqual(try problem("cat > /dev/null; echo nonsense"), .failed)
-        XCTAssertEqual(try problem("cat > /dev/null; echo '{\"version\":2}'"), .unsupported)
+        XCTAssertEqual(try problem("cat > /dev/null; echo '{\"version\":2}'"), .failed)
         XCTAssertEqual(try problem("cat > /dev/null; echo '\(Self.answer)'"), .failed, "an answer for other folders")
         XCTAssertEqual(try problem("exec sleep 30", timeout: 0.3), .timedOut)
         XCTAssertThrowsError(try GitRecapClient(findExecutable: { nil }).fetch(directories: [])) {
@@ -75,8 +74,10 @@ final class GitTests: XCTestCase {
             "/app": ["2026-12-27": 100, "2026-10-01": 9], "/app/src": ["2026-12-26": 20],
             "/t": ["2026-12-27": 5], "/tmp": ["2026-12-27": 7], "/new": ["2026-12-27": 1],
         ]
+        // The 23rd has no logs left; an unsaved day must not make the total smaller than its parts.
+        let saved = ["2026-12-27": 113, "2026-12-26": 20, "2026-12-23": 40, "2026-10-01": 1]
         func report(_ keys: [DayKey]) -> GitReport {
-            GitReport(summary: summary, requested: ["/app", "/app/src", "/t", "/tmp"], tokens: tokens, period: keys)
+            GitReport(summary: summary, requested: ["/app", "/app/src", "/t", "/tmp"], tokens: tokens, tokensByDay: saved, period: keys)
         }
         let period = report((22...28).map { "2026-12-\($0)" })
         XCTAssertEqual(period.total, day(7))
@@ -87,6 +88,10 @@ final class GitTests: XCTestCase {
         XCTAssertEqual(period.projects.map(\.tokens), [120, 0, 5])
         XCTAssertEqual(period.otherTokens, 8, "a folder without a project, and one not asked about yet")
         XCTAssertEqual(period.hiddenProjects, 0)
+        XCTAssertEqual(period.unattributedTokens, 40)
+        XCTAssertEqual(period.totalTokens, 173)
+        XCTAssertEqual(period.projects.map(\.tokens).reduce(0, +) + period.otherTokens + period.unattributedTokens, period.totalTokens)
+        XCTAssertEqual(report(["2026-10-01"]).totalTokens, 9)
 
         let one = report(["2026-12-27"])
         XCTAssertEqual(one.total, day(2))
@@ -107,7 +112,7 @@ final class GitTests: XCTestCase {
             days: ["2026-11-29": one, "2026-11-30": one, "2026-12-01": one, "2026-12-03": one],
             projects: [], directories: []
         )
-        let report = GitReport(summary: summary, requested: [], tokens: [:], period: keys.reversed())
+        let report = GitReport(summary: summary, requested: [], tokens: [:], tokensByDay: [:], period: keys.reversed())
         XCTAssertEqual(report.bestStreak, 3)
         XCTAssertEqual(report.activeDays, 4)
     }
@@ -142,7 +147,7 @@ final class GitTests: XCTestCase {
         ])
         XCTAssertEqual(scan.days[.claude]?["2026-10-16"]?.tokens, 33)
 
-        // lcommit-recap reads this file: its shape is a contract between the two apps.
+        // The `limita` command reads this file too: its shape is a contract.
         let saved = try Data(contentsOf: history)
         XCTAssertFalse(String(decoding: saved, as: UTF8.self).contains("secret"))
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: saved) as? [String: [String: [String: Any]]])
@@ -151,6 +156,72 @@ final class GitTests: XCTestCase {
         XCTAssertEqual(day["tokens"] as? Int, 33)
         XCTAssertEqual(day["models"] as? [String: Int], ["claude-opus-5-5": 33])
         XCTAssertEqual((day["hours"] as? [Int])?.count, 24)
+    }
+
+    func testDamagedHistoryIsNotOverwritten() throws {
+        let home = try temporaryDirectory()
+        let sessions = home.appendingPathComponent(".codex/sessions")
+        try FileManager.default.createDirectory(at: sessions, withIntermediateDirectories: true)
+        let line = #"{"timestamp":"2026-10-17T10:00:00Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":70,"output_tokens":0}}}}"#
+        try Data(line.utf8).write(to: sessions.appendingPathComponent("rollout-1.jsonl"))
+        let history = home.appendingPathComponent("activity.json")
+        let reader = ActivityReader(home: home, historyURL: history)
+
+        let damaged = Data(#"{"codex":{"2026-09-01":5"#.utf8)
+        try damaged.write(to: history)
+        XCTAssertEqual(reader.read([.codex], timeZone: utc)[.codex]?["2026-10-17"]?.tokens, 70)
+        XCTAssertEqual(try Data(contentsOf: history), damaged)
+
+        try FileManager.default.removeItem(at: history)
+        _ = reader.read([.codex], timeZone: utc)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: history.path))
+    }
+
+    @MainActor
+    func testHistoryIsSavedWhileThePanelIsClosed() async throws {
+        let home = try temporaryDirectory()
+        let history = home.appendingPathComponent("activity.json")
+        let store = ActivityStore(reader: ActivityReader(home: home, historyURL: history), defaults: defaults())
+        XCTAssertFalse(store.isExpanded)
+        store.refresh([.codex])
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertFalse(store.isLoaded, "the panel's own refresh still needs the panel")
+
+        store.keepHistory([.codex])
+        for _ in 0..<500 where !store.isLoaded { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: history.path))
+
+        try FileManager.default.removeItem(at: history)
+        store.keepHistory([.codex])
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: history.path), "at most once an hour")
+    }
+
+    func testCommandLinkIsOnlyReplacedWhenItIsOurs() throws {
+        let files = FileManager.default
+        let folder = try temporaryDirectory()
+        let app = folder.appendingPathComponent("Limita.app")
+        let command = TerminalCommand(app: app, link: folder.appendingPathComponent("limita"))
+        XCTAssertEqual(command.status, .unavailable)
+
+        let helper = app.appendingPathComponent(TerminalCommand.pathInApp)
+        try files.createDirectory(at: helper.deletingLastPathComponent(), withIntermediateDirectories: true)
+        XCTAssertTrue(files.createFile(atPath: helper.path, contents: Data(), attributes: [.posixPermissions: 0o755]))
+        XCTAssertEqual(command.status, .missing)
+
+        func link(to path: String) throws {
+            try? files.removeItem(at: command.link)
+            try files.createSymbolicLink(atPath: command.link.path, withDestinationPath: path)
+        }
+        try link(to: helper.path)
+        XCTAssertEqual(command.status, .installed)
+        try link(to: "/Volumes/Old/Limita.app/" + TerminalCommand.pathInApp)
+        XCTAssertEqual(command.status, .missing)
+        try link(to: "/opt/other/limita")
+        XCTAssertEqual(command.status, .taken)
+        try files.removeItem(at: command.link)
+        try Data().write(to: command.link)
+        XCTAssertEqual(command.status, .taken)
     }
 
     @MainActor

@@ -142,7 +142,7 @@ private struct ProviderSettings: View {
     }
 }
 
-/// Connects lcommit-recap. It is not a provider: it has no limits, only commits.
+/// Git through the bundled `limita` command. Not a provider: no limits, only commits.
 private struct GitSettings: View {
     let store: LimitsStore
 
@@ -169,13 +169,8 @@ private struct GitSettings: View {
         }
         if git.isConnected, let problem = git.problem {
             HStack {
-                switch problem {
-                case .notInstalled, .outdated:
-                    Link("Get lcommit-recap", destination: GitRecapClient.releases)
-                case .notConfigured:
-                    Button("Open lcommit-recap") { git.openInTerminal() }
-                default:
-                    EmptyView()
+                if problem == .notConfigured {
+                    Button("Choose Folders in Terminal") { git.openInTerminal() }
                 }
                 Spacer()
                 Button("Try Again") {
@@ -184,16 +179,65 @@ private struct GitSettings: View {
                 .disabled(git.isRefreshing)
             }
         }
+        CommandSettings(open: git.openInTerminal)
     }
 
     private var status: String {
         let git = store.git
         guard git.isConnected else {
-            return "Not connected. Shows commits next to tokens, using lcommit-recap on this Mac."
+            return "Not connected. Shows commits next to tokens."
         }
         if let problem = git.problem { return problem.text }
         if git.isRefreshing { return "Reading your repositories…" }
         return git.summary == nil ? "Connected" : "Connected · open ACTIVITY and choose GIT"
+    }
+}
+
+/// The same commits, and more, as a command in the terminal.
+private struct CommandSettings: View {
+    let open: () -> Void
+
+    @State private var status = TerminalCommand().status
+    @State private var isAdding = false
+    @State private var failure: String?
+
+    var body: some View {
+        if status != .unavailable {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Limita in the terminal")
+                    Text(failure ?? text)
+                        .font(.callout)
+                        .foregroundStyle(failure == nil ? Color.secondary : Color.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                if status == .missing {
+                    Button("Add limita Command…") { add() }.disabled(isAdding)
+                }
+                Button("Open in Terminal", action: open)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                status = TerminalCommand().status
+            }
+        }
+    }
+
+    private var text: String {
+        switch status {
+        case .installed: "Type limita in any terminal window."
+        case .taken: "Another program already uses the name limita in /usr/local/bin."
+        default: "Add the limita command to use it in any terminal window. macOS asks for your password."
+        }
+    }
+
+    private func add() {
+        isAdding = true
+        Task {
+            failure = await Task.detached { TerminalCommand().install() }.value
+            status = TerminalCommand().status
+            isAdding = false
+        }
     }
 }
 

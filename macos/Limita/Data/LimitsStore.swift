@@ -139,7 +139,7 @@ final class LimitsStore {
     }
     /// Tokens per day for the activity panel under the dashboard.
     let activity: ActivityStore
-    /// Commits from lcommit-recap, shown next to the tokens.
+    /// Commits from the `limita` command, shown next to the tokens.
     let git: GitStore
     var spendingModes: [Service: SpendingMode] = [:]
     private(set) var spending: [Service: SpendHistory] = [:]
@@ -235,7 +235,7 @@ final class LimitsStore {
         refreshGit(force: maxAge == 0)
     }
 
-    /// Waits for the first log scan: it finds the folders lcommit-recap is asked about.
+    /// Waits for the first log scan: it finds the folders `limita` is asked about.
     private func refreshGit(force: Bool = false) {
         guard activity.isExpanded, activity.isLoaded else { return }
         git.refresh(directories: Array(activity.directories.keys), force: force)
@@ -261,12 +261,17 @@ final class LimitsStore {
     func startAutoRefresh() {
         refreshTimer?.invalidate()
         let timer = Timer(timeInterval: Self.localInterval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh() }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.refresh()
+                self.activity.keepHistory(self.enabledServices)
+            }
         }
         timer.tolerance = Self.localInterval / 6
         RunLoop.main.add(timer, forMode: .common)
         refreshTimer = timer
         refresh(live: true)
+        activity.keepHistory(enabledServices)
     }
 
     /// Recomputes `primeTimeServices` and wakes again at the next start or end of peak

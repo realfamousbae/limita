@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Commits from lcommit-recap with the tokens spent on the same days and in the same
+/// Commits from the `limita` command with the tokens spent on the same days and in the same
 /// projects, for the chosen period or the day under the pointer. It only puts them side by side: neither says who wrote the code.
 struct GitSection: View {
     let store: LimitsStore
@@ -35,7 +35,7 @@ struct GitSection: View {
     private func content(_ summary: GitSummary) -> some View {
         let grid = ActivityGrid(
             days: summary.days.mapValues { DayStats(tokens: $0.commits) }, period: store.activity.period,
-            // lcommit-recap sends 26 weeks; more columns would look like idle ones.
+            // `limita` sends 26 weeks; more columns would look like idle ones.
             visibleWeeks: visibleWeeks.map { min($0, ActivityGrid.maxWeeks) }
         )
         let shown = grid.cells.joined().compactMap { $0 }.sorted { $0.key < $1.key }
@@ -66,7 +66,7 @@ struct GitSection: View {
     private func report(_ summary: GitSummary, days: [ActivityGrid.Day]) -> GitReport {
         GitReport(
             summary: summary, requested: store.git.requested, tokens: store.activity.directories,
-            period: days.map(\.key),
+            tokensByDay: store.activity.tokensByDay, period: days.map(\.key),
             // One column stacks everything, and the dashboard cannot scroll.
             maxProjects: width >= Self.wideLayout ? 5 : 3
         )
@@ -93,12 +93,11 @@ struct GitSection: View {
 
     /// `period` is the whole period's report when `report` is about one of its days.
     private func tiles(_ report: GitReport, days: [ActivityGrid.Day], dayOf period: GitReport?) -> some View {
-        let tokens = days.reduce(0) { $0 + (store.activity.tokensByDay[$1.key] ?? 0) }
         var items = [
             ("COMMITS", TokenFormat.count(report.total.commits)),
             ("LINES ADDED", TokenFormat.count(report.total.added)),
             ("LINES DELETED", TokenFormat.count(report.total.deleted)),
-            ("TOKENS", TokenFormat.count(tokens)),
+            ("TOKENS", TokenFormat.count(report.totalTokens)),
         ]
         if let period {
             items.append(("PROJECTS", TokenFormat.count(report.activeProjects)))
@@ -142,7 +141,13 @@ struct GitSection: View {
                     row("Other", "—", "—", Self.short(report.otherTokens))
                         .font(.app(DashboardStyle.valueSize))
                         .foregroundStyle(DashboardStyle.caption)
-                        .help("Tokens spent outside the repositories lcommit-recap knows")
+                        .help("Tokens spent outside the repositories limita knows")
+                }
+                if report.unattributedTokens > 0 {
+                    row("No project data", "—", "—", Self.short(report.unattributedTokens))
+                        .font(.app(DashboardStyle.valueSize))
+                        .foregroundStyle(DashboardStyle.caption)
+                        .help("The session logs of these days are gone, so only their totals are known")
                 }
                 ForEach(0..<max(0, rows - Self.rowCount(report)), id: \.self) { _ in
                     row(" ", " ", " ", " ")
@@ -159,12 +164,11 @@ struct GitSection: View {
     }
 
     private static func rowCount(_ report: GitReport) -> Int {
-        report.projects.count + (report.otherTokens > 0 ? 1 : 0)
+        report.projects.count + (report.otherTokens > 0 ? 1 : 0) + (report.unattributedTokens > 0 ? 1 : 0)
     }
 
     private func projectsNote(_ report: GitReport) -> some View {
-        Text((report.hiddenProjects > 0 ? "\(report.hiddenProjects) MORE NOT SHOWN · " : "")
-             + "TOKENS BY PROJECT COVER SESSION LOGS STILL ON THIS MAC")
+        Text(report.hiddenProjects > 0 ? "\(report.hiddenProjects) MORE NOT SHOWN" : " ")
             .caption(size: 8.5)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -186,7 +190,7 @@ struct GitSection: View {
             Button {
                 store.git.openInTerminal()
             } label: {
-                Text("OPEN LCOMMIT-RECAP")
+                Text("OPEN IN TERMINAL")
                     .font(.app(DashboardStyle.captionSize))
                     .tracking(DashboardStyle.captionTracking)
                     .foregroundStyle(DashboardStyle.caption)

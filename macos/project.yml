@@ -30,11 +30,16 @@ targets:
         CURRENT_PROJECT_VERSION: "49"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_EMIT_LOC_STRINGS: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
         CODE_SIGN_STYLE: Automatic
         LD_RUNPATH_SEARCH_PATHS:
           - "$(inherited)"
           - "@executable_path/../Frameworks"
-    preBuildScripts: []
+    # Needs Rust. Without it a Debug build has no `limita` command, and a Release build fails.
+    postBuildScripts:
+      - name: Build the limita command
+        script: '"${SRCROOT}/scripts/build-cli.sh"'
+        basedOnDependencyAnalysis: false
   LimitaTests:
     type: bundle.unit-test
     platform: macOS
