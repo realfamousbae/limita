@@ -65,7 +65,7 @@ export async function mockShell(page: Page, initial: Partial<Current> = {}, entr
   const enabled = cards.map(({ id }) => id);
   const current: Current = {
     mode: "dashboard", revision: 1, workHeight: 900, workWidth: 1200, takesFocus: true,
-    version: "0.30.1", floating: false, holiday: { inSeason: false, enabled: true }, providersAtOnce: 2, hoverPill: true,
+    version: "0.31.0", floating: false, holiday: { inSeason: false, enabled: true }, providersAtOnce: 2, hoverPill: true,
     update: { checking: false, installing: false, version: null, error: null },
     view: {
       services: cards, isRefreshing: false, longestResetText: "RESETS IN 6 DAYS 23 HOURS 59 MIN",
