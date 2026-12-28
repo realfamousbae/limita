@@ -1,0 +1,16 @@
+name: Предложение / Feature request
+description: Предложить улучшение · Suggest a change
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Что пытаетесь сделать? / What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: Как это должно работать? / How should it work?
+      description: A keyboard sequence or an example with fictional data is welcome.
+    validations:
+      required: true

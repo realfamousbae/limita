@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1248" height="712" viewBox="0 0 1248 712" role="img" aria-labelledby="title" xml:lang="ru">
+<title id="title">lcommit-recap · Истории · Год в Git</title>
+<desc>Иллюстрация на вымышленных данных.</desc>
+<style>
+text {font-family:Menlo,"DejaVu Sans Mono","Liberation Mono",monospace;font-size:20px;white-space:pre;font-variant-ligatures:none}
+@media (prefers-reduced-motion: reduce) {.motion {display:none}}
+</style>
+<rect x="1" y="1" width="1246" height="710" rx="21" fill="#171a28" stroke="#414868" stroke-width="2"/>
+<path d="M2 50V22Q2 2 22 2H1226Q1246 2 1246 22V50Z" fill="#24283b"/>
+<path d="M2 50H1246" stroke="#373d56"/>
+<circle cx="29" cy="26" r="8" fill="#ff605c"/>
+<circle cx="56" cy="26" r="8" fill="#ffbd44"/>
+<circle cx="83" cy="26" r="8" fill="#00ca4e"/>
+<text x="624" y="32" fill="#afb9d6" text-anchor="middle" style="font-size:17px">lcommit-recap</text>
+<g transform="translate(24 68)" xml:space="preserve">
+<text x="36" y="43" fill="#7aa2f7" font-weight="bold" textLength="204" lengthAdjust="spacingAndGlyphs">●─╮ lcommit-recap</text>
+<text x="462" y="43" fill="#9aa5ce" textLength="276" lengthAdjust="spacingAndGlyphs">2025-01-01 – 2025-12-31</text>
+<text x="1104" y="43" fill="#d9e2ff" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">1 / 6</text>
+<rect x="36" y="48" width="168" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="216" y="58.8" width="180" height="2.4" fill="#414868" opacity="1"/>
+<rect x="408" y="58.8" width="180" height="2.4" fill="#414868" opacity="1"/>
+<rect x="600" y="58.8" width="180" height="2.4" fill="#414868" opacity="1"/>
+<rect x="792" y="58.8" width="180" height="2.4" fill="#414868" opacity="1"/>
+<rect x="984" y="58.8" width="180" height="2.4" fill="#414868" opacity="1"/>
+<text x="546" y="139" fill="#d9e2ff" font-weight="bold" textLength="108" lengthAdjust="spacingAndGlyphs">Год в Git</text>
+<rect x="372" y="192" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="348" y="216" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="372" y="216" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="372" y="240" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="372" y="264" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="372" y="288" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="372" y="312" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="348" y="336" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="372" y="336" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="396" y="336" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="540" y="192" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="516" y="216" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="540" y="216" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="492" y="240" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="540" y="240" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="468" y="264" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="540" y="264" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="468" y="288" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="492" y="288" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="516" y="288" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="540" y="288" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="564" y="288" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="540" y="312" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="540" y="336" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="612" y="192" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="636" y="192" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="660" y="192" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="684" y="192" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="708" y="216" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="708" y="240" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="636" y="264" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="660" y="264" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="684" y="264" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="708" y="288" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="708" y="312" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="612" y="336" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="636" y="336" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="660" y="336" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="684" y="336" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="756" y="192" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="780" y="192" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="804" y="192" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="828" y="192" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="852" y="192" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="852" y="216" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="828" y="240" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="804" y="264" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="780" y="288" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="780" y="312" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<rect x="780" y="336" width="24" height="24" fill="#7aa2f7" opacity="1"/>
+<text x="552" y="427" fill="#7aa2f7" font-weight="bold" textLength="96" lengthAdjust="spacingAndGlyphs">коммитов</text>
+<text x="414" y="499" fill="#d9e2ff" textLength="372" lengthAdjust="spacingAndGlyphs">247 активных дней / 12 проектов</text>
+<text x="396" y="523" fill="#9aa5ce" textLength="408" lengthAdjust="spacingAndGlyphs">За прошлый период — 1 240 коммитов</text>
+<text x="336" y="595" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[←]</text>
+<text x="408" y="595" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[→]</text>
+<text x="456" y="595" fill="#9aa5ce" textLength="84" lengthAdjust="spacingAndGlyphs">Листать</text>
+<text x="564" y="595" fill="#7aa2f7" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Space]</text>
+<text x="660" y="595" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Далее</text>
+<text x="744" y="595" fill="#7aa2f7" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">[Esc]</text>
+<text x="816" y="595" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Итоги</text>
+</g>
+</svg>

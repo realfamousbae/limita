@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="lcommit-recap" Manufacturer="realfamousbae"
+           Version="$(var.Version)" Language="1033"
+           UpgradeCode="81A27C79-41B4-4E3D-8F90-590BE50DF31D">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine"/>
+    <MajorUpgrade Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of lcommit-recap is already installed."/>
+    <MediaTemplate EmbedCab="yes"/>
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/realfamousbae/lcommit-recap"/>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="lcommit-recap">
+          <Component Id="Command" Guid="A18464ED-8929-49F1-A9A9-B4785A0426D8" Win64="yes">
+            <File Id="Executable" Source="stage\$(var.Channel)\lcommit-recap.exe" KeyPath="yes"/>
+            <Environment Id="CommandPath" Name="Path" Value="[INSTALLDIR]"
+                         Action="set" Part="last" System="yes" Permanent="no"/>
+          </Component>
+          <Component Id="License" Guid="*" Win64="yes">
+            <File Source="LICENSE" KeyPath="yes"/>
+          </Component>
+          <Component Id="Notices" Guid="*" Win64="yes">
+            <File Source="THIRD_PARTY_NOTICES.md" KeyPath="yes"/>
+          </Component>
+          <Component Id="ReadmeRu" Guid="*" Win64="yes">
+            <File Source="README.md" KeyPath="yes"/>
+          </Component>
+          <Component Id="ReadmeEn" Guid="*" Win64="yes">
+            <File Source="README.en.md" KeyPath="yes"/>
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+
+    <Feature Id="Main" Title="lcommit-recap" Level="1">
+      <ComponentRef Id="Command"/>
+      <ComponentRef Id="License"/>
+      <ComponentRef Id="Notices"/>
+      <ComponentRef Id="ReadmeRu"/>
+      <ComponentRef Id="ReadmeEn"/>
+    </Feature>
+    <WixVariable Id="WixUILicenseRtf" Value="stage\license.rtf"/>
+    <UIRef Id="WixUI_Minimal"/>
+  </Product>
+</Wix>

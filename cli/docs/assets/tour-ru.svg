@@ -1,0 +1,318 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1488" height="808" viewBox="0 0 1488 808" role="img" aria-labelledby="title" xml:lang="ru">
+<title id="title">lcommit-recap · От календаря к изменениям в коде</title>
+<desc>Иллюстрация на вымышленных данных.</desc>
+<style>
+text {font-family:Menlo,"DejaVu Sans Mono","Liberation Mono",monospace;font-size:20px;white-space:pre;font-variant-ligatures:none}
+@media (prefers-reduced-motion: reduce) {.motion {display:none}}
+</style>
+<rect x="1" y="1" width="1486" height="806" rx="21" fill="#171a28" stroke="#414868" stroke-width="2"/>
+<path d="M2 50V22Q2 2 22 2H1466Q1486 2 1486 22V50Z" fill="#24283b"/>
+<path d="M2 50H1486" stroke="#373d56"/>
+<circle cx="29" cy="26" r="8" fill="#ff605c"/>
+<circle cx="56" cy="26" r="8" fill="#ffbd44"/>
+<circle cx="83" cy="26" r="8" fill="#00ca4e"/>
+<text x="744" y="32" fill="#afb9d6" text-anchor="middle" style="font-size:17px">lcommit-recap</text>
+<g transform="translate(24 68)" xml:space="preserve">
+<text x="24" y="19" fill="#d9e2ff" font-weight="bold" textLength="204" lengthAdjust="spacingAndGlyphs">●─╮ lcommit-recap</text>
+<text x="1128" y="19" fill="#9aa5ce" textLength="288" lengthAdjust="spacingAndGlyphs">Локально   SQLCipher  RU</text>
+<text x="252" y="19" fill="#7aa2f7" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Space]</text>
+<text x="348" y="19" fill="#9aa5ce" textLength="84" lengthAdjust="spacingAndGlyphs">Истории</text>
+<text x="468" y="19" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[S]</text>
+<text x="516" y="19" fill="#9aa5ce" textLength="108" lengthAdjust="spacingAndGlyphs">Настройки</text>
+<text x="660" y="19" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[R]</text>
+<text x="708" y="19" fill="#9aa5ce" textLength="132" lengthAdjust="spacingAndGlyphs">Сканировать</text>
+<text x="876" y="19" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[U]</text>
+<text x="924" y="19" fill="#9aa5ce" textLength="120" lengthAdjust="spacingAndGlyphs">Обновления</text>
+<text x="24" y="67" fill="#7aa2f7" font-weight="bold" textLength="108" lengthAdjust="spacingAndGlyphs">[1] Итоги</text>
+<rect x="24" y="70.32" width="108" height="1.44" fill="#7aa2f7" opacity="1"/>
+<text x="216" y="67" fill="#9aa5ce" textLength="132" lengthAdjust="spacingAndGlyphs">[2] Проекты</text>
+<text x="432" y="67" fill="#9aa5ce" textLength="156" lengthAdjust="spacingAndGlyphs">[3] Аналитика</text>
+<text x="672" y="67" fill="#9aa5ce" textLength="264" lengthAdjust="spacingAndGlyphs">[4] На этом устройстве</text>
+<text x="24" y="115" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[P]</text>
+<text x="72" y="115" fill="#d9e2ff" textLength="96" lengthAdjust="spacingAndGlyphs">‹ 2025 ›</text>
+<text x="372" y="115" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[F]</text>
+<text x="420" y="115" fill="#d9e2ff" textLength="180" lengthAdjust="spacingAndGlyphs">Все репозитории</text>
+<text x="900" y="115" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[A]</text>
+<text x="948" y="115" fill="#d9e2ff" textLength="132" lengthAdjust="spacingAndGlyphs">Мои профили</text>
+<rect x="6" y="132" width="1428" height="72" rx="11" fill="none" stroke="#414868" stroke-width="2"/>
+<rect x="12" y="120" width="144" height="24" fill="#171a28" opacity="1"/>
+<text x="24" y="139" fill="#d9e2ff" textLength="120" lengthAdjust="spacingAndGlyphs">Итоги года</text>
+<rect x="1140" y="120" width="288" height="24" fill="#171a28" opacity="1"/>
+<text x="1152" y="139" fill="#9aa5ce" textLength="264" lengthAdjust="spacingAndGlyphs">+15.9% к прошлому году</text>
+<text x="24" y="163" fill="#d9e2ff" font-weight="bold" textLength="168" lengthAdjust="spacingAndGlyphs">Коммиты  1 437</text>
+<text x="372" y="163" fill="#d9e2ff" font-weight="bold" textLength="216" lengthAdjust="spacingAndGlyphs">Активных дней  247</text>
+<text x="720" y="163" fill="#d9e2ff" font-weight="bold" textLength="132" lengthAdjust="spacingAndGlyphs">Проекты  12</text>
+<text x="1068" y="163" fill="#d9e2ff" font-weight="bold" textLength="132" lengthAdjust="spacingAndGlyphs">Слияния  82</text>
+<text x="24" y="187" fill="#9ece6a" textLength="156" lengthAdjust="spacingAndGlyphs">+47 828 строк</text>
+<text x="372" y="187" fill="#f7768e" textLength="156" lengthAdjust="spacingAndGlyphs">−13 276 строк</text>
+<text x="720" y="187" fill="#9aa5ce" textLength="240" lengthAdjust="spacingAndGlyphs">В активный день  5.8</text>
+<text x="1068" y="187" fill="#7aa2f7" textLength="180" lengthAdjust="spacingAndGlyphs">[C] Все коммиты</text>
+<rect x="6" y="252" width="1428" height="264" rx="11" fill="none" stroke="#7aa2f7" stroke-width="2"/>
+<rect x="12" y="240" width="168" height="24" fill="#171a28" opacity="1"/>
+<text x="24" y="259" fill="#7aa2f7" font-weight="bold" textLength="144" lengthAdjust="spacingAndGlyphs">◆ Активность</text>
+<rect x="1176" y="240" width="252" height="24" fill="#171a28" opacity="1"/>
+<text x="1188" y="259" fill="#9aa5ce" textLength="228" lengthAdjust="spacingAndGlyphs">Меньше ·░▒▓█ Больше</text>
+<text x="1356" y="307" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Всего</text>
+<text x="24" y="331" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">Пн</text>
+<text x="1380" y="331" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">219</text>
+<text x="24" y="355" fill="#e0af68" textLength="24" lengthAdjust="spacingAndGlyphs">Вт</text>
+<text x="1380" y="355" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">306</text>
+<text x="24" y="379" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">Ср</text>
+<text x="1380" y="379" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">324</text>
+<text x="24" y="403" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">Чт</text>
+<text x="1380" y="403" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">220</text>
+<text x="24" y="427" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">Пт</text>
+<text x="1380" y="427" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">172</text>
+<text x="24" y="451" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">Сб</text>
+<text x="1380" y="451" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">119</text>
+<text x="24" y="475" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">Вс</text>
+<text x="1392" y="475" fill="#d9e2ff" textLength="24" lengthAdjust="spacingAndGlyphs">77</text>
+<text x="72" y="307" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Янв</text>
+<text x="168" y="307" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Фев</text>
+<text x="264" y="307" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Мар</text>
+<text x="384" y="307" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Апр</text>
+<text x="480" y="307" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Май</text>
+<text x="576" y="307" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Июн</text>
+<text x="696" y="307" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Июл</text>
+<text x="792" y="307" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Авг</text>
+<text x="912" y="307" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Сен</text>
+<text x="1008" y="307" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Окт</text>
+<text x="1104" y="307" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Ноя</text>
+<rect x="1176" y="336" width="24" height="24" fill="#e0af68" opacity="1"/>
+<text x="1176" y="355" fill="#171a28" font-weight="bold" textLength="24" lengthAdjust="spacingAndGlyphs">◆◆</text>
+<text x="1224" y="307" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Дек</text>
+<path fill="#414868" opacity="1" d="M76 370h4v4h-4ZM88 370h4v4h-4ZM76 394h4v4h-4ZM88 394h4v4h-4ZM76 418h4v4h-4ZM88 418h4v4h-4ZM76 442h4v4h-4ZM88 442h4v4h-4ZM76 466h4v4h-4ZM88 466h4v4h-4ZM100 466h4v4h-4ZM112 466h4v4h-4ZM124 346h4v4h-4ZM136 346h4v4h-4ZM124 466h4v4h-4ZM136 466h4v4h-4ZM148 466h4v4h-4ZM160 466h4v4h-4ZM172 442h4v4h-4ZM184 442h4v4h-4ZM172 466h4v4h-4ZM184 466h4v4h-4ZM196 346h4v4h-4ZM208 346h4v4h-4ZM196 466h4v4h-4ZM208 466h4v4h-4ZM220 322h4v4h-4ZM232 322h4v4h-4ZM220 418h4v4h-4ZM232 418h4v4h-4ZM220 442h4v4h-4ZM232 442h4v4h-4ZM244 346h4v4h-4ZM256 346h4v4h-4ZM244 370h4v4h-4ZM256 370h4v4h-4ZM244 442h4v4h-4ZM256 442h4v4h-4ZM244 466h4v4h-4ZM256 466h4v4h-4ZM268 346h4v4h-4ZM280 346h4v4h-4ZM268 418h4v4h-4ZM280 418h4v4h-4ZM268 442h4v4h-4ZM280 442h4v4h-4ZM268 466h4v4h-4ZM280 466h4v4h-4ZM292 466h4v4h-4ZM304 466h4v4h-4ZM316 442h4v4h-4ZM328 442h4v4h-4ZM316 466h4v4h-4ZM328 466h4v4h-4ZM340 466h4v4h-4ZM352 466h4v4h-4ZM364 418h4v4h-4ZM376 418h4v4h-4ZM364 442h4v4h-4ZM376 442h4v4h-4ZM364 466h4v4h-4ZM376 466h4v4h-4ZM388 394h4v4h-4ZM400 394h4v4h-4ZM388 442h4v4h-4ZM400 442h4v4h-4ZM388 466h4v4h-4ZM400 466h4v4h-4ZM412 442h4v4h-4ZM424 442h4v4h-4ZM436 442h4v4h-4ZM448 442h4v4h-4ZM460 394h4v4h-4ZM472 394h4v4h-4ZM460 442h4v4h-4ZM472 442h4v4h-4ZM460 466h4v4h-4ZM472 466h4v4h-4ZM484 442h4v4h-4ZM496 442h4v4h-4ZM484 466h4v4h-4ZM496 466h4v4h-4ZM508 442h4v4h-4ZM520 442h4v4h-4ZM508 466h4v4h-4ZM520 466h4v4h-4ZM532 346h4v4h-4ZM544 346h4v4h-4ZM532 394h4v4h-4ZM544 394h4v4h-4ZM532 418h4v4h-4ZM544 418h4v4h-4ZM532 466h4v4h-4ZM544 466h4v4h-4ZM556 322h4v4h-4ZM568 322h4v4h-4ZM556 442h4v4h-4ZM568 442h4v4h-4ZM556 466h4v4h-4ZM568 466h4v4h-4ZM580 418h4v4h-4ZM592 418h4v4h-4ZM580 442h4v4h-4ZM592 442h4v4h-4ZM580 466h4v4h-4ZM592 466h4v4h-4ZM604 442h4v4h-4ZM616 442h4v4h-4ZM604 466h4v4h-4ZM616 466h4v4h-4ZM628 466h4v4h-4ZM640 466h4v4h-4ZM652 442h4v4h-4ZM664 442h4v4h-4ZM676 322h4v4h-4ZM688 322h4v4h-4ZM676 418h4v4h-4ZM688 418h4v4h-4ZM676 466h4v4h-4ZM688 466h4v4h-4ZM700 322h4v4h-4ZM712 322h4v4h-4ZM700 370h4v4h-4ZM712 370h4v4h-4ZM700 394h4v4h-4ZM712 394h4v4h-4ZM700 418h4v4h-4ZM712 418h4v4h-4ZM700 442h4v4h-4ZM712 442h4v4h-4ZM700 466h4v4h-4ZM712 466h4v4h-4ZM724 322h4v4h-4ZM736 322h4v4h-4ZM724 346h4v4h-4ZM736 346h4v4h-4ZM724 370h4v4h-4ZM736 370h4v4h-4ZM724 394h4v4h-4ZM736 394h4v4h-4ZM724 418h4v4h-4ZM736 418h4v4h-4ZM724 442h4v4h-4ZM736 442h4v4h-4ZM724 466h4v4h-4ZM736 466h4v4h-4ZM748 322h4v4h-4ZM760 322h4v4h-4ZM748 442h4v4h-4ZM760 442h4v4h-4ZM772 442h4v4h-4ZM784 442h4v4h-4ZM772 466h4v4h-4ZM784 466h4v4h-4ZM796 322h4v4h-4ZM808 322h4v4h-4ZM796 418h4v4h-4ZM808 418h4v4h-4ZM796 466h4v4h-4ZM808 466h4v4h-4ZM820 442h4v4h-4ZM832 442h4v4h-4ZM820 466h4v4h-4ZM832 466h4v4h-4ZM844 394h4v4h-4ZM856 394h4v4h-4ZM844 418h4v4h-4ZM856 418h4v4h-4ZM844 466h4v4h-4ZM856 466h4v4h-4ZM868 346h4v4h-4ZM880 346h4v4h-4ZM868 418h4v4h-4ZM880 418h4v4h-4ZM868 442h4v4h-4ZM880 442h4v4h-4ZM892 442h4v4h-4ZM904 442h4v4h-4ZM916 442h4v4h-4ZM928 442h4v4h-4ZM988 466h4v4h-4ZM1000 466h4v4h-4ZM1012 466h4v4h-4ZM1024 466h4v4h-4ZM1036 322h4v4h-4ZM1048 322h4v4h-4ZM1036 418h4v4h-4ZM1048 418h4v4h-4ZM1036 442h4v4h-4ZM1048 442h4v4h-4ZM1036 466h4v4h-4ZM1048 466h4v4h-4ZM1060 322h4v4h-4ZM1072 322h4v4h-4ZM1060 466h4v4h-4ZM1072 466h4v4h-4ZM1084 442h4v4h-4ZM1096 442h4v4h-4ZM1084 466h4v4h-4ZM1096 466h4v4h-4ZM1108 442h4v4h-4ZM1120 442h4v4h-4ZM1108 466h4v4h-4ZM1120 466h4v4h-4ZM1132 418h4v4h-4ZM1144 418h4v4h-4ZM1132 442h4v4h-4ZM1144 442h4v4h-4ZM1132 466h4v4h-4ZM1144 466h4v4h-4ZM1156 418h4v4h-4ZM1168 418h4v4h-4ZM1156 442h4v4h-4ZM1168 442h4v4h-4ZM1156 466h4v4h-4ZM1168 466h4v4h-4ZM1180 466h4v4h-4ZM1192 466h4v4h-4ZM1204 322h4v4h-4ZM1216 322h4v4h-4ZM1204 466h4v4h-4ZM1216 466h4v4h-4ZM1228 442h4v4h-4ZM1240 442h4v4h-4ZM1228 466h4v4h-4ZM1240 466h4v4h-4ZM1252 466h4v4h-4ZM1264 466h4v4h-4ZM1276 466h4v4h-4ZM1288 466h4v4h-4ZM1300 418h4v4h-4ZM1312 418h4v4h-4ZM1300 442h4v4h-4ZM1312 442h4v4h-4ZM1324 370h4v4h-4ZM1336 370h4v4h-4Z"/>
+<path fill="#347787" opacity="0.52" d="M97 313h22v22h-22ZM97 337h22v22h-22ZM145 337h22v22h-22ZM145 385h22v22h-22ZM145 409h22v22h-22ZM145 433h22v22h-22ZM169 337h22v22h-22ZM169 385h22v22h-22ZM217 457h22v22h-22ZM241 313h22v22h-22ZM241 385h22v22h-22ZM241 409h22v22h-22ZM289 337h22v22h-22ZM313 385h22v22h-22ZM337 337h22v22h-22ZM337 361h22v22h-22ZM337 385h22v22h-22ZM409 337h22v22h-22ZM409 361h22v22h-22ZM409 409h22v22h-22ZM433 385h22v22h-22ZM433 409h22v22h-22ZM457 361h22v22h-22ZM457 409h22v22h-22ZM481 313h22v22h-22ZM481 337h22v22h-22ZM505 313h22v22h-22ZM553 385h22v22h-22ZM553 409h22v22h-22ZM577 337h22v22h-22ZM577 385h22v22h-22ZM625 313h22v22h-22ZM625 385h22v22h-22ZM649 313h22v22h-22ZM673 337h22v22h-22ZM745 361h22v22h-22ZM745 385h22v22h-22ZM745 409h22v22h-22ZM769 385h22v22h-22ZM817 313h22v22h-22ZM865 361h22v22h-22ZM889 313h22v22h-22ZM913 361h22v22h-22ZM985 409h22v22h-22ZM1009 385h22v22h-22ZM1033 337h22v22h-22ZM1081 313h22v22h-22ZM1081 337h22v22h-22ZM1129 361h22v22h-22ZM1153 337h22v22h-22ZM1153 385h22v22h-22ZM1177 313h22v22h-22ZM1177 385h22v22h-22ZM1201 361h22v22h-22ZM1201 409h22v22h-22ZM1201 433h22v22h-22ZM1225 385h22v22h-22ZM1249 361h22v22h-22ZM1249 385h22v22h-22ZM1249 409h22v22h-22ZM1273 337h22v22h-22Z"/>
+<path fill="#3191a3" opacity="0.73" d="M97 385h22v22h-22ZM97 409h22v22h-22ZM121 385h22v22h-22ZM121 409h22v22h-22ZM121 433h22v22h-22ZM145 313h22v22h-22ZM145 361h22v22h-22ZM169 313h22v22h-22ZM193 313h22v22h-22ZM193 409h22v22h-22ZM217 385h22v22h-22ZM265 313h22v22h-22ZM265 361h22v22h-22ZM289 361h22v22h-22ZM289 385h22v22h-22ZM313 361h22v22h-22ZM313 409h22v22h-22ZM337 313h22v22h-22ZM337 409h22v22h-22ZM361 313h22v22h-22ZM361 337h22v22h-22ZM385 337h22v22h-22ZM385 361h22v22h-22ZM385 409h22v22h-22ZM409 313h22v22h-22ZM409 457h22v22h-22ZM481 361h22v22h-22ZM481 385h22v22h-22ZM505 361h22v22h-22ZM529 433h22v22h-22ZM553 337h22v22h-22ZM601 385h22v22h-22ZM649 337h22v22h-22ZM649 457h22v22h-22ZM673 361h22v22h-22ZM673 385h22v22h-22ZM769 337h22v22h-22ZM769 409h22v22h-22ZM793 361h22v22h-22ZM817 361h22v22h-22ZM817 409h22v22h-22ZM841 433h22v22h-22ZM865 313h22v22h-22ZM865 385h22v22h-22ZM865 457h22v22h-22ZM889 385h22v22h-22ZM913 385h22v22h-22ZM913 409h22v22h-22ZM913 457h22v22h-22ZM937 313h22v22h-22ZM937 433h22v22h-22ZM937 457h22v22h-22ZM961 313h22v22h-22ZM961 337h22v22h-22ZM961 385h22v22h-22ZM961 409h22v22h-22ZM961 433h22v22h-22ZM961 457h22v22h-22ZM985 337h22v22h-22ZM985 385h22v22h-22ZM985 433h22v22h-22ZM1009 313h22v22h-22ZM1057 385h22v22h-22ZM1057 433h22v22h-22ZM1081 361h22v22h-22ZM1081 385h22v22h-22ZM1105 313h22v22h-22ZM1105 409h22v22h-22ZM1129 337h22v22h-22ZM1177 361h22v22h-22ZM1177 409h22v22h-22ZM1177 433h22v22h-22ZM1201 385h22v22h-22ZM1225 313h22v22h-22ZM1225 361h22v22h-22ZM1225 409h22v22h-22ZM1273 313h22v22h-22ZM1273 385h22v22h-22ZM1273 433h22v22h-22ZM1297 313h22v22h-22ZM1321 313h22v22h-22ZM1321 337h22v22h-22Z"/>
+<path fill="#2badc1" opacity="0.88" d="M97 361h22v22h-22ZM97 433h22v22h-22ZM121 313h22v22h-22ZM121 361h22v22h-22ZM169 361h22v22h-22ZM169 409h22v22h-22ZM193 433h22v22h-22ZM265 385h22v22h-22ZM289 409h22v22h-22ZM289 433h22v22h-22ZM337 433h22v22h-22ZM385 313h22v22h-22ZM457 313h22v22h-22ZM457 337h22v22h-22ZM481 409h22v22h-22ZM505 385h22v22h-22ZM529 313h22v22h-22ZM553 361h22v22h-22ZM577 313h22v22h-22ZM577 361h22v22h-22ZM601 313h22v22h-22ZM601 337h22v22h-22ZM625 361h22v22h-22ZM625 409h22v22h-22ZM625 433h22v22h-22ZM649 361h22v22h-22ZM649 385h22v22h-22ZM649 409h22v22h-22ZM673 433h22v22h-22ZM697 337h22v22h-22ZM745 337h22v22h-22ZM769 313h22v22h-22ZM769 361h22v22h-22ZM793 385h22v22h-22ZM793 433h22v22h-22ZM817 385h22v22h-22ZM841 337h22v22h-22ZM841 361h22v22h-22ZM889 361h22v22h-22ZM889 409h22v22h-22ZM913 313h22v22h-22ZM913 337h22v22h-22ZM937 409h22v22h-22ZM985 313h22v22h-22ZM985 361h22v22h-22ZM1009 361h22v22h-22ZM1009 409h22v22h-22ZM1033 361h22v22h-22ZM1057 337h22v22h-22ZM1057 361h22v22h-22ZM1081 409h22v22h-22ZM1105 337h22v22h-22ZM1105 361h22v22h-22ZM1105 385h22v22h-22ZM1129 385h22v22h-22ZM1225 337h22v22h-22ZM1249 337h22v22h-22ZM1273 361h22v22h-22ZM1297 361h22v22h-22ZM1297 457h22v22h-22Z"/>
+<path fill="#2ac3de" opacity="1" d="M193 361h22v22h-22ZM193 385h22v22h-22ZM217 337h22v22h-22ZM217 361h22v22h-22ZM289 313h22v22h-22ZM313 313h22v22h-22ZM313 337h22v22h-22ZM361 361h22v22h-22ZM361 385h22v22h-22ZM409 385h22v22h-22ZM433 313h22v22h-22ZM433 337h22v22h-22ZM433 361h22v22h-22ZM433 457h22v22h-22ZM505 337h22v22h-22ZM505 409h22v22h-22ZM529 361h22v22h-22ZM601 361h22v22h-22ZM601 409h22v22h-22ZM625 337h22v22h-22ZM745 457h22v22h-22ZM793 337h22v22h-22ZM817 337h22v22h-22ZM841 313h22v22h-22ZM889 337h22v22h-22ZM889 457h22v22h-22ZM937 337h22v22h-22ZM937 361h22v22h-22ZM937 385h22v22h-22ZM961 361h22v22h-22ZM1009 337h22v22h-22ZM1009 433h22v22h-22ZM1033 385h22v22h-22ZM1057 409h22v22h-22ZM1129 313h22v22h-22ZM1153 313h22v22h-22ZM1153 361h22v22h-22ZM1201 337h22v22h-22ZM1249 313h22v22h-22ZM1249 433h22v22h-22ZM1273 409h22v22h-22ZM1297 337h22v22h-22ZM1297 385h22v22h-22Z"/>
+<rect x="24" y="504" width="288" height="24" fill="#171a28" opacity="1"/>
+<text x="36" y="523" fill="#e0af68" textLength="264" lengthAdjust="spacingAndGlyphs">2025-11-18   Коммиты 6</text>
+<rect x="1200" y="504" width="216" height="24" fill="#171a28" opacity="1"/>
+<text x="1212" y="523" fill="#9aa5ce" textLength="192" lengthAdjust="spacingAndGlyphs">[Tab] К проектам</text>
+<rect x="6" y="564" width="708" height="120" rx="11" fill="none" stroke="#414868" stroke-width="2"/>
+<rect x="12" y="552" width="204" height="24" fill="#171a28" opacity="1"/>
+<text x="24" y="571" fill="#d9e2ff" textLength="180" lengthAdjust="spacingAndGlyphs">Главные проекты</text>
+<rect x="600" y="552" width="108" height="24" fill="#171a28" opacity="1"/>
+<text x="612" y="571" fill="#9aa5ce" textLength="84" lengthAdjust="spacingAndGlyphs">[2] Все</text>
+<rect x="738" y="564" width="696" height="120" rx="11" fill="none" stroke="#414868" stroke-width="2"/>
+<rect x="744" y="552" width="108" height="24" fill="#171a28" opacity="1"/>
+<text x="756" y="571" fill="#d9e2ff" textLength="84" lengthAdjust="spacingAndGlyphs">Рекорды</text>
+<text x="48" y="595" fill="#d9e2ff" textLength="60" lengthAdjust="spacingAndGlyphs">orbit</text>
+<rect x="312" y="577.44" width="204" height="21.12" fill="#2ac3de" opacity="1"/>
+<text x="552" y="595" fill="#d9e2ff" textLength="144" lengthAdjust="spacingAndGlyphs">356    24.8%</text>
+<text x="780" y="595" fill="#d9e2ff" textLength="120" lengthAdjust="spacingAndGlyphs">Серия дней</text>
+<text x="1392" y="595" fill="#d9e2ff" textLength="24" lengthAdjust="spacingAndGlyphs">21</text>
+<text x="48" y="619" fill="#d9e2ff" textLength="96" lengthAdjust="spacingAndGlyphs">spectrum</text>
+<rect x="312" y="601.44" width="160.449" height="21.12" fill="#2ac3de" opacity="1"/>
+<text x="552" y="619" fill="#d9e2ff" textLength="144" lengthAdjust="spacingAndGlyphs">280    19.5%</text>
+<text x="780" y="619" fill="#d9e2ff" textLength="132" lengthAdjust="spacingAndGlyphs">Лучший день</text>
+<text x="1296" y="619" fill="#d9e2ff" textLength="120" lengthAdjust="spacingAndGlyphs">11.09   21</text>
+<text x="48" y="643" fill="#d9e2ff" textLength="84" lengthAdjust="spacingAndGlyphs">nightly</text>
+<rect x="312" y="625.44" width="115.753" height="21.12" fill="#2ac3de" opacity="1"/>
+<text x="552" y="643" fill="#d9e2ff" textLength="144" lengthAdjust="spacingAndGlyphs">202    14.1%</text>
+<text x="780" y="643" fill="#d9e2ff" textLength="132" lengthAdjust="spacingAndGlyphs">Пиковый час</text>
+<text x="1284" y="643" fill="#d9e2ff" textLength="132" lengthAdjust="spacingAndGlyphs">15:00   154</text>
+<text x="48" y="667" fill="#d9e2ff" textLength="108" lengthAdjust="spacingAndGlyphs">atlas-web</text>
+<rect x="312" y="649.44" width="85.382" height="21.12" fill="#2ac3de" opacity="1"/>
+<text x="552" y="667" fill="#d9e2ff" textLength="144" lengthAdjust="spacingAndGlyphs">149    10.4%</text>
+<text x="780" y="667" fill="#d9e2ff" textLength="144" lengthAdjust="spacingAndGlyphs">Макс. коммит</text>
+<text x="1296" y="667" fill="#d9e2ff" textLength="120" lengthAdjust="spacingAndGlyphs">1 482 стр.</text>
+<text x="12" y="715" fill="#7aa2f7" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">[Tab]</text>
+<text x="84" y="715" fill="#9aa5ce" textLength="48" lengthAdjust="spacingAndGlyphs">Блок</text>
+<text x="168" y="715" fill="#7aa2f7" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Enter]</text>
+<text x="264" y="715" fill="#9aa5ce" textLength="132" lengthAdjust="spacingAndGlyphs">Коммиты дня</text>
+<text x="432" y="715" fill="#7aa2f7" font-weight="bold" textLength="48" lengthAdjust="spacingAndGlyphs">[↑↓]</text>
+<text x="492" y="715" fill="#9aa5ce" textLength="48" lengthAdjust="spacingAndGlyphs">День</text>
+<text x="576" y="715" fill="#7aa2f7" font-weight="bold" textLength="48" lengthAdjust="spacingAndGlyphs">[←→]</text>
+<text x="636" y="715" fill="#9aa5ce" textLength="72" lengthAdjust="spacingAndGlyphs">Неделя</text>
+<text x="744" y="715" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[?]</text>
+<text x="792" y="715" fill="#9aa5ce" textLength="72" lengthAdjust="spacingAndGlyphs">Помощь</text>
+<text x="900" y="715" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[Q]</text>
+<text x="948" y="715" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Выход</text>
+<text x="1044" y="715" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[C]</text>
+<text x="1092" y="715" fill="#9aa5ce" textLength="84" lengthAdjust="spacingAndGlyphs">Коммиты</text>
+<g class="motion" data-stage="key" opacity="0">
+<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.21;0.220;0.232;0.242;1" dur="12s" repeatCount="indefinite"/>
+<rect x="168" y="696" width="84" height="24" fill="#e0af68" opacity="1"/>
+<text x="168" y="715" fill="#171a28" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Enter]</text>
+</g>
+<g class="motion" data-stage="commits" opacity="0">
+<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.24;0.250;0.430;0.44;1" dur="12s" repeatCount="indefinite"/>
+<rect x="252" y="0" width="876" height="24" fill="#171a28" opacity="1"/>
+<rect x="0" y="24" width="1440" height="672" fill="#171a28" opacity="0.73"/>
+<rect x="48" y="216" width="1344" height="288" fill="#171a28" opacity="1"/>
+<rect x="66" y="252" width="1308" height="216" rx="11" fill="none" stroke="#7aa2f7" stroke-width="2"/>
+<rect x="72" y="240" width="216" height="24" fill="#171a28" opacity="1"/>
+<text x="84" y="259" fill="#7aa2f7" font-weight="bold" textLength="192" lengthAdjust="spacingAndGlyphs">◆ 2025-11-18 · 6</text>
+<rect x="1284" y="240" width="84" height="24" fill="#171a28" opacity="1"/>
+<text x="1296" y="259" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">1 / 6</text>
+<rect x="0" y="696" width="1440" height="24" fill="#171a28" opacity="1"/>
+<rect x="84" y="288" width="1272" height="24" fill="#7aa2f7" opacity="1"/>
+<text x="84" y="307" fill="#171a28" font-weight="bold" textLength="12" lengthAdjust="spacingAndGlyphs">›</text>
+<text x="108" y="307" fill="#171a28" font-weight="bold" textLength="660" lengthAdjust="spacingAndGlyphs">2025-11-18 18:42  ca7d1409b  orbit  dev@example.invalid</text>
+<text x="108" y="331" fill="#d9e2ff" textLength="660" lengthAdjust="spacingAndGlyphs">2025-11-18 17:51  921b5ea3d  orbit  dev@example.invalid</text>
+<text x="108" y="355" fill="#d9e2ff" textLength="696" lengthAdjust="spacingAndGlyphs">2025-11-18 15:31  36f0cb28a  spectrum  dev@example.invalid</text>
+<text x="108" y="379" fill="#d9e2ff" textLength="684" lengthAdjust="spacingAndGlyphs">2025-11-18 14:09  97a169602  nightly  dev@example.invalid</text>
+<text x="108" y="403" fill="#d9e2ff" textLength="696" lengthAdjust="spacingAndGlyphs">2025-11-18 11:08  ae2596f44  spectrum  dev@example.invalid</text>
+<text x="108" y="427" fill="#d9e2ff" textLength="660" lengthAdjust="spacingAndGlyphs">2025-11-18 09:37  9ea68f854  orbit  dev@example.invalid</text>
+<text x="12" y="715" fill="#7aa2f7" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Enter]</text>
+<text x="108" y="715" fill="#9aa5ce" textLength="84" lengthAdjust="spacingAndGlyphs">Выбрать</text>
+<text x="228" y="715" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[D]</text>
+<text x="276" y="715" fill="#9aa5ce" textLength="48" lengthAdjust="spacingAndGlyphs">Diff</text>
+<text x="360" y="715" fill="#7aa2f7" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">[Esc]</text>
+<text x="432" y="715" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Назад</text>
+<text x="528" y="715" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[/]</text>
+<text x="576" y="715" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Поиск</text>
+<text x="672" y="715" fill="#7aa2f7" font-weight="bold" textLength="48" lengthAdjust="spacingAndGlyphs">[↑↓]</text>
+<text x="732" y="715" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Выбор</text>
+<g class="motion" data-stage="key" opacity="0">
+<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.39;0.400;0.412;0.422;1" dur="12s" repeatCount="indefinite"/>
+<rect x="12" y="696" width="84" height="24" fill="#e0af68" opacity="1"/>
+<text x="12" y="715" fill="#171a28" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Enter]</text>
+</g>
+</g>
+<g class="motion" data-stage="commit" opacity="0">
+<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.42;0.430;0.640;0.65;1" dur="12s" repeatCount="indefinite"/>
+<rect x="252" y="0" width="876" height="24" fill="#171a28" opacity="1"/>
+<rect x="0" y="24" width="1440" height="672" fill="#171a28" opacity="0.73"/>
+<rect x="48" y="192" width="1344" height="312" fill="#171a28" opacity="1"/>
+<rect x="66" y="228" width="1308" height="240" rx="11" fill="none" stroke="#7aa2f7" stroke-width="2"/>
+<rect x="72" y="216" width="252" height="24" fill="#171a28" opacity="1"/>
+<text x="84" y="235" fill="#7aa2f7" font-weight="bold" textLength="228" lengthAdjust="spacingAndGlyphs">◆ orbit · ca7d1409b</text>
+<rect x="1284" y="216" width="84" height="24" fill="#171a28" opacity="1"/>
+<text x="1296" y="235" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">1 / 5</text>
+<rect x="0" y="696" width="1440" height="24" fill="#171a28" opacity="1"/>
+<text x="84" y="283" fill="#9aa5ce" textLength="516" lengthAdjust="spacingAndGlyphs">[D] Весь diff   [Enter] На файле — его diff</text>
+<rect x="84" y="312" width="1272" height="24" fill="#7aa2f7" opacity="1"/>
+<text x="84" y="331" fill="#171a28" font-weight="bold" textLength="12" lengthAdjust="spacingAndGlyphs">›</text>
+<text x="108" y="331" fill="#171a28" font-weight="bold" textLength="492" lengthAdjust="spacingAndGlyphs">Пропускать повторы дат при подсчёте серии</text>
+<text x="108" y="355" fill="#d9e2ff" textLength="480" lengthAdjust="spacingAndGlyphs">2025-11-18 18:42:15  dev@example.invalid</text>
+<text x="108" y="379" fill="#d9e2ff" textLength="480" lengthAdjust="spacingAndGlyphs">ca7d1409b4a1f560e1a1369de7ba2435a0f498c1</text>
+<text x="108" y="403" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">~/Projects/orbit</text>
+<text x="108" y="427" fill="#d9e2ff" textLength="324" lengthAdjust="spacingAndGlyphs">       +8 −5  src/streak.rs</text>
+<text x="12" y="715" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[D]</text>
+<text x="60" y="715" fill="#9aa5ce" textLength="108" lengthAdjust="spacingAndGlyphs">Весь diff</text>
+<text x="204" y="715" fill="#7aa2f7" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Enter]</text>
+<text x="300" y="715" fill="#9aa5ce" textLength="48" lengthAdjust="spacingAndGlyphs">Файл</text>
+<text x="384" y="715" fill="#7aa2f7" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">[Esc]</text>
+<text x="456" y="715" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Назад</text>
+<text x="552" y="715" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[/]</text>
+<text x="600" y="715" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Поиск</text>
+<text x="696" y="715" fill="#7aa2f7" font-weight="bold" textLength="48" lengthAdjust="spacingAndGlyphs">[↑↓]</text>
+<text x="756" y="715" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Выбор</text>
+<g class="motion" data-stage="key" opacity="0">
+<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.6;0.610;0.622;0.632;1" dur="12s" repeatCount="indefinite"/>
+<rect x="12" y="696" width="36" height="24" fill="#e0af68" opacity="1"/>
+<text x="12" y="715" fill="#171a28" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[D]</text>
+</g>
+</g>
+<g class="motion" data-stage="diff" opacity="0">
+<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.63;0.640;0.980;0.99;1" dur="12s" repeatCount="indefinite"/>
+<rect x="0" y="0" width="1440" height="720" fill="#171a28" opacity="1"/>
+<text x="12" y="19" fill="#d9e2ff" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">orbit</text>
+<text x="96" y="19" fill="#7aa2f7" textLength="120" lengthAdjust="spacingAndGlyphs">ca7d1409b4</text>
+<text x="1356" y="19" fill="#9ece6a" font-weight="bold" textLength="72" lengthAdjust="spacingAndGlyphs">Готово</text>
+<text x="12" y="43" fill="#9aa5ce" textLength="96" lengthAdjust="spacingAndGlyphs">Файл 1/1</text>
+<text x="132" y="43" fill="#d9e2ff" font-weight="bold" textLength="156" lengthAdjust="spacingAndGlyphs">src/streak.rs</text>
+<rect x="6" y="60" width="1428" height="624" rx="11" fill="none" stroke="#7aa2f7" stroke-width="2"/>
+<rect x="12" y="48" width="240" height="24" fill="#171a28" opacity="1"/>
+<text x="24" y="67" fill="#7aa2f7" font-weight="bold" textLength="216" lengthAdjust="spacingAndGlyphs">◆ Сравнение · авто</text>
+<rect x="1332" y="48" width="96" height="24" fill="#171a28" opacity="1"/>
+<text x="1344" y="67" fill="#9aa5ce" textLength="72" lengthAdjust="spacingAndGlyphs">1 / 25</text>
+<text x="324" y="91" fill="#f7768e" font-weight="bold" textLength="48" lengthAdjust="spacingAndGlyphs">Было</text>
+<text x="1044" y="91" fill="#9ece6a" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">Стало</text>
+<text x="12" y="115" fill="#e0af68" textLength="12" lengthAdjust="spacingAndGlyphs">▸</text>
+<text x="24" y="115" fill="#7aa2f7" font-weight="bold" textLength="504" lengthAdjust="spacingAndGlyphs">diff --git a/src/streak.rs b/src/streak.rs</text>
+<text x="24" y="139" fill="#9aa5ce" textLength="348" lengthAdjust="spacingAndGlyphs">index 9f2ccbf..ead7124 100644</text>
+<text x="24" y="163" fill="#9aa5ce" textLength="228" lengthAdjust="spacingAndGlyphs">--- a/src/streak.rs</text>
+<text x="24" y="187" fill="#9aa5ce" textLength="228" lengthAdjust="spacingAndGlyphs">+++ b/src/streak.rs</text>
+<text x="24" y="211" fill="#2ac3de" font-weight="bold" textLength="660" lengthAdjust="spacingAndGlyphs">@@ -18,11 +18,13 @@ fn longest(days: &amp;[i32]) -&gt; usize {</text>
+<text x="24" y="235" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">18</text>
+<text x="60" y="235" fill="#d9e2ff" textLength="300" lengthAdjust="spacingAndGlyphs">     let mut current = 0;</text>
+<text x="24" y="259" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">19</text>
+<text x="60" y="259" fill="#d9e2ff" textLength="348" lengthAdjust="spacingAndGlyphs">     let mut previous = None;</text>
+<text x="24" y="283" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">20</text>
+<text x="60" y="283" fill="#d9e2ff" textLength="276" lengthAdjust="spacingAndGlyphs">     for &amp;day in days {</text>
+<text x="24" y="475" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">26</text>
+<text x="60" y="475" fill="#d9e2ff" textLength="480" lengthAdjust="spacingAndGlyphs">         longest = longest.max(current);</text>
+<text x="24" y="499" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">27</text>
+<text x="60" y="499" fill="#d9e2ff" textLength="360" lengthAdjust="spacingAndGlyphs">         previous = Some(day);</text>
+<text x="24" y="523" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">28</text>
+<text x="60" y="523" fill="#d9e2ff" textLength="72" lengthAdjust="spacingAndGlyphs">     }</text>
+<text x="24" y="571" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">42</text>
+<text x="60" y="571" fill="#d9e2ff" textLength="144" lengthAdjust="spacingAndGlyphs">     #[test]</text>
+<text x="24" y="595" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">43</text>
+<text x="60" y="595" fill="#d9e2ff" textLength="336" lengthAdjust="spacingAndGlyphs">     fn consecutive_days() {</text>
+<text x="24" y="619" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">44</text>
+<text x="60" y="619" fill="#d9e2ff" textLength="492" lengthAdjust="spacingAndGlyphs">         assert_eq!(longest(&amp;[1, 2]), 2);</text>
+<text x="24" y="667" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">45</text>
+<text x="60" y="667" fill="#d9e2ff" textLength="72" lengthAdjust="spacingAndGlyphs">     }</text>
+<text x="744" y="235" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">18</text>
+<text x="780" y="235" fill="#d9e2ff" textLength="300" lengthAdjust="spacingAndGlyphs">     let mut current = 0;</text>
+<text x="744" y="259" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">19</text>
+<text x="780" y="259" fill="#d9e2ff" textLength="348" lengthAdjust="spacingAndGlyphs">     let mut previous = None;</text>
+<text x="744" y="283" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">20</text>
+<text x="780" y="283" fill="#d9e2ff" textLength="276" lengthAdjust="spacingAndGlyphs">     for &amp;day in days {</text>
+<text x="744" y="475" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">28</text>
+<text x="780" y="475" fill="#d9e2ff" textLength="480" lengthAdjust="spacingAndGlyphs">         longest = longest.max(current);</text>
+<text x="744" y="499" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">29</text>
+<text x="780" y="499" fill="#d9e2ff" textLength="360" lengthAdjust="spacingAndGlyphs">         previous = Some(day);</text>
+<text x="744" y="523" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">30</text>
+<text x="780" y="523" fill="#d9e2ff" textLength="72" lengthAdjust="spacingAndGlyphs">     }</text>
+<text x="744" y="571" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">44</text>
+<text x="780" y="571" fill="#d9e2ff" textLength="144" lengthAdjust="spacingAndGlyphs">     #[test]</text>
+<text x="744" y="595" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">45</text>
+<text x="780" y="595" fill="#d9e2ff" textLength="336" lengthAdjust="spacingAndGlyphs">     fn consecutive_days() {</text>
+<text x="744" y="619" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">46</text>
+<text x="780" y="619" fill="#d9e2ff" textLength="492" lengthAdjust="spacingAndGlyphs">         assert_eq!(longest(&amp;[1, 2]), 2);</text>
+<text x="744" y="667" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">48</text>
+<text x="780" y="667" fill="#d9e2ff" textLength="72" lengthAdjust="spacingAndGlyphs">     }</text>
+<text x="24" y="307" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">21</text>
+<text x="60" y="307" fill="#f7768e" textLength="468" lengthAdjust="spacingAndGlyphs">-        if previous == Some(day - 1) {</text>
+<text x="24" y="331" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">22</text>
+<text x="60" y="331" fill="#f7768e" textLength="312" lengthAdjust="spacingAndGlyphs">-            current += 1;</text>
+<text x="24" y="355" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">23</text>
+<text x="60" y="355" fill="#f7768e" textLength="204" lengthAdjust="spacingAndGlyphs">-        } else {</text>
+<text x="24" y="379" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">24</text>
+<text x="60" y="379" fill="#f7768e" textLength="300" lengthAdjust="spacingAndGlyphs">-            current = 1;</text>
+<text x="24" y="403" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">25</text>
+<text x="60" y="403" fill="#f7768e" textLength="120" lengthAdjust="spacingAndGlyphs">-        }</text>
+<text x="744" y="307" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">21</text>
+<text x="780" y="307" fill="#9ece6a" textLength="420" lengthAdjust="spacingAndGlyphs">+        if previous == Some(day) {</text>
+<text x="744" y="331" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">22</text>
+<text x="780" y="331" fill="#9ece6a" textLength="264" lengthAdjust="spacingAndGlyphs">+            continue;</text>
+<text x="744" y="355" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">23</text>
+<text x="780" y="355" fill="#9ece6a" textLength="120" lengthAdjust="spacingAndGlyphs">+        }</text>
+<text x="744" y="379" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">24</text>
+<text x="780" y="379" fill="#9ece6a" textLength="420" lengthAdjust="spacingAndGlyphs">+        current = match previous {</text>
+<text x="744" y="403" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">25</text>
+<text x="780" y="403" fill="#9ece6a" textLength="624" lengthAdjust="spacingAndGlyphs">+            Some(p) if p + 1 == day =&gt; current + 1,</text>
+<text x="744" y="427" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">26</text>
+<text x="780" y="427" fill="#9ece6a" textLength="240" lengthAdjust="spacingAndGlyphs">+            _ =&gt; 1,</text>
+<text x="744" y="451" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">27</text>
+<text x="780" y="451" fill="#9ece6a" textLength="132" lengthAdjust="spacingAndGlyphs">+        };</text>
+<text x="24" y="547" fill="#2ac3de" font-weight="bold" textLength="348" lengthAdjust="spacingAndGlyphs">@@ -42,5 +44,6 @@ mod tests {</text>
+<text x="744" y="643" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">47</text>
+<text x="780" y="643" fill="#9ece6a" textLength="564" lengthAdjust="spacingAndGlyphs">+        assert_eq!(longest(&amp;[1, 2, 2, 3]), 3);</text>
+<rect x="713.4" y="72" width="1.44" height="24" fill="#414868" opacity="1"/>
+<rect x="713.4" y="216" width="1.44" height="312" fill="#414868" opacity="1"/>
+<rect x="713.4" y="552" width="1.44" height="120" fill="#414868" opacity="1"/>
+<rect x="1432.8" y="96" width="2.4" height="552" fill="#7aa2f7" opacity="1"/>
+<text x="12" y="715" fill="#7aa2f7" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">[Esc]</text>
+<text x="84" y="715" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Назад</text>
+<text x="180" y="715" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[V]</text>
+<text x="228" y="715" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Вид</text>
+<text x="300" y="715" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[/]</text>
+<text x="348" y="715" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Поиск</text>
+<text x="444" y="715" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[ ]</text>
+<text x="492" y="715" fill="#9aa5ce" textLength="48" lengthAdjust="spacingAndGlyphs">Файл</text>
+<text x="576" y="715" fill="#7aa2f7" font-weight="bold" textLength="48" lengthAdjust="spacingAndGlyphs">[↑↓]</text>
+<text x="636" y="715" fill="#9aa5ce" textLength="72" lengthAdjust="spacingAndGlyphs">Строки</text>
+<text x="744" y="715" fill="#7aa2f7" font-weight="bold" textLength="48" lengthAdjust="spacingAndGlyphs">[←→]</text>
+<text x="804" y="715" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Сдвиг</text>
+<text x="900" y="715" fill="#7aa2f7" font-weight="bold" textLength="132" lengthAdjust="spacingAndGlyphs">[PgUp/PgDn]</text>
+<text x="1044" y="715" fill="#9aa5ce" textLength="96" lengthAdjust="spacingAndGlyphs">Страница</text>
+</g>
+</g>
+</svg>

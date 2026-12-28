@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1248" height="712" viewBox="0 0 1248 712" role="img" aria-labelledby="title" xml:lang="ru">
+<title id="title">lcommit-recap · Обновление lcommit-recap</title>
+<desc>Иллюстрация на вымышленных данных.</desc>
+<style>
+text {font-family:Menlo,"DejaVu Sans Mono","Liberation Mono",monospace;font-size:20px;white-space:pre;font-variant-ligatures:none}
+@media (prefers-reduced-motion: reduce) {.motion {display:none}}
+</style>
+<rect x="1" y="1" width="1246" height="710" rx="21" fill="#171a28" stroke="#414868" stroke-width="2"/>
+<path d="M2 50V22Q2 2 22 2H1226Q1246 2 1246 22V50Z" fill="#24283b"/>
+<path d="M2 50H1246" stroke="#373d56"/>
+<circle cx="29" cy="26" r="8" fill="#ff605c"/>
+<circle cx="56" cy="26" r="8" fill="#ffbd44"/>
+<circle cx="83" cy="26" r="8" fill="#00ca4e"/>
+<text x="624" y="32" fill="#afb9d6" text-anchor="middle" style="font-size:17px">lcommit-recap</text>
+<g transform="translate(24 68)" xml:space="preserve">
+<text x="24" y="19" fill="#d9e2ff" font-weight="bold" textLength="204" lengthAdjust="spacingAndGlyphs">●─╮ lcommit-recap</text>
+<text x="888" y="19" fill="#9aa5ce" textLength="288" lengthAdjust="spacingAndGlyphs">Локально   SQLCipher  RU</text>
+<rect x="240" y="0" width="132" height="24" fill="#7aa2f7" opacity="1"/>
+<text x="240" y="19" fill="#171a28" font-weight="bold" textLength="132" lengthAdjust="spacingAndGlyphs">[U] ↑ 0.4.1</text>
+<text x="396" y="19" fill="#7aa2f7" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Space]</text>
+<text x="492" y="19" fill="#9aa5ce" textLength="84" lengthAdjust="spacingAndGlyphs">Истории</text>
+<text x="600" y="19" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[S]</text>
+<text x="648" y="19" fill="#9aa5ce" textLength="108" lengthAdjust="spacingAndGlyphs">Настройки</text>
+<text x="24" y="43" fill="#7aa2f7" font-weight="bold" textLength="108" lengthAdjust="spacingAndGlyphs">[1] Итоги</text>
+<rect x="24" y="46.32" width="108" height="1.44" fill="#7aa2f7" opacity="1"/>
+<text x="216" y="43" fill="#9aa5ce" textLength="132" lengthAdjust="spacingAndGlyphs">[2] Проекты</text>
+<text x="432" y="43" fill="#9aa5ce" textLength="156" lengthAdjust="spacingAndGlyphs">[3] Аналитика</text>
+<text x="672" y="43" fill="#9aa5ce" textLength="264" lengthAdjust="spacingAndGlyphs">[4] На этом устройстве</text>
+<text x="24" y="67" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[P]</text>
+<text x="72" y="67" fill="#d9e2ff" textLength="96" lengthAdjust="spacingAndGlyphs">‹ 2025 ›</text>
+<text x="312" y="67" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[F]</text>
+<text x="360" y="67" fill="#d9e2ff" textLength="180" lengthAdjust="spacingAndGlyphs">Все репозитории</text>
+<text x="744" y="67" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[A]</text>
+<text x="792" y="67" fill="#d9e2ff" textLength="132" lengthAdjust="spacingAndGlyphs">Мои профили</text>
+<rect x="6" y="84" width="1188" height="72" rx="11" fill="none" stroke="#414868" stroke-width="2"/>
+<rect x="12" y="72" width="144" height="24" fill="#171a28" opacity="1"/>
+<text x="24" y="91" fill="#d9e2ff" textLength="120" lengthAdjust="spacingAndGlyphs">Итоги года</text>
+<rect x="900" y="72" width="288" height="24" fill="#171a28" opacity="1"/>
+<text x="912" y="91" fill="#9aa5ce" textLength="264" lengthAdjust="spacingAndGlyphs">+15.9% к прошлому году</text>
+<text x="24" y="115" fill="#d9e2ff" font-weight="bold" textLength="168" lengthAdjust="spacingAndGlyphs">Коммиты  1 437</text>
+<text x="312" y="115" fill="#d9e2ff" font-weight="bold" textLength="216" lengthAdjust="spacingAndGlyphs">Активных дней  247</text>
+<text x="600" y="115" fill="#d9e2ff" font-weight="bold" textLength="132" lengthAdjust="spacingAndGlyphs">Проекты  12</text>
+<text x="888" y="115" fill="#d9e2ff" font-weight="bold" textLength="132" lengthAdjust="spacingAndGlyphs">Слияния  82</text>
+<text x="24" y="139" fill="#9ece6a" textLength="156" lengthAdjust="spacingAndGlyphs">+47 828 строк</text>
+<text x="312" y="139" fill="#f7768e" textLength="156" lengthAdjust="spacingAndGlyphs">−13 276 строк</text>
+<text x="600" y="139" fill="#9aa5ce" textLength="240" lengthAdjust="spacingAndGlyphs">В активный день  5.8</text>
+<rect x="6" y="180" width="1188" height="264" rx="11" fill="none" stroke="#7aa2f7" stroke-width="2"/>
+<rect x="12" y="168" width="168" height="24" fill="#171a28" opacity="1"/>
+<text x="24" y="187" fill="#7aa2f7" font-weight="bold" textLength="144" lengthAdjust="spacingAndGlyphs">◆ Активность</text>
+<rect x="936" y="168" width="252" height="24" fill="#171a28" opacity="1"/>
+<text x="948" y="187" fill="#9aa5ce" textLength="228" lengthAdjust="spacingAndGlyphs">Меньше ·░▒▓█ Больше</text>
+<text x="1020" y="235" fill="#9aa5ce" textLength="108" lengthAdjust="spacingAndGlyphs">За период</text>
+<text x="24" y="259" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">Пн</text>
+<text x="1140" y="259" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">219</text>
+<rect x="1020" y="242.4" width="64.8889" height="19.2" fill="#9aa5ce" opacity="1"/>
+<text x="24" y="283" fill="#e0af68" textLength="24" lengthAdjust="spacingAndGlyphs">Вт</text>
+<text x="1140" y="283" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">306</text>
+<rect x="1020" y="266.4" width="90.6667" height="19.2" fill="#9aa5ce" opacity="1"/>
+<text x="24" y="307" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">Ср</text>
+<text x="1140" y="307" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">324</text>
+<rect x="1020" y="290.4" width="96" height="19.2" fill="#9aa5ce" opacity="1"/>
+<text x="24" y="331" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">Чт</text>
+<text x="1140" y="331" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">220</text>
+<rect x="1020" y="314.4" width="65.1852" height="19.2" fill="#9aa5ce" opacity="1"/>
+<text x="24" y="355" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">Пт</text>
+<text x="1140" y="355" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">172</text>
+<rect x="1020" y="338.4" width="50.963" height="19.2" fill="#9aa5ce" opacity="1"/>
+<text x="24" y="379" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">Сб</text>
+<text x="1140" y="379" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">119</text>
+<rect x="1020" y="362.4" width="35.2593" height="19.2" fill="#9aa5ce" opacity="1"/>
+<text x="24" y="403" fill="#9aa5ce" textLength="24" lengthAdjust="spacingAndGlyphs">Вс</text>
+<text x="1152" y="403" fill="#d9e2ff" textLength="24" lengthAdjust="spacingAndGlyphs">77</text>
+<rect x="1020" y="386.4" width="22.8148" height="19.2" fill="#9aa5ce" opacity="1"/>
+<text x="72" y="235" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Янв</text>
+<text x="132" y="235" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Фев</text>
+<text x="192" y="235" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Мар</text>
+<text x="264" y="235" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Апр</text>
+<text x="324" y="235" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Май</text>
+<text x="384" y="235" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Июн</text>
+<text x="456" y="235" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Июл</text>
+<text x="516" y="235" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Авг</text>
+<text x="588" y="235" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Сен</text>
+<text x="648" y="235" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Окт</text>
+<text x="708" y="235" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Ноя</text>
+<rect x="744" y="264" width="12" height="24" fill="#e0af68" opacity="1"/>
+<text x="744" y="283" fill="#171a28" font-weight="bold" textLength="12" lengthAdjust="spacingAndGlyphs">◆</text>
+<text x="780" y="235" fill="#9aa5ce" textLength="36" lengthAdjust="spacingAndGlyphs">Дек</text>
+<path fill="#414868" opacity="1" d="M76 298h4v4h-4ZM76 322h4v4h-4ZM76 346h4v4h-4ZM76 370h4v4h-4ZM76 394h4v4h-4ZM88 394h4v4h-4ZM100 274h4v4h-4ZM100 394h4v4h-4ZM112 394h4v4h-4ZM136 370h4v4h-4ZM136 394h4v4h-4ZM148 274h4v4h-4ZM148 394h4v4h-4ZM160 250h4v4h-4ZM160 346h4v4h-4ZM160 370h4v4h-4ZM172 274h4v4h-4ZM172 298h4v4h-4ZM172 370h4v4h-4ZM172 394h4v4h-4ZM196 274h4v4h-4ZM196 346h4v4h-4ZM196 370h4v4h-4ZM196 394h4v4h-4ZM208 394h4v4h-4ZM220 370h4v4h-4ZM220 394h4v4h-4ZM232 394h4v4h-4ZM244 346h4v4h-4ZM244 370h4v4h-4ZM244 394h4v4h-4ZM268 322h4v4h-4ZM268 370h4v4h-4ZM268 394h4v4h-4ZM280 370h4v4h-4ZM292 370h4v4h-4ZM304 322h4v4h-4ZM304 370h4v4h-4ZM304 394h4v4h-4ZM328 370h4v4h-4ZM328 394h4v4h-4ZM340 370h4v4h-4ZM340 394h4v4h-4ZM352 274h4v4h-4ZM352 322h4v4h-4ZM352 346h4v4h-4ZM352 394h4v4h-4ZM364 250h4v4h-4ZM364 370h4v4h-4ZM364 394h4v4h-4ZM388 346h4v4h-4ZM388 370h4v4h-4ZM388 394h4v4h-4ZM400 370h4v4h-4ZM400 394h4v4h-4ZM412 394h4v4h-4ZM424 370h4v4h-4ZM436 250h4v4h-4ZM436 346h4v4h-4ZM436 394h4v4h-4ZM460 250h4v4h-4ZM460 298h4v4h-4ZM460 322h4v4h-4ZM460 346h4v4h-4ZM460 370h4v4h-4ZM460 394h4v4h-4ZM472 250h4v4h-4ZM472 274h4v4h-4ZM472 298h4v4h-4ZM472 322h4v4h-4ZM472 346h4v4h-4ZM472 370h4v4h-4ZM472 394h4v4h-4ZM484 250h4v4h-4ZM484 370h4v4h-4ZM496 370h4v4h-4ZM496 394h4v4h-4ZM520 250h4v4h-4ZM520 346h4v4h-4ZM520 394h4v4h-4ZM532 370h4v4h-4ZM532 394h4v4h-4ZM544 322h4v4h-4ZM544 346h4v4h-4ZM544 394h4v4h-4ZM556 274h4v4h-4ZM556 346h4v4h-4ZM556 370h4v4h-4ZM568 370h4v4h-4ZM592 370h4v4h-4ZM628 394h4v4h-4ZM652 394h4v4h-4ZM664 250h4v4h-4ZM664 346h4v4h-4ZM664 370h4v4h-4ZM664 394h4v4h-4ZM676 250h4v4h-4ZM676 394h4v4h-4ZM688 370h4v4h-4ZM688 394h4v4h-4ZM712 370h4v4h-4ZM712 394h4v4h-4ZM724 346h4v4h-4ZM724 370h4v4h-4ZM724 394h4v4h-4ZM736 346h4v4h-4ZM736 370h4v4h-4ZM736 394h4v4h-4ZM748 394h4v4h-4ZM760 250h4v4h-4ZM760 394h4v4h-4ZM784 370h4v4h-4ZM784 394h4v4h-4ZM796 394h4v4h-4ZM808 394h4v4h-4ZM820 346h4v4h-4ZM820 370h4v4h-4ZM832 298h4v4h-4Z"/>
+<path fill="#347787" opacity="0.52" d="M85 241h10v22h-10ZM85 265h10v22h-10ZM109 265h10v22h-10ZM109 313h10v22h-10ZM109 337h10v22h-10ZM109 361h10v22h-10ZM133 265h10v22h-10ZM133 313h10v22h-10ZM157 385h10v22h-10ZM169 241h10v22h-10ZM169 313h10v22h-10ZM169 337h10v22h-10ZM205 265h10v22h-10ZM217 313h10v22h-10ZM229 265h10v22h-10ZM229 289h10v22h-10ZM229 313h10v22h-10ZM277 265h10v22h-10ZM277 289h10v22h-10ZM277 337h10v22h-10ZM289 313h10v22h-10ZM289 337h10v22h-10ZM301 289h10v22h-10ZM301 337h10v22h-10ZM325 241h10v22h-10ZM325 265h10v22h-10ZM337 241h10v22h-10ZM361 313h10v22h-10ZM361 337h10v22h-10ZM385 265h10v22h-10ZM385 313h10v22h-10ZM409 241h10v22h-10ZM409 313h10v22h-10ZM421 241h10v22h-10ZM433 265h10v22h-10ZM481 289h10v22h-10ZM481 313h10v22h-10ZM481 337h10v22h-10ZM493 313h10v22h-10ZM529 241h10v22h-10ZM553 289h10v22h-10ZM565 241h10v22h-10ZM589 289h10v22h-10ZM625 337h10v22h-10ZM649 313h10v22h-10ZM661 265h10v22h-10ZM685 241h10v22h-10ZM685 265h10v22h-10ZM721 289h10v22h-10ZM733 265h10v22h-10ZM733 313h10v22h-10ZM745 241h10v22h-10ZM745 313h10v22h-10ZM757 289h10v22h-10ZM757 337h10v22h-10ZM757 361h10v22h-10ZM781 313h10v22h-10ZM793 289h10v22h-10ZM793 313h10v22h-10ZM793 337h10v22h-10ZM805 265h10v22h-10Z"/>
+<path fill="#3191a3" opacity="0.73" d="M85 313h10v22h-10ZM85 337h10v22h-10ZM97 313h10v22h-10ZM97 337h10v22h-10ZM97 361h10v22h-10ZM109 241h10v22h-10ZM109 289h10v22h-10ZM133 241h10v22h-10ZM145 241h10v22h-10ZM145 337h10v22h-10ZM157 313h10v22h-10ZM193 241h10v22h-10ZM193 289h10v22h-10ZM205 289h10v22h-10ZM205 313h10v22h-10ZM217 289h10v22h-10ZM217 337h10v22h-10ZM229 241h10v22h-10ZM229 337h10v22h-10ZM241 241h10v22h-10ZM241 265h10v22h-10ZM265 265h10v22h-10ZM265 289h10v22h-10ZM265 337h10v22h-10ZM277 241h10v22h-10ZM277 385h10v22h-10ZM325 289h10v22h-10ZM325 313h10v22h-10ZM337 289h10v22h-10ZM349 361h10v22h-10ZM361 265h10v22h-10ZM397 313h10v22h-10ZM421 265h10v22h-10ZM421 385h10v22h-10ZM433 289h10v22h-10ZM433 313h10v22h-10ZM493 265h10v22h-10ZM493 337h10v22h-10ZM517 289h10v22h-10ZM529 289h10v22h-10ZM529 337h10v22h-10ZM541 361h10v22h-10ZM553 241h10v22h-10ZM553 313h10v22h-10ZM553 385h10v22h-10ZM565 313h10v22h-10ZM589 313h10v22h-10ZM589 337h10v22h-10ZM589 385h10v22h-10ZM601 241h10v22h-10ZM601 361h10v22h-10ZM601 385h10v22h-10ZM613 241h10v22h-10ZM613 265h10v22h-10ZM613 313h10v22h-10ZM613 337h10v22h-10ZM613 361h10v22h-10ZM613 385h10v22h-10ZM625 265h10v22h-10ZM625 313h10v22h-10ZM625 361h10v22h-10ZM649 241h10v22h-10ZM673 313h10v22h-10ZM673 361h10v22h-10ZM685 289h10v22h-10ZM685 313h10v22h-10ZM709 241h10v22h-10ZM709 337h10v22h-10ZM721 265h10v22h-10ZM745 289h10v22h-10ZM745 337h10v22h-10ZM745 361h10v22h-10ZM757 313h10v22h-10ZM781 241h10v22h-10ZM781 289h10v22h-10ZM781 337h10v22h-10ZM805 241h10v22h-10ZM805 313h10v22h-10ZM805 361h10v22h-10ZM817 241h10v22h-10ZM829 241h10v22h-10ZM829 265h10v22h-10Z"/>
+<path fill="#2badc1" opacity="0.88" d="M85 289h10v22h-10ZM85 361h10v22h-10ZM97 241h10v22h-10ZM97 289h10v22h-10ZM133 289h10v22h-10ZM133 337h10v22h-10ZM145 361h10v22h-10ZM193 313h10v22h-10ZM205 337h10v22h-10ZM205 361h10v22h-10ZM229 361h10v22h-10ZM265 241h10v22h-10ZM301 241h10v22h-10ZM301 265h10v22h-10ZM325 337h10v22h-10ZM337 313h10v22h-10ZM349 241h10v22h-10ZM361 289h10v22h-10ZM385 241h10v22h-10ZM385 289h10v22h-10ZM397 241h10v22h-10ZM397 265h10v22h-10ZM409 289h10v22h-10ZM409 337h10v22h-10ZM409 361h10v22h-10ZM421 289h10v22h-10ZM421 313h10v22h-10ZM421 337h10v22h-10ZM433 361h10v22h-10ZM457 265h10v22h-10ZM481 265h10v22h-10ZM493 241h10v22h-10ZM493 289h10v22h-10ZM517 313h10v22h-10ZM517 361h10v22h-10ZM529 313h10v22h-10ZM541 265h10v22h-10ZM541 289h10v22h-10ZM565 289h10v22h-10ZM565 337h10v22h-10ZM589 241h10v22h-10ZM589 265h10v22h-10ZM601 337h10v22h-10ZM625 241h10v22h-10ZM625 289h10v22h-10ZM649 289h10v22h-10ZM649 337h10v22h-10ZM661 289h10v22h-10ZM673 265h10v22h-10ZM673 289h10v22h-10ZM685 337h10v22h-10ZM709 265h10v22h-10ZM709 289h10v22h-10ZM709 313h10v22h-10ZM721 313h10v22h-10ZM781 265h10v22h-10ZM793 265h10v22h-10ZM805 289h10v22h-10ZM817 289h10v22h-10ZM817 385h10v22h-10Z"/>
+<path fill="#2ac3de" opacity="1" d="M145 289h10v22h-10ZM145 313h10v22h-10ZM157 265h10v22h-10ZM157 289h10v22h-10ZM205 241h10v22h-10ZM217 241h10v22h-10ZM217 265h10v22h-10ZM241 289h10v22h-10ZM241 313h10v22h-10ZM277 313h10v22h-10ZM289 241h10v22h-10ZM289 265h10v22h-10ZM289 289h10v22h-10ZM289 385h10v22h-10ZM337 265h10v22h-10ZM337 337h10v22h-10ZM349 289h10v22h-10ZM397 289h10v22h-10ZM397 337h10v22h-10ZM409 265h10v22h-10ZM481 385h10v22h-10ZM517 265h10v22h-10ZM529 265h10v22h-10ZM541 241h10v22h-10ZM565 265h10v22h-10ZM565 385h10v22h-10ZM601 265h10v22h-10ZM601 289h10v22h-10ZM601 313h10v22h-10ZM613 289h10v22h-10ZM649 265h10v22h-10ZM649 361h10v22h-10ZM661 313h10v22h-10ZM673 337h10v22h-10ZM721 241h10v22h-10ZM733 241h10v22h-10ZM733 289h10v22h-10ZM757 265h10v22h-10ZM793 241h10v22h-10ZM793 361h10v22h-10ZM805 337h10v22h-10ZM817 265h10v22h-10ZM817 313h10v22h-10Z"/>
+<rect x="24" y="432" width="288" height="24" fill="#171a28" opacity="1"/>
+<text x="36" y="451" fill="#e0af68" textLength="264" lengthAdjust="spacingAndGlyphs">2025-11-18   Коммиты 6</text>
+<rect x="960" y="432" width="216" height="24" fill="#171a28" opacity="1"/>
+<text x="972" y="451" fill="#9aa5ce" textLength="192" lengthAdjust="spacingAndGlyphs">[Tab] К проектам</text>
+<rect x="6" y="468" width="588" height="120" rx="11" fill="none" stroke="#414868" stroke-width="2"/>
+<rect x="12" y="456" width="204" height="24" fill="#171a28" opacity="1"/>
+<text x="24" y="475" fill="#d9e2ff" textLength="180" lengthAdjust="spacingAndGlyphs">Главные проекты</text>
+<rect x="480" y="456" width="108" height="24" fill="#171a28" opacity="1"/>
+<text x="492" y="475" fill="#9aa5ce" textLength="84" lengthAdjust="spacingAndGlyphs">[2] Все</text>
+<rect x="618" y="468" width="576" height="120" rx="11" fill="none" stroke="#414868" stroke-width="2"/>
+<rect x="624" y="456" width="108" height="24" fill="#171a28" opacity="1"/>
+<text x="636" y="475" fill="#d9e2ff" textLength="84" lengthAdjust="spacingAndGlyphs">Рекорды</text>
+<text x="48" y="499" fill="#d9e2ff" textLength="60" lengthAdjust="spacingAndGlyphs">orbit</text>
+<rect x="264" y="481.44" width="240" height="21.12" fill="#2ac3de" opacity="1"/>
+<text x="540" y="499" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">356</text>
+<text x="660" y="499" fill="#d9e2ff" textLength="120" lengthAdjust="spacingAndGlyphs">Серия дней</text>
+<text x="1152" y="499" fill="#d9e2ff" textLength="24" lengthAdjust="spacingAndGlyphs">21</text>
+<text x="48" y="523" fill="#d9e2ff" textLength="96" lengthAdjust="spacingAndGlyphs">spectrum</text>
+<rect x="264" y="505.44" width="188.764" height="21.12" fill="#2ac3de" opacity="1"/>
+<text x="540" y="523" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">280</text>
+<text x="660" y="523" fill="#d9e2ff" textLength="132" lengthAdjust="spacingAndGlyphs">Лучший день</text>
+<text x="1056" y="523" fill="#d9e2ff" textLength="120" lengthAdjust="spacingAndGlyphs">11.09   21</text>
+<text x="48" y="547" fill="#d9e2ff" textLength="84" lengthAdjust="spacingAndGlyphs">nightly</text>
+<rect x="264" y="529.44" width="136.18" height="21.12" fill="#2ac3de" opacity="1"/>
+<text x="540" y="547" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">202</text>
+<text x="660" y="547" fill="#d9e2ff" textLength="132" lengthAdjust="spacingAndGlyphs">Пиковый час</text>
+<text x="1044" y="547" fill="#d9e2ff" textLength="132" lengthAdjust="spacingAndGlyphs">15:00   154</text>
+<text x="48" y="571" fill="#d9e2ff" textLength="108" lengthAdjust="spacingAndGlyphs">atlas-web</text>
+<rect x="264" y="553.44" width="100.449" height="21.12" fill="#2ac3de" opacity="1"/>
+<text x="540" y="571" fill="#d9e2ff" textLength="36" lengthAdjust="spacingAndGlyphs">149</text>
+<text x="660" y="571" fill="#d9e2ff" textLength="144" lengthAdjust="spacingAndGlyphs">Макс. коммит</text>
+<text x="1056" y="571" fill="#d9e2ff" textLength="120" lengthAdjust="spacingAndGlyphs">1 482 стр.</text>
+<text x="12" y="619" fill="#7aa2f7" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">[Tab]</text>
+<text x="84" y="619" fill="#9aa5ce" textLength="48" lengthAdjust="spacingAndGlyphs">Блок</text>
+<text x="156" y="619" fill="#7aa2f7" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Enter]</text>
+<text x="252" y="619" fill="#9aa5ce" textLength="132" lengthAdjust="spacingAndGlyphs">Коммиты дня</text>
+<text x="408" y="619" fill="#7aa2f7" font-weight="bold" textLength="48" lengthAdjust="spacingAndGlyphs">[↑↓]</text>
+<text x="468" y="619" fill="#9aa5ce" textLength="48" lengthAdjust="spacingAndGlyphs">День</text>
+<text x="540" y="619" fill="#7aa2f7" font-weight="bold" textLength="48" lengthAdjust="spacingAndGlyphs">[←→]</text>
+<text x="600" y="619" fill="#9aa5ce" textLength="72" lengthAdjust="spacingAndGlyphs">Неделя</text>
+<text x="696" y="619" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[?]</text>
+<text x="744" y="619" fill="#9aa5ce" textLength="72" lengthAdjust="spacingAndGlyphs">Помощь</text>
+<text x="840" y="619" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[Q]</text>
+<text x="888" y="619" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Выход</text>
+<text x="972" y="619" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[C]</text>
+<text x="1020" y="619" fill="#9aa5ce" textLength="84" lengthAdjust="spacingAndGlyphs">Коммиты</text>
+<rect x="0" y="24" width="1200" height="576" fill="#171a28" opacity="0.73"/>
+<rect x="228" y="72" width="744" height="456" fill="#171a28" opacity="1"/>
+<rect x="234" y="84" width="732" height="432" rx="11" fill="none" stroke="#7aa2f7" stroke-width="2"/>
+<rect x="240" y="72" width="336" height="24" fill="#171a28" opacity="1"/>
+<text x="252" y="91" fill="#7aa2f7" font-weight="bold" textLength="312" lengthAdjust="spacingAndGlyphs">◆ Обновление lcommit-recap</text>
+<rect x="864" y="72" width="96" height="24" fill="#171a28" opacity="1"/>
+<text x="876" y="91" fill="#9aa5ce" textLength="72" lengthAdjust="spacingAndGlyphs">Stable</text>
+<rect x="0" y="600" width="1200" height="24" fill="#171a28" opacity="1"/>
+<text x="252" y="115" fill="#7aa2f7" font-weight="bold" textLength="468" lengthAdjust="spacingAndGlyphs">v0.4.0  →  v0.4.1   macos-universal.pkg</text>
+<text x="252" y="139" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">Доступна новая версия</text>
+<text x="252" y="163" fill="#9aa5ce" textLength="432" lengthAdjust="spacingAndGlyphs">Последняя проверка  2026-01-08 16:42</text>
+<text x="252" y="211" fill="#9ece6a" textLength="480" lengthAdjust="spacingAndGlyphs">2026-01-08   6.4 MiB   Подпись проверена</text>
+<text x="252" y="235" fill="#9aa5ce" textLength="420" lengthAdjust="spacingAndGlyphs">• Ускорена загрузка больших патчей.</text>
+<text x="252" y="259" fill="#9aa5ce" textLength="504" lengthAdjust="spacingAndGlyphs">• Исправлено выравнивание дат в календаре.</text>
+<rect x="252" y="336" width="276" height="24" fill="#7aa2f7" opacity="1"/>
+<text x="252" y="355" fill="#171a28" font-weight="bold" textLength="264" lengthAdjust="spacingAndGlyphs">› Скачать и установить</text>
+<text x="276" y="379" fill="#d9e2ff" textLength="120" lengthAdjust="spacingAndGlyphs">Что нового</text>
+<text x="276" y="403" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">Напомнить через сутки</text>
+<text x="276" y="427" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">Пропустить эту версию</text>
+<text x="276" y="451" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">Проверить сейчас</text>
+<text x="276" y="475" fill="#d9e2ff" textLength="264" lengthAdjust="spacingAndGlyphs">Открыть GitHub Release</text>
+<text x="276" y="499" fill="#d9e2ff" textLength="84" lengthAdjust="spacingAndGlyphs">Закрыть</text>
+<text x="12" y="619" fill="#7aa2f7" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Enter]</text>
+<text x="108" y="619" fill="#9aa5ce" textLength="84" lengthAdjust="spacingAndGlyphs">Выбрать</text>
+<text x="216" y="619" fill="#7aa2f7" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">[Esc]</text>
+<text x="288" y="619" fill="#9aa5ce" textLength="84" lengthAdjust="spacingAndGlyphs">Закрыть</text>
+<text x="396" y="619" fill="#7aa2f7" font-weight="bold" textLength="48" lengthAdjust="spacingAndGlyphs">[↑↓]</text>
+<text x="456" y="619" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Выбор</text>
+</g>
+</svg>

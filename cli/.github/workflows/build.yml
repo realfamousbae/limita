@@ -1,0 +1,263 @@
+name: Native packages
+
+on:
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+    secrets:
+      LCOMMIT_UPDATE_PRIVATE_KEY:
+        required: false
+      APPLE_CERTIFICATES_P12:
+        required: false
+      APPLE_CERTIFICATES_PASSWORD:
+        required: false
+      APPLE_APPLICATION_IDENTITY:
+        required: false
+      APPLE_INSTALLER_IDENTITY:
+        required: false
+      APPLE_NOTARY_KEY:
+        required: false
+      APPLE_NOTARY_KEY_ID:
+        required: false
+      APPLE_NOTARY_ISSUER:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTUP_TOOLCHAIN: stable
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Audit workflows, packaging scripts and Git history
+        run: bash packaging/check-source.sh
+
+      - name: Check documentation assets and links
+        run: |
+          python3 scripts/render-readme.py
+          git diff --exit-code -- docs/assets
+          python3 scripts/check-docs.py
+
+      - name: Check the locked Rust dependencies against RustSec
+        run: |
+          cargo install --root "$RUNNER_TEMP/rustsec" --locked --version 0.23.0 cargo-audit
+          PATH="$RUNNER_TEMP/rustsec/bin:$PATH" cargo audit --file Cargo.lock
+
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      public: ${{ steps.plan.outputs.public }}
+      test_key: ${{ steps.plan.outputs.test_key }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Validate release metadata and prepare the update key
+        id: plan
+        env:
+          RELEASE: ${{ inputs.release }}
+          LCOMMIT_UPDATE_PUBLIC_KEY: ${{ vars.LCOMMIT_UPDATE_PUBLIC_KEY }}
+        run: node packaging/release.mjs prepare
+
+  native:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            flavor: macos-arm64
+            channel: pkg
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            flavor: macos-x64
+            channel: pkg
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            flavor: linux-x64
+            channel: deb
+          - runner: windows-2025
+            target: x86_64-pc-windows-msvc
+            flavor: windows-x64
+            channel: msi
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      LCOMMIT_UPDATE_PUBLIC_KEY: ${{ needs.prepare.outputs.public }}
+      LCOMMIT_DISTRIBUTION: portable
+    steps:
+      - name: Keep source and fixture line endings intact
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Prepare Linux Secret Service and native headers
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libdbus-1-dev pkg-config dbus-x11 gnome-keyring dpkg-dev
+
+      - name: Install Rust components on the native host
+        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+
+      - name: Show the Git version used by fixtures
+        run: git --version
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
+      - name: Lint every Rust target
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Run the test suite
+        run: cargo test --locked
+
+      - name: Verify the native credential store
+        if: runner.os != 'Linux'
+        run: cargo test --locked vault::tests::disposable_keychain_roundtrip -- --ignored --exact
+      - name: Verify Secret Service in a temporary D-Bus session
+        if: runner.os == 'Linux'
+        run: dbus-run-session -- bash packaging/linux/keychain.sh
+
+      - name: Build and smoke-test both distribution channels
+        run: node packaging/native.mjs ${{ matrix.target }} ${{ matrix.channel }}
+      - name: Check Windows installer, uninstall and portable archive
+        if: runner.os == 'Windows'
+        run: ./packaging/windows/package.ps1
+      - name: Check Debian installation, removal and portable archive
+        if: runner.os == 'Linux'
+        run: bash packaging/linux/package.sh
+
+      - name: Pass native Mach-O files to the universal installer job
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.flavor }}
+          path: stage/
+          if-no-files-found: error
+          retention-days: 1
+      - name: Save tested release files
+        if: runner.os != 'macOS'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assets-${{ matrix.flavor }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  apple:
+    needs: [prepare, checks, native]
+    runs-on: macos-15
+    timeout-minutes: 40
+    outputs:
+      status: ${{ steps.package.outputs.status }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-macos-*
+          path: incoming
+
+      - name: Assemble universal installer and native portable archives
+        id: package
+        run: bash packaging/macos/package.sh
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          APPLE_CERTIFICATES_P12: ${{ secrets.APPLE_CERTIFICATES_P12 }}
+          APPLE_CERTIFICATES_PASSWORD: ${{ secrets.APPLE_CERTIFICATES_PASSWORD }}
+          APPLE_APPLICATION_IDENTITY: ${{ secrets.APPLE_APPLICATION_IDENTITY }}
+          APPLE_INSTALLER_IDENTITY: ${{ secrets.APPLE_INSTALLER_IDENTITY }}
+          APPLE_NOTARY_KEY: ${{ secrets.APPLE_NOTARY_KEY }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER: ${{ secrets.APPLE_NOTARY_ISSUER }}
+
+      - name: Save macOS packages for installation checks
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assets-macos
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  mac-install:
+    needs: [prepare, apple]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: assets-macos
+          path: dist
+
+      - name: Check the portable archive and upgrade the installed package
+        run: bash packaging/macos/smoke.sh ${{ matrix.arch }}
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          APPLE_STATUS: ${{ needs.apple.outputs.status }}
+
+  manifest:
+    needs: [prepare, native, apple, mac-install]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: assets-*
+          path: bundle/files
+          merge-multiple: true
+
+      - name: Sign the exact manifest bytes
+        run: node packaging/release.mjs sign
+        env:
+          RELEASE: ${{ inputs.release }}
+          APPLE_STATUS: ${{ needs.apple.outputs.status }}
+          LCOMMIT_UPDATE_PUBLIC_KEY: ${{ needs.prepare.outputs.public }}
+          LCOMMIT_UPDATE_PRIVATE_KEY: ${{ inputs.release && secrets.LCOMMIT_UPDATE_PRIVATE_KEY || needs.prepare.outputs.test_key }}
+
+      - name: Verify the signature and checksums with only the public key
+        run: node packaging/release.mjs verify
+        env:
+          RELEASE: ${{ inputs.release }}
+          LCOMMIT_UPDATE_PUBLIC_KEY: ${{ needs.prepare.outputs.public }}
+
+      - name: Save verified packages, metadata and release notes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checked-bundle
+          path: bundle/
+          if-no-files-found: error
+          retention-days: 7

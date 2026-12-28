@@ -1,0 +1,48 @@
+name: Verify published release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository == 'realfamousbae/lcommit-recap'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Verify the tag and release metadata before downloading
+        env:
+          RELEASE: 'true'
+          LCOMMIT_UPDATE_PUBLIC_KEY: ${{ vars.LCOMMIT_UPDATE_PUBLIC_KEY }}
+        run: node packaging/release.mjs published
+
+      - name: Fetch the actual release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release download "$GITHUB_REF_NAME" --dir bundle/files
+
+      - name: Verify all seven assets, signed metadata and SHA256SUMS
+        env:
+          RELEASE: 'true'
+          LCOMMIT_UPDATE_PUBLIC_KEY: ${{ vars.LCOMMIT_UPDATE_PUBLIC_KEY }}
+        run: node packaging/release.mjs verify
+
+      - name: Check the updater's public download path without a token
+        run: |
+          base="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
+          for name in latest.json latest.json.sig; do
+            downloaded="$RUNNER_TEMP/$name"
+            curl --fail --silent --show-error --location --proto '=https' \
+              --max-time 30 --retry 4 --retry-all-errors \
+              "$base/$name" -o "$downloaded"
+
+            cmp "bundle/files/$name" "$downloaded"
+          done

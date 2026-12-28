@@ -1,0 +1,35 @@
+name: Ошибка / Bug
+description: Сообщить о воспроизводимой ошибке · Report a reproducible problem
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Для уязвимостей используйте SECURITY.md. Не прикладывайте базу или настоящие diff.
+        Follow SECURITY.md for vulnerabilities. Use synthetic data and redact names, paths and keys.
+  - type: input
+    id: version
+    attributes:
+      label: Версия и способ установки / Version and installation method
+      placeholder: lcommit-recap 0.4.0, macOS PKG
+    validations:
+      required: true
+  - type: textarea
+    id: platform
+    attributes:
+      label: ОС, архитектура, Git и терминал / OS, CPU, Git and terminal
+      description: Include the terminal size and color mode for rendering issues.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Шаги / Steps to reproduce
+      description: Include the keys pressed, active filters and whether offline or memory mode changes the result.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Что ожидали и что получили / Expected and actual behavior
+    validations:
+      required: true

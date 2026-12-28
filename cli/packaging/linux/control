@@ -1,0 +1,8 @@
+Source: lcommit-recap
+Section: vcs
+Priority: optional
+Maintainer: realfamousbae <realfamousbae@users.noreply.github.com>
+
+Package: lcommit-recap
+Architecture: amd64
+Description: Personal Git activity and diff viewer for the terminal

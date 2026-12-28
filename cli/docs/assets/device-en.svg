@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1248" height="712" viewBox="0 0 1248 712" role="img" aria-labelledby="title" xml:lang="en">
+<title id="title">lcommit-recap · On this device</title>
+<desc>Illustration with fictional data.</desc>
+<style>
+text {font-family:Menlo,"DejaVu Sans Mono","Liberation Mono",monospace;font-size:20px;white-space:pre;font-variant-ligatures:none}
+@media (prefers-reduced-motion: reduce) {.motion {display:none}}
+</style>
+<rect x="1" y="1" width="1246" height="710" rx="21" fill="#171a28" stroke="#414868" stroke-width="2"/>
+<path d="M2 50V22Q2 2 22 2H1226Q1246 2 1246 22V50Z" fill="#24283b"/>
+<path d="M2 50H1246" stroke="#373d56"/>
+<circle cx="29" cy="26" r="8" fill="#ff605c"/>
+<circle cx="56" cy="26" r="8" fill="#ffbd44"/>
+<circle cx="83" cy="26" r="8" fill="#00ca4e"/>
+<text x="624" y="32" fill="#afb9d6" text-anchor="middle" style="font-size:17px">lcommit-recap</text>
+<g transform="translate(24 68)" xml:space="preserve">
+<text x="24" y="19" fill="#d9e2ff" font-weight="bold" textLength="204" lengthAdjust="spacingAndGlyphs">●─╮ lcommit-recap</text>
+<text x="924" y="19" fill="#c2a891" textLength="252" lengthAdjust="spacingAndGlyphs">Local   SQLCipher  EN</text>
+<text x="252" y="19" fill="#e9b872" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Space]</text>
+<text x="348" y="19" fill="#c2a891" textLength="84" lengthAdjust="spacingAndGlyphs">Stories</text>
+<text x="456" y="19" fill="#e9b872" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[S]</text>
+<text x="504" y="19" fill="#c2a891" textLength="96" lengthAdjust="spacingAndGlyphs">Settings</text>
+<text x="624" y="19" fill="#e9b872" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[R]</text>
+<text x="672" y="19" fill="#c2a891" textLength="72" lengthAdjust="spacingAndGlyphs">Rescan</text>
+<text x="768" y="19" fill="#e9b872" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[U]</text>
+<text x="816" y="19" fill="#c2a891" textLength="84" lengthAdjust="spacingAndGlyphs">Updates</text>
+<text x="24" y="43" fill="#c2a891" textLength="108" lengthAdjust="spacingAndGlyphs">[1] Recap</text>
+<text x="216" y="43" fill="#c2a891" textLength="144" lengthAdjust="spacingAndGlyphs">[2] Projects</text>
+<text x="444" y="43" fill="#c2a891" textLength="144" lengthAdjust="spacingAndGlyphs">[3] Analysis</text>
+<text x="672" y="43" fill="#e9b872" font-weight="bold" textLength="216" lengthAdjust="spacingAndGlyphs">[4] On this device</text>
+<rect x="672" y="46.32" width="216" height="1.44" fill="#e9b872" opacity="1"/>
+<text x="24" y="67" fill="#e9b872" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[P]</text>
+<text x="72" y="67" fill="#d9e2ff" textLength="96" lengthAdjust="spacingAndGlyphs">‹ 2025 ›</text>
+<text x="312" y="67" fill="#e9b872" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[F]</text>
+<text x="360" y="67" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">All repositories</text>
+<text x="744" y="67" fill="#e9b872" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[A]</text>
+<text x="792" y="67" fill="#d9e2ff" textLength="132" lengthAdjust="spacingAndGlyphs">My profiles</text>
+<rect x="6" y="84" width="1188" height="96" rx="11" fill="none" stroke="#69513c" stroke-width="2"/>
+<rect x="12" y="72" width="288" height="24" fill="#171a28" opacity="1"/>
+<text x="24" y="91" fill="#d9e2ff" textLength="264" lengthAdjust="spacingAndGlyphs">Local actions · reflog</text>
+<rect x="888" y="72" width="300" height="24" fill="#171a28" opacity="1"/>
+<text x="900" y="91" fill="#c2a891" textLength="276" lengthAdjust="spacingAndGlyphs">2025-10-04 … 2025-12-30</text>
+<text x="24" y="115" fill="#c2a891" textLength="96" lengthAdjust="spacingAndGlyphs">checkout</text>
+<text x="24" y="139" fill="#d9e2ff" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">219</text>
+<rect x="24" y="145.2" width="275.664" height="21.6" fill="#9ece6a" opacity="1"/>
+<text x="408" y="115" fill="#c2a891" textLength="72" lengthAdjust="spacingAndGlyphs">rebase</text>
+<text x="408" y="139" fill="#d9e2ff" font-weight="bold" textLength="24" lengthAdjust="spacingAndGlyphs">54</text>
+<rect x="408" y="145.2" width="67.972" height="21.6" fill="#9ece6a" opacity="1"/>
+<text x="792" y="115" fill="#c2a891" textLength="60" lengthAdjust="spacingAndGlyphs">reset</text>
+<text x="792" y="139" fill="#d9e2ff" font-weight="bold" textLength="24" lengthAdjust="spacingAndGlyphs">13</text>
+<rect x="792" y="145.2" width="16.3636" height="21.6" fill="#9ece6a" opacity="1"/>
+<rect x="6" y="204" width="1188" height="360" rx="11" fill="none" stroke="#e9b872" stroke-width="2"/>
+<rect x="12" y="192" width="144" height="24" fill="#171a28" opacity="1"/>
+<text x="24" y="211" fill="#e9b872" font-weight="bold" textLength="120" lengthAdjust="spacingAndGlyphs">◆ Timeline</text>
+<rect x="1104" y="192" width="84" height="24" fill="#171a28" opacity="1"/>
+<text x="1116" y="211" fill="#c2a891" textLength="60" lengthAdjust="spacingAndGlyphs">1/286</text>
+<rect x="24" y="216" width="252" height="24" fill="#e9b872" opacity="1"/>
+<rect x="408" y="216" width="60" height="24" fill="#e9b872" opacity="1"/>
+<text x="24" y="235" fill="#171a28" font-weight="bold" textLength="252" lengthAdjust="spacingAndGlyphs">› 2025-12-30 18:05:27</text>
+<text x="300" y="235" fill="#9ece6a" textLength="96" lengthAdjust="spacingAndGlyphs">checkout</text>
+<text x="408" y="235" fill="#171a28" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">orbit</text>
+<text x="804" y="235" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<text x="24" y="259" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">  2025-12-30 14:16:46</text>
+<text x="300" y="259" fill="#e9b872" textLength="72" lengthAdjust="spacingAndGlyphs">rebase</text>
+<text x="408" y="259" fill="#d9e2ff" textLength="60" lengthAdjust="spacingAndGlyphs">orbit</text>
+<text x="804" y="259" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<text x="24" y="283" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">  2025-12-30 10:27:05</text>
+<text x="300" y="283" fill="#9ece6a" textLength="96" lengthAdjust="spacingAndGlyphs">checkout</text>
+<text x="408" y="283" fill="#d9e2ff" textLength="96" lengthAdjust="spacingAndGlyphs">spectrum</text>
+<text x="804" y="283" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<text x="24" y="307" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">  2025-12-29 18:38:24</text>
+<text x="300" y="307" fill="#9ece6a" textLength="96" lengthAdjust="spacingAndGlyphs">checkout</text>
+<text x="408" y="307" fill="#d9e2ff" textLength="96" lengthAdjust="spacingAndGlyphs">spectrum</text>
+<text x="804" y="307" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<text x="24" y="331" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">  2025-12-29 14:49:43</text>
+<text x="300" y="331" fill="#8bcdce" textLength="60" lengthAdjust="spacingAndGlyphs">reset</text>
+<text x="408" y="331" fill="#d9e2ff" textLength="84" lengthAdjust="spacingAndGlyphs">nightly</text>
+<text x="804" y="331" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<text x="24" y="355" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">  2025-12-29 10:00:02</text>
+<text x="300" y="355" fill="#9ece6a" textLength="96" lengthAdjust="spacingAndGlyphs">checkout</text>
+<text x="408" y="355" fill="#d9e2ff" textLength="84" lengthAdjust="spacingAndGlyphs">nightly</text>
+<text x="804" y="355" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<text x="24" y="379" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">  2025-12-28 18:11:21</text>
+<text x="300" y="379" fill="#e9b872" textLength="72" lengthAdjust="spacingAndGlyphs">rebase</text>
+<text x="408" y="379" fill="#d9e2ff" textLength="108" lengthAdjust="spacingAndGlyphs">atlas-web</text>
+<text x="804" y="379" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<text x="24" y="403" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">  2025-12-28 14:22:40</text>
+<text x="300" y="403" fill="#9ece6a" textLength="96" lengthAdjust="spacingAndGlyphs">checkout</text>
+<text x="408" y="403" fill="#d9e2ff" textLength="108" lengthAdjust="spacingAndGlyphs">atlas-web</text>
+<text x="804" y="403" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<text x="24" y="427" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">  2025-12-28 10:33:59</text>
+<text x="300" y="427" fill="#9ece6a" textLength="96" lengthAdjust="spacingAndGlyphs">checkout</text>
+<text x="408" y="427" fill="#d9e2ff" textLength="60" lengthAdjust="spacingAndGlyphs">bloom</text>
+<text x="804" y="427" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<text x="24" y="451" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">  2025-12-27 18:44:18</text>
+<text x="300" y="451" fill="#9ece6a" textLength="96" lengthAdjust="spacingAndGlyphs">checkout</text>
+<text x="408" y="451" fill="#d9e2ff" textLength="60" lengthAdjust="spacingAndGlyphs">bloom</text>
+<text x="804" y="451" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<text x="24" y="475" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">  2025-12-27 14:55:37</text>
+<text x="300" y="475" fill="#8bcdce" textLength="60" lengthAdjust="spacingAndGlyphs">reset</text>
+<text x="408" y="475" fill="#d9e2ff" textLength="60" lengthAdjust="spacingAndGlyphs">orbit</text>
+<text x="804" y="475" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<text x="24" y="499" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">  2025-12-27 10:06:56</text>
+<text x="300" y="499" fill="#e9b872" textLength="72" lengthAdjust="spacingAndGlyphs">rebase</text>
+<text x="408" y="499" fill="#d9e2ff" textLength="60" lengthAdjust="spacingAndGlyphs">orbit</text>
+<text x="804" y="499" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<text x="24" y="523" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">  2025-12-26 18:17:15</text>
+<text x="300" y="523" fill="#9ece6a" textLength="96" lengthAdjust="spacingAndGlyphs">checkout</text>
+<text x="408" y="523" fill="#d9e2ff" textLength="96" lengthAdjust="spacingAndGlyphs">spectrum</text>
+<text x="804" y="523" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<text x="24" y="547" fill="#d9e2ff" textLength="252" lengthAdjust="spacingAndGlyphs">  2025-12-26 14:28:34</text>
+<text x="300" y="547" fill="#9ece6a" textLength="96" lengthAdjust="spacingAndGlyphs">checkout</text>
+<text x="408" y="547" fill="#d9e2ff" textLength="96" lengthAdjust="spacingAndGlyphs">spectrum</text>
+<text x="804" y="547" fill="#c2a891" textLength="228" lengthAdjust="spacingAndGlyphs">dev@example.invalid</text>
+<rect x="1176" y="216" width="2.4" height="24" fill="#e9b872" opacity="1"/>
+<text x="0" y="595" fill="#8bcdce" textLength="588" lengthAdjust="spacingAndGlyphs">Reflog may be incomplete. Old entries can expire.</text>
+<text x="12" y="619" fill="#e9b872" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">[Tab]</text>
+<text x="84" y="619" fill="#c2a891" textLength="60" lengthAdjust="spacingAndGlyphs">Panel</text>
+<text x="168" y="619" fill="#e9b872" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Enter]</text>
+<text x="264" y="619" fill="#c2a891" textLength="120" lengthAdjust="spacingAndGlyphs">View event</text>
+<text x="408" y="619" fill="#e9b872" font-weight="bold" textLength="48" lengthAdjust="spacingAndGlyphs">[↑↓]</text>
+<text x="468" y="619" fill="#c2a891" textLength="72" lengthAdjust="spacingAndGlyphs">Select</text>
+<text x="564" y="619" fill="#e9b872" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[?]</text>
+<text x="612" y="619" fill="#c2a891" textLength="48" lengthAdjust="spacingAndGlyphs">Help</text>
+<text x="684" y="619" fill="#e9b872" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[Q]</text>
+<text x="732" y="619" fill="#c2a891" textLength="48" lengthAdjust="spacingAndGlyphs">Quit</text>
+<text x="804" y="619" fill="#e9b872" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[C]</text>
+<text x="852" y="619" fill="#c2a891" textLength="84" lengthAdjust="spacingAndGlyphs">Commits</text>
+</g>
+</svg>

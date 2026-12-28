@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>lcommit-recap</title>
+  <welcome file="welcome.html" mime-type="text/html"/>
+  <license file="LICENSE.txt" mime-type="text/plain"/>
+  <conclusion file="conclusion.html" mime-type="text/html"/>
+  <options customize="never" allow-external-scripts="no" hostArchitectures="arm64,x86_64"/>
+  <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+  <choices-outline>
+    <line choice="cli"/>
+  </choices-outline>
+  <choice id="cli" visible="false">
+    <pkg-ref id="io.github.realfamousbae.lcommit-recap"/>
+  </choice>
+  <pkg-ref id="io.github.realfamousbae.lcommit-recap" onConclusion="none">cli.pkg</pkg-ref>
+</installer-gui-script>

@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1248" height="712" viewBox="0 0 1248 712" role="img" aria-labelledby="title" xml:lang="ru">
+<title id="title">lcommit-recap · Проекты</title>
+<desc>Иллюстрация на вымышленных данных.</desc>
+<style>
+text {font-family:Menlo,"DejaVu Sans Mono","Liberation Mono",monospace;font-size:20px;white-space:pre;font-variant-ligatures:none}
+@media (prefers-reduced-motion: reduce) {.motion {display:none}}
+</style>
+<rect x="1" y="1" width="1246" height="710" rx="21" fill="#171a28" stroke="#414868" stroke-width="2"/>
+<path d="M2 50V22Q2 2 22 2H1226Q1246 2 1246 22V50Z" fill="#24283b"/>
+<path d="M2 50H1246" stroke="#373d56"/>
+<circle cx="29" cy="26" r="8" fill="#ff605c"/>
+<circle cx="56" cy="26" r="8" fill="#ffbd44"/>
+<circle cx="83" cy="26" r="8" fill="#00ca4e"/>
+<text x="624" y="32" fill="#afb9d6" text-anchor="middle" style="font-size:17px">lcommit-recap</text>
+<g transform="translate(24 68)" xml:space="preserve">
+<text x="24" y="19" fill="#d9e2ff" font-weight="bold" textLength="204" lengthAdjust="spacingAndGlyphs">●─╮ lcommit-recap</text>
+<text x="888" y="19" fill="#9aa5ce" textLength="288" lengthAdjust="spacingAndGlyphs">Локально   SQLCipher  RU</text>
+<text x="252" y="19" fill="#7aa2f7" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Space]</text>
+<text x="348" y="19" fill="#9aa5ce" textLength="84" lengthAdjust="spacingAndGlyphs">Истории</text>
+<text x="456" y="19" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[S]</text>
+<text x="504" y="19" fill="#9aa5ce" textLength="108" lengthAdjust="spacingAndGlyphs">Настройки</text>
+<text x="636" y="19" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[R]</text>
+<text x="684" y="19" fill="#9aa5ce" textLength="132" lengthAdjust="spacingAndGlyphs">Сканировать</text>
+<text x="24" y="43" fill="#9aa5ce" textLength="108" lengthAdjust="spacingAndGlyphs">[1] Итоги</text>
+<text x="216" y="43" fill="#7aa2f7" font-weight="bold" textLength="132" lengthAdjust="spacingAndGlyphs">[2] Проекты</text>
+<rect x="216" y="46.32" width="132" height="1.44" fill="#7aa2f7" opacity="1"/>
+<text x="432" y="43" fill="#9aa5ce" textLength="156" lengthAdjust="spacingAndGlyphs">[3] Аналитика</text>
+<text x="672" y="43" fill="#9aa5ce" textLength="264" lengthAdjust="spacingAndGlyphs">[4] На этом устройстве</text>
+<text x="24" y="67" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[P]</text>
+<text x="72" y="67" fill="#d9e2ff" textLength="96" lengthAdjust="spacingAndGlyphs">‹ 2025 ›</text>
+<text x="312" y="67" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[F]</text>
+<text x="360" y="67" fill="#d9e2ff" textLength="180" lengthAdjust="spacingAndGlyphs">Все репозитории</text>
+<text x="744" y="67" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[A]</text>
+<text x="792" y="67" fill="#d9e2ff" textLength="132" lengthAdjust="spacingAndGlyphs">Мои профили</text>
+<rect x="6" y="84" width="708" height="504" rx="11" fill="none" stroke="#7aa2f7" stroke-width="2"/>
+<rect x="12" y="72" width="276" height="24" fill="#171a28" opacity="1"/>
+<text x="24" y="91" fill="#7aa2f7" font-weight="bold" textLength="252" lengthAdjust="spacingAndGlyphs">◆ Проекты по коммитам</text>
+<rect x="636" y="72" width="72" height="24" fill="#171a28" opacity="1"/>
+<text x="648" y="91" fill="#9aa5ce" textLength="48" lengthAdjust="spacingAndGlyphs">1/12</text>
+<text x="48" y="115" fill="#9aa5ce" textLength="180" lengthAdjust="spacingAndGlyphs">№   Репозиторий</text>
+<text x="504" y="115" fill="#9aa5ce" textLength="180" lengthAdjust="spacingAndGlyphs">Коммиты    Доля</text>
+<rect x="24" y="120" width="144" height="24" fill="#7aa2f7" opacity="1"/>
+<text x="24" y="139" fill="#171a28" font-weight="bold" textLength="144" lengthAdjust="spacingAndGlyphs">›  1  orbit </text>
+<rect x="276" y="121.68" width="216" height="20.64" fill="#9ece6a" opacity="1"/>
+<text x="504" y="139" fill="#7aa2f7" textLength="192" lengthAdjust="spacingAndGlyphs">    356    24.8%</text>
+<text x="24" y="163" fill="#d9e2ff" textLength="180" lengthAdjust="spacingAndGlyphs">   2  spectrum </text>
+<rect x="276" y="145.68" width="169.888" height="20.64" fill="#9ece6a" opacity="1"/>
+<text x="504" y="163" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">    280    19.5%</text>
+<text x="24" y="187" fill="#d9e2ff" textLength="168" lengthAdjust="spacingAndGlyphs">   3  nightly </text>
+<rect x="276" y="169.68" width="122.562" height="20.64" fill="#9ece6a" opacity="1"/>
+<text x="504" y="187" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">    202    14.1%</text>
+<text x="24" y="211" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">   4  atlas-web </text>
+<rect x="276" y="193.68" width="90.4045" height="20.64" fill="#9ece6a" opacity="1"/>
+<text x="504" y="211" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">    149    10.4%</text>
+<text x="24" y="235" fill="#d9e2ff" textLength="144" lengthAdjust="spacingAndGlyphs">   5  bloom </text>
+<rect x="276" y="217.68" width="73.4157" height="20.64" fill="#9ece6a" opacity="1"/>
+<text x="504" y="235" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">    121     8.4%</text>
+<text x="24" y="259" fill="#d9e2ff" textLength="180" lengthAdjust="spacingAndGlyphs">   6  waypoint </text>
+<rect x="276" y="241.68" width="57.0337" height="20.64" fill="#9ece6a" opacity="1"/>
+<text x="504" y="259" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">     94     6.5%</text>
+<text x="24" y="283" fill="#d9e2ff" textLength="168" lengthAdjust="spacingAndGlyphs">   7  station </text>
+<rect x="276" y="265.68" width="44.2921" height="20.64" fill="#9ece6a" opacity="1"/>
+<text x="504" y="283" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">     73     5.1%</text>
+<text x="24" y="307" fill="#d9e2ff" textLength="168" lengthAdjust="spacingAndGlyphs">   8  skyline </text>
+<rect x="276" y="289.68" width="36.4045" height="20.64" fill="#9ece6a" opacity="1"/>
+<text x="504" y="307" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">     60     4.2%</text>
+<text x="24" y="331" fill="#d9e2ff" textLength="156" lengthAdjust="spacingAndGlyphs">   9  octave </text>
+<rect x="276" y="313.68" width="25.4831" height="20.64" fill="#9ece6a" opacity="1"/>
+<text x="504" y="331" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">     42     2.9%</text>
+<text x="24" y="355" fill="#d9e2ff" textLength="120" lengthAdjust="spacingAndGlyphs">  10  arc </text>
+<rect x="276" y="337.68" width="17.5955" height="20.64" fill="#9ece6a" opacity="1"/>
+<text x="504" y="355" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">     29     2.0%</text>
+<text x="24" y="379" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">  11  lab-notes </text>
+<rect x="276" y="361.68" width="11.5281" height="20.64" fill="#9ece6a" opacity="1"/>
+<text x="504" y="379" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">     19     1.3%</text>
+<text x="24" y="403" fill="#d9e2ff" textLength="156" lengthAdjust="spacingAndGlyphs">  12  ledger </text>
+<rect x="276" y="385.68" width="7.2809" height="20.64" fill="#9ece6a" opacity="1"/>
+<text x="504" y="403" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">     12     0.8%</text>
+<rect x="738" y="84" width="456" height="504" rx="11" fill="none" stroke="#414868" stroke-width="2"/>
+<rect x="744" y="72" width="216" height="24" fill="#171a28" opacity="1"/>
+<text x="756" y="91" fill="#d9e2ff" textLength="192" lengthAdjust="spacingAndGlyphs">Выбранный проект</text>
+<rect x="1080" y="72" width="108" height="24" fill="#171a28" opacity="1"/>
+<text x="1092" y="91" fill="#9aa5ce" textLength="84" lengthAdjust="spacingAndGlyphs">[Enter]</text>
+<text x="756" y="115" fill="#7aa2f7" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">orbit</text>
+<text x="756" y="139" fill="#9aa5ce" textLength="192" lengthAdjust="spacingAndGlyphs">~/Projects/orbit</text>
+<text x="756" y="187" fill="#d9e2ff" textLength="276" lengthAdjust="spacingAndGlyphs">2025-01-08 — 2025-12-29</text>
+<text x="756" y="211" fill="#d9e2ff" textLength="84" lengthAdjust="spacingAndGlyphs">Коммиты</text>
+<text x="1140" y="211" fill="#9ece6a" textLength="36" lengthAdjust="spacingAndGlyphs">356</text>
+<text x="756" y="235" fill="#d9e2ff" textLength="48" lengthAdjust="spacingAndGlyphs">Доля</text>
+<text x="1116" y="235" fill="#9ece6a" textLength="60" lengthAdjust="spacingAndGlyphs">24.8%</text>
+<text x="756" y="283" fill="#7aa2f7" textLength="144" lengthAdjust="spacingAndGlyphs">Частые файлы</text>
+<text x="756" y="307" fill="#d9e2ff" textLength="120" lengthAdjust="spacingAndGlyphs">src/lib.rs</text>
+<text x="1128" y="307" fill="#9ece6a" textLength="48" lengthAdjust="spacingAndGlyphs">92 ×</text>
+<text x="756" y="331" fill="#d9e2ff" textLength="156" lengthAdjust="spacingAndGlyphs">src/streak.rs</text>
+<text x="1128" y="331" fill="#9ece6a" textLength="48" lengthAdjust="spacingAndGlyphs">76 ×</text>
+<text x="756" y="355" fill="#d9e2ff" textLength="132" lengthAdjust="spacingAndGlyphs">src/main.rs</text>
+<text x="1128" y="355" fill="#9ece6a" textLength="48" lengthAdjust="spacingAndGlyphs">64 ×</text>
+<text x="756" y="379" fill="#d9e2ff" textLength="108" lengthAdjust="spacingAndGlyphs">README.md</text>
+<text x="1128" y="379" fill="#9ece6a" textLength="48" lengthAdjust="spacingAndGlyphs">37 ×</text>
+<text x="756" y="427" fill="#7aa2f7" textLength="312" lengthAdjust="spacingAndGlyphs">Последние коммиты · строки</text>
+<text x="756" y="451" fill="#d9e2ff" textLength="312" lengthAdjust="spacingAndGlyphs">2025-12-29 16:42  518cbac3</text>
+<text x="1152" y="451" fill="#9ece6a" textLength="24" lengthAdjust="spacingAndGlyphs">26</text>
+<text x="756" y="475" fill="#d9e2ff" textLength="312" lengthAdjust="spacingAndGlyphs">2025-12-29 15:18  6e1947b3</text>
+<text x="1152" y="475" fill="#9ece6a" textLength="24" lengthAdjust="spacingAndGlyphs">64</text>
+<text x="756" y="499" fill="#d9e2ff" textLength="312" lengthAdjust="spacingAndGlyphs">2025-12-22 18:41  2f930e4c</text>
+<text x="1140" y="499" fill="#9ece6a" textLength="36" lengthAdjust="spacingAndGlyphs">116</text>
+<text x="756" y="523" fill="#d9e2ff" textLength="312" lengthAdjust="spacingAndGlyphs">2025-12-19 09:14  c654ad8d</text>
+<text x="1164" y="523" fill="#9ece6a" textLength="12" lengthAdjust="spacingAndGlyphs">5</text>
+<text x="756" y="547" fill="#d9e2ff" textLength="312" lengthAdjust="spacingAndGlyphs">2025-12-18 19:23  041f49c5</text>
+<text x="1152" y="547" fill="#9ece6a" textLength="24" lengthAdjust="spacingAndGlyphs">63</text>
+<text x="756" y="571" fill="#d9e2ff" textLength="312" lengthAdjust="spacingAndGlyphs">2025-12-18 11:38  212519c0</text>
+<text x="1152" y="571" fill="#9ece6a" textLength="24" lengthAdjust="spacingAndGlyphs">27</text>
+<text x="12" y="619" fill="#7aa2f7" font-weight="bold" textLength="60" lengthAdjust="spacingAndGlyphs">[Tab]</text>
+<text x="84" y="619" fill="#9aa5ce" textLength="48" lengthAdjust="spacingAndGlyphs">Блок</text>
+<text x="156" y="619" fill="#7aa2f7" font-weight="bold" textLength="84" lengthAdjust="spacingAndGlyphs">[Enter]</text>
+<text x="252" y="619" fill="#9aa5ce" textLength="168" lengthAdjust="spacingAndGlyphs">Открыть проект</text>
+<text x="444" y="619" fill="#7aa2f7" font-weight="bold" textLength="48" lengthAdjust="spacingAndGlyphs">[↑↓]</text>
+<text x="504" y="619" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Выбор</text>
+<text x="588" y="619" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[?]</text>
+<text x="636" y="619" fill="#9aa5ce" textLength="72" lengthAdjust="spacingAndGlyphs">Помощь</text>
+<text x="732" y="619" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[Q]</text>
+<text x="780" y="619" fill="#9aa5ce" textLength="60" lengthAdjust="spacingAndGlyphs">Выход</text>
+<text x="864" y="619" fill="#7aa2f7" font-weight="bold" textLength="36" lengthAdjust="spacingAndGlyphs">[C]</text>
+<text x="912" y="619" fill="#9aa5ce" textLength="84" lengthAdjust="spacingAndGlyphs">Коммиты</text>
+</g>
+</svg>

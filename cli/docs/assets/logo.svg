@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-labelledby="name">
+  <title id="name">lcommit-recap</title>
+  <defs>
+    <linearGradient id="slate" x2=".8" y2="1">
+      <stop stop-color="#232d49"/>
+      <stop offset="1" stop-color="#111522"/>
+    </linearGradient>
+    <linearGradient id="line" x2=".7" y2="1">
+      <stop stop-color="#9ab9ff"/>
+      <stop offset="1" stop-color="#2ac3de"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="94" height="94" rx="23" fill="url(#slate)" stroke="#414868" stroke-width="2"/>
+  <path d="M27 25H48C63 25 71 33 71 48V63" fill="none" stroke="url(#line)" stroke-width="8"/>
+  <circle cx="25" cy="25" r="10" fill="#9ab9ff"/>
+  <circle cx="71" cy="69" r="8" fill="#141b2a" stroke="#2ac3de" stroke-width="7"/>
+  <path fill="#7aa2f7" d="M19 64h9v12h-9zM33 53h9v23h-9z"/>
+  <path fill="#2ac3de" d="M47 42h9v34h-9z"/>
+</svg>
