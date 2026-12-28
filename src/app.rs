@@ -36,7 +36,7 @@ impl Author {
         }
     }
 
-    fn emails(&self, profiles: &[Profile]) -> Option<Vec<String>> {
+    pub fn emails(&self, profiles: &[Profile]) -> Option<Vec<String>> {
         match self {
             Self::All => None,
             Self::Email(email) => Some(vec![email.clone()]),
@@ -249,11 +249,7 @@ impl App {
     }
 
     pub fn project(&self, index: usize) -> String {
-        let paths = &self.data[index].repo.paths;
-        let name = paths.first().and_then(|path| path.file_name());
-
-        name.map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "—".into())
+        self.data[index].repo.name()
     }
 
     pub fn animating(&self) -> bool {

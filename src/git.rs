@@ -75,7 +75,7 @@ fn valid_oid(oid: &str) -> bool {
     matches!(oid.len(), 40 | 64) && oid.bytes().all(|c| c.is_ascii_hexdigit())
 }
 
-fn common_dir(path: &Path) -> Result<PathBuf, ()> {
+pub fn common_dir(path: &Path) -> Result<PathBuf, ()> {
     let args = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
     let bytes = output(git(path).args(args))?;
     let line = std::str::from_utf8(&bytes).map_err(|_| ())?;
@@ -121,7 +121,9 @@ pub fn discover(roots: &[PathBuf], excluded: &[PathBuf]) -> (Vec<Repo>, usize) {
         repo.paths.sort();
         repo.emails.sort();
     }
-    (scan.repos.into_values().collect(), scan.errors)
+    let mut repos: Vec<_> = scan.repos.into_values().collect();
+    repos.sort_by(|a, b| a.paths.cmp(&b.paths));
+    (repos, scan.errors)
 }
 
 impl Discovery {

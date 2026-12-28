@@ -13,6 +13,16 @@ pub struct Repo {
     pub emails: Vec<String>,
 }
 
+impl Repo {
+    /// The folder name of the first checkout.
+    pub fn name(&self) -> String {
+        let name = self.paths.first().and_then(|path| path.file_name());
+
+        name.map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "—".into())
+    }
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Snapshot {
     pub repo: Repo,

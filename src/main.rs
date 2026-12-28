@@ -1,4 +1,5 @@
 mod app;
+mod export;
 mod git;
 mod keys;
 mod menu;
@@ -11,15 +12,19 @@ mod vault;
 mod viewer;
 
 use std::io::{self, IsTerminal};
+use std::process::ExitCode;
 use std::time::Duration;
 
 use crossterm::event::{self, Event, KeyEventKind};
 
 const HELP: &str = "lcommit-recap [--memory] [--offline]
+lcommit-recap export --json
 
 --memory   Skip the credential store and database
 --offline  Disable network access and release links
---version  Print version";
+--version  Print version
+
+export --json  Print daily commit counts and repository names for local tools";
 
 #[derive(Default)]
 struct Options {
@@ -56,9 +61,13 @@ fn parse_options() -> Option<Options> {
     Some(options)
 }
 
-fn main() -> io::Result<()> {
+fn main() -> io::Result<ExitCode> {
+    if std::env::args_os().skip(1).eq(["export", "--json"]) {
+        return Ok(export::run());
+    }
+
     let Some(options) = parse_options() else {
-        return Ok(());
+        return Ok(ExitCode::SUCCESS);
     };
 
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
@@ -85,7 +94,7 @@ fn main() -> io::Result<()> {
         package.install(options.memory)?;
     }
 
-    Ok(())
+    Ok(ExitCode::SUCCESS)
 }
 
 fn poll_interval(app: &app::App) -> Duration {

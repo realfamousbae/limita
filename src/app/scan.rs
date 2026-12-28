@@ -22,12 +22,6 @@ pub(super) enum Message {
     Done,
 }
 
-fn discover(roots: &[PathBuf], excluded: &[PathBuf]) -> (Vec<Repo>, usize) {
-    let (mut repos, unreadable) = git::discover(roots, excluded);
-    repos.sort_by(|a, b| a.paths.cmp(&b.paths));
-    (repos, unreadable)
-}
-
 fn unchanged(previous: &Snapshot, current: &Snapshot) -> bool {
     // The scanner reuses the commit allocation only if the refs match.
     Arc::ptr_eq(&previous.commits, &current.commits)
@@ -90,7 +84,7 @@ impl App {
         self.discovery = Some(receive);
 
         thread::spawn(move || {
-            let _ = send.send(discover(&roots, &excluded));
+            let _ = send.send(git::discover(&roots, &excluded));
         });
     }
 
@@ -104,7 +98,7 @@ impl App {
         self.progress = Progress::default();
 
         thread::spawn(move || {
-            let (repos, unreadable) = discover(&roots, &excluded);
+            let (repos, unreadable) = git::discover(&roots, &excluded);
             let paths = repos.iter().map(|repo| repo.common.clone()).collect();
             if send.send(Message::Found { paths, unreadable }).is_err() {
                 return;

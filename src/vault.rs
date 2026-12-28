@@ -4,6 +4,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use rusqlite::{Connection, MAIN_DB, OpenFlags, OptionalExtension, params};
 use zeroize::Zeroizing;
@@ -14,6 +15,13 @@ const DATABASE: &str = "recap.db";
 const SIDECARS: [&str; 3] = ["-wal", "-shm", "-journal"];
 const ACCOUNT: &str = "vault-v1";
 const KEY_BYTES: usize = 32;
+
+// `export` holds the lock while it reads. A terminal session waits for it instead of
+// starting with empty settings; the export itself gives up soon if a session is open.
+const SESSION_WAIT: Duration = Duration::from_secs(3);
+const BRIEF_WAIT: Duration = Duration::from_millis(100);
+const LOCK_RETRY: Duration = Duration::from_millis(5);
+
 type Key = Zeroizing<Vec<u8>>;
 
 #[cfg(unix)]
@@ -101,6 +109,10 @@ fn secret(account: &str, new_database: bool) -> Result<Key, ()> {
     Ok(key)
 }
 
+fn default_root() -> Result<PathBuf, ()> {
+    Ok(dirs::data_local_dir().ok_or(())?.join("lcommit-recap"))
+}
+
 pub struct Vault {
     db: Connection,
     // Serialize first-run key creation and prevent a second process from
@@ -110,12 +122,48 @@ pub struct Vault {
 
 impl Vault {
     pub fn open() -> Result<Self, ()> {
-        let root = dirs::data_local_dir().ok_or(())?.join("lcommit-recap");
-        Self::open_at(&root, |is_new| secret(ACCOUNT, is_new))
+        let load_key = |is_new| secret(ACCOUNT, is_new);
+        Self::open_within(&default_root()?, SESSION_WAIT, load_key)
     }
 
-    fn open_at(root: &Path, load_key: impl FnOnce(bool) -> Result<Key, ()>) -> Result<Self, ()> {
-        let lock = Lock::acquire(root)?;
+    /// Never creates the folder, the database or its key.
+    pub fn open_existing() -> Result<Option<Self>, ()> {
+        Self::open_existing_at(&default_root()?, |is_new| secret(ACCOUNT, is_new))
+    }
+
+    pub(crate) fn open_existing_at(
+        root: &Path,
+        load_key: impl FnOnce(bool) -> Result<Key, ()>,
+    ) -> Result<Option<Self>, ()> {
+        match root.join(DATABASE).symlink_metadata() {
+            Ok(_) => (),
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                return Ok(None);
+            }
+            Err(_) => {
+                return Err(());
+            }
+        }
+
+        // The file can vanish before the lock is ours. Don't make a new one then.
+        let existing_key = |is_new| if is_new { Err(()) } else { load_key(false) };
+        Self::open_within(root, BRIEF_WAIT, existing_key).map(Some)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn open_at(
+        root: &Path,
+        load_key: impl FnOnce(bool) -> Result<Key, ()>,
+    ) -> Result<Self, ()> {
+        Self::open_within(root, BRIEF_WAIT, load_key)
+    }
+
+    fn open_within(
+        root: &Path,
+        wait: Duration,
+        load_key: impl FnOnce(bool) -> Result<Key, ()>,
+    ) -> Result<Self, ()> {
+        let lock = Lock::acquire(root, wait)?;
         let path = lock.root.join(DATABASE);
         let is_new = !lock.exists(&path)?;
         for suffix in SIDECARS {

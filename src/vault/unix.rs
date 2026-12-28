@@ -4,8 +4,8 @@ use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-const LOCK_TIMEOUT: Duration = Duration::from_millis(100);
-const LOCK_RETRY: Duration = Duration::from_millis(5);
+use super::LOCK_RETRY;
+
 const GROUP_OR_OTHER_ACCESS: u32 = 0o077;
 
 pub(super) struct Lock {
@@ -15,7 +15,7 @@ pub(super) struct Lock {
 }
 
 impl Lock {
-    pub fn acquire(root: &Path) -> Result<Self, ()> {
+    pub fn acquire(root: &Path, wait: Duration) -> Result<Self, ()> {
         // A fresh Linux account may not have an XDG data directory yet.
         DirBuilder::new()
             .mode(0o700)
@@ -36,7 +36,7 @@ impl Lock {
         }
 
         // A forked child can briefly retain the previous lock until exec.
-        let deadline = Instant::now() + LOCK_TIMEOUT;
+        let deadline = Instant::now() + wait;
         loop {
             match directory.try_lock() {
                 Ok(()) => {

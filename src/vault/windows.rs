@@ -9,8 +9,11 @@ use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::os::windows::io::AsRawHandle;
 use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
+use std::time::{Duration, Instant};
 
-use windows_sys::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, LocalFree};
+use windows_sys::Win32::Foundation::{
+    CloseHandle, ERROR_ALREADY_EXISTS, ERROR_SHARING_VIOLATION, GetLastError, LocalFree,
+};
 use windows_sys::Win32::Security::Authorization::{GetSecurityInfo, SE_FILE_OBJECT};
 use windows_sys::Win32::Security::{
     ACCESS_ALLOWED_ACE, ACL, ACL_REVISION, AddAccessAllowedAceEx, CONTAINER_INHERIT_ACE, CopySid,
@@ -30,6 +33,8 @@ use windows_sys::Win32::System::SystemServices::{
     ACCESS_ALLOWED_ACE_TYPE, SECURITY_DESCRIPTOR_REVISION,
 };
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+
+use super::LOCK_RETRY;
 
 const LOCK_FILE: &str = "recap.lock";
 const INHERIT: u32 = OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE;
@@ -56,7 +61,7 @@ pub(super) struct Lock {
 }
 
 impl Lock {
-    pub fn acquire(root: &Path) -> Result<Self, ()> {
+    pub fn acquire(root: &Path, wait: Duration) -> Result<Self, ()> {
         if !root.is_absolute() {
             return Err(());
         }
@@ -81,15 +86,31 @@ impl Lock {
             .map_err(|_| ())?;
         user.check(&directory, Kind::Directory)?;
 
-        let exclusive = File::options()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .share_mode(0)
-            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
-            .open(root.join(LOCK_FILE))
-            .map_err(|_| ())?;
+        let deadline = Instant::now() + wait;
+        let exclusive = loop {
+            let result = File::options()
+                .read(true)
+                .write(true)
+                .create(true)
+                .truncate(false)
+                .share_mode(0)
+                .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+                .open(root.join(LOCK_FILE));
+            match result {
+                Ok(file) => {
+                    break file;
+                }
+                Err(error)
+                    if error.raw_os_error() == Some(ERROR_SHARING_VIOLATION as i32)
+                        && Instant::now() < deadline =>
+                {
+                    std::thread::sleep(LOCK_RETRY);
+                }
+                Err(_) => {
+                    return Err(());
+                }
+            }
+        };
         user.check(&exclusive, Kind::File)?;
 
         Ok(Self {

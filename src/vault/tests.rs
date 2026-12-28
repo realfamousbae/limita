@@ -206,3 +206,17 @@ fn existing_settings_gain_defaults_and_new_preferences_round_trip() {
     assert_eq!(restored.roots, prefs.roots);
     assert!(restored.all_files && restored.english);
 }
+
+#[test]
+fn a_session_waits_for_a_short_export() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("vault");
+    let export = Vault::open_at(&root, fixture_key).unwrap();
+
+    let reader = std::thread::spawn(move || {
+        std::thread::sleep(BRIEF_WAIT * 4);
+        drop(export);
+    });
+    assert!(Vault::open_within(&root, SESSION_WAIT, fixture_key).is_ok());
+    reader.join().unwrap();
+}
