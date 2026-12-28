@@ -209,7 +209,8 @@ fn scans_real_repositories_and_worktrees_outside_the_roots() {
             "add",
             "-q",
             "--detach",
-            linked.to_str().unwrap(),
+            // Relative: Git does not take the canonical paths of Windows as arguments.
+            "../../elsewhere/linked",
         ],
     );
 
