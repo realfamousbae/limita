@@ -499,7 +499,7 @@ import { mountSnowify } from "./snowify.mjs";
 
   // MARK: - Downloads
 
-  /** The newest release with a DMG and the newest with a Windows installer; one release
+  /** The newest release with a Mac installer and the newest with a Windows installer; one release
    *  can ship before the other platform's build is attached. */
   async function resolveDownloads() {
     try {
@@ -513,7 +513,8 @@ import { mountSnowify } from "./snowify.mjs";
         }
         return null;
       };
-      const mac = find(/^Limita-[\d.]+\.dmg$/);
+      // Releases up to 0.30 have only a DMG; later ones keep it just for updates.
+      const mac = find(/^Limita-[\d.]+\.pkg$/) ?? find(/^Limita-[\d.]+\.dmg$/);
       const win = find(/_x64-setup\.exe$/);
       if (mac) document.querySelectorAll('[data-download="mac"]').forEach((a) => { a.href = mac.url; });
       if (win) document.querySelectorAll('[data-download="win"]').forEach((a) => { a.href = win.url; });

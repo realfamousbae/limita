@@ -3,9 +3,9 @@ name: macOS
 on:
   push:
     branches: ["**"]
-    paths: ["macos/**", "assets/**", "scripts/**", ".github/workflows/macos.yml"]
+    paths: ["macos/**", "cli/**", "windows/core/**", "assets/**", "scripts/**", ".github/workflows/macos.yml"]
   pull_request:
-    paths: ["macos/**", "assets/**", "scripts/**", ".github/workflows/macos.yml"]
+    paths: ["macos/**", "cli/**", "windows/core/**", "assets/**", "scripts/**", ".github/workflows/macos.yml"]
   workflow_dispatch:
     inputs:
       runner:
@@ -25,24 +25,57 @@ jobs:
       - name: Test the macOS app
         working-directory: macos
         run: swift test
-      - name: Prepare the release DMG and ZIP for local updater signing
+      - uses: dtolnay/rust-toolchain@stable
         if: github.event_name == 'workflow_dispatch'
-        timeout-minutes: 12
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - name: Prepare the installer, and the DMG and ZIP for local updater signing
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 25
         working-directory: macos
         run: |
-          scripts/make-dmg.sh
-          app="${TMPDIR:-/tmp}/limita-dmg/DerivedData/Build/Products/Release/Limita.app"
+          app="$(scripts/build-app.sh)"
+          scripts/make-dmg.sh "$app"
+          scripts/make-pkg.sh "$app"
           version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")"
-          codesign --verify --deep --strict "$app"
-          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/Limita"
           hdiutil verify "build/Limita-$version.dmg"
           ditto -c -k --sequesterRsrc --keepParent "$app" "build/Limita-$version-macOS.zip"
+      - name: Install the package and run both programs' checks
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: macos
+        run: |
+          sudo installer -pkg build/Limita-*.pkg -target /
+          test "$(readlink /usr/local/bin/limita)" = /Applications/Limita.app/Contents/Helpers/limita
+          test "$(stat -f %Su /Applications/Limita.app)" = "$(stat -f %Su /dev/console)"
+          version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' /Applications/Limita.app/Contents/Info.plist)"
+          limita --version | grep -Fx "limita $version"
+          codesign --verify --deep --strict /Applications/Limita.app
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:
           name: limita-macos
           path: |
+            macos/build/*.pkg
             macos/build/*.dmg
             macos/build/*-macOS.zip
             macos/integrations/iterm2/limita.py
           if-no-files-found: error
+
+  cli:
+    name: limita command
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cli
+      - run: cargo fmt --check
+      - run: cargo test --locked
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: python3 scripts/check-docs.py

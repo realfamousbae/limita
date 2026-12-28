@@ -20,6 +20,10 @@ def versions():
     lock = tomllib.loads(read("windows/Cargo.lock"))["package"]
     for crate in ("limita", "limita-core", "limita-cli"):
         result[f"Cargo.lock ({crate})"] = next(p["version"] for p in lock if p["name"] == crate)
+    result["cli/Cargo.toml"] = tomllib.loads(read("cli/Cargo.toml"))["package"]["version"]
+    lock = tomllib.loads(read("cli/Cargo.lock"))["package"]
+    for crate in ("limita", "limita-core"):
+        result[f"cli/Cargo.lock ({crate})"] = next(p["version"] for p in lock if p["name"] == crate)
     for name in ("package.json", "package-lock.json", "src-tauri/tauri.conf.json"):
         manifest = json.loads(read(f"windows/app/{name}"))
         result[name] = manifest["version"]

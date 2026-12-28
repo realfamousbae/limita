@@ -14,10 +14,10 @@ $candidates = @(Get-ChildItem -LiteralPath $candidateDir -File -Filter '*_x64-se
 if ($candidates.Count -ne 1) { throw 'Expected a single x64 NSIS installer.' }
 $hashes = Get-Content -LiteralPath (Join-Path $candidateDir 'payload.json') -Raw | ConvertFrom-Json -AsHashtable
 
-function Install-LimitaFixture([string]$Installer, [string[]]$Flags) {
+function Install-LimitaFixture([string]$Installer, [string[]]$Flags, [string[]]$Binaries) {
     $process = Start-Process -FilePath $Installer -ArgumentList $Flags -WindowStyle Hidden -Wait -PassThru
     if ($process.ExitCode -ne 0) { throw "NSIS exited with $($process.ExitCode)" }
-    foreach ($binary in 'limita.exe', 'limita-cli.exe') {
+    foreach ($binary in $Binaries) {
         if (-not (Test-Path -LiteralPath (Join-Path $install $binary) -PathType Leaf)) {
             throw "NSIS did not install $binary"
         }
@@ -31,7 +31,7 @@ Invoke-WebRequest -Uri $url -OutFile $baseline
 if ((Get-FileHash -LiteralPath $baseline -Algorithm SHA256).Hash -ne '57390076283523818e32c5c48698f03106f681afa2e5a30124a3e20226a089bf') {
     throw 'Unexpected v0.28.1 installer digest, refusing to run it.'
 }
-Install-LimitaFixture $baseline @('/S')
+Install-LimitaFixture $baseline @('/S') @('limita.exe', 'limita-cli.exe')
 
 # Seed the same roaming folder used by the baseline. No real credentials or CLI hooks.
 New-Item -ItemType Directory -Path $profilePath | Out-Null
@@ -48,8 +48,10 @@ foreach ($name in $fixtures.Keys) {
 }
 
 # Omit /R so neither application launches or calls real providers on the runner.
-Install-LimitaFixture $candidates[0].FullName @('/S', '/UPDATE')
-foreach ($binary in 'limita.exe', 'limita-cli.exe') {
+$binaries = 'limita.exe', 'limita-cli.exe', 'cli/limita.exe'
+$pathBefore = [Environment]::GetEnvironmentVariable('Path', 'User')
+Install-LimitaFixture $candidates[0].FullName @('/S', '/UPDATE') $binaries
+foreach ($binary in $binaries) {
     if ((Get-FileHash -LiteralPath (Join-Path $install $binary) -Algorithm SHA256).Hash -ne $hashes[$binary]) {
         throw "The installed $binary does not match the candidate build."
     }
@@ -59,3 +61,13 @@ foreach ($name in $fixtures.Keys) {
         throw "Update changed $name"
     }
 }
+
+# The command: on PATH once, also after a second install, and gone after uninstalling.
+$commandDir = Join-Path $install 'cli'
+Install-LimitaFixture $candidates[0].FullName @('/S', '/UPDATE') $binaries
+$entries = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ -eq $commandDir })
+if ($entries.Count -ne 1) { throw "Expected the command's folder on PATH once, found $($entries.Count)." }
+$version = & (Join-Path $commandDir 'limita.exe') --version
+if ($version -notmatch '^limita \d') { throw "Unexpected answer from the limita command: $version" }
+& (Join-Path $commandDir 'limita.exe') path remove
+if ("$([Environment]::GetEnvironmentVariable('Path', 'User'))" -ne "$pathBefore") { throw 'Removing the command changed the rest of PATH.' }

@@ -3,9 +3,9 @@ name: Windows
 on:
   push:
     branches: ["**"]
-    paths: ["windows/**", "assets/**", "scripts/**", "macos/project.yml", "macos/Limita.xcodeproj/project.pbxproj", ".github/workflows/windows*.yml"]
+    paths: ["windows/**", "cli/**", "assets/**", "scripts/**", "macos/project.yml", "macos/Limita.xcodeproj/project.pbxproj", ".github/workflows/windows*.yml"]
   pull_request:
-    paths: ["windows/**", "assets/**", "scripts/**", "macos/project.yml", "macos/Limita.xcodeproj/project.pbxproj", ".github/workflows/windows*.yml"]
+    paths: ["windows/**", "cli/**", "assets/**", "scripts/**", "macos/project.yml", "macos/Limita.xcodeproj/project.pbxproj", ".github/workflows/windows*.yml"]
   workflow_dispatch:
     inputs:
       sign:
@@ -42,8 +42,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: windows
+          workspaces: |
+            windows
+            cli
       - run: cargo test --locked -p limita-core -p limita-cli
+      - name: Test the limita command
+        working-directory: cli
+        run: cargo test --locked
       - name: Test provider APIs and the read-only CLI dump in an isolated profile
         run: python ../scripts/ci-fixtures.py
 
@@ -58,7 +63,9 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: windows
+          workspaces: |
+            windows
+            cli
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -95,8 +102,8 @@ jobs:
       - name: Record the app and CLI hashes for the upgrade test
         run: |
           $hashes = @{}
-          foreach ($binary in 'limita.exe', 'limita-cli.exe') {
-            $bytes = [IO.File]::ReadAllBytes((Resolve-Path "target/release/$binary"))
+          foreach ($binary in 'limita.exe', 'limita-cli.exe', 'cli/limita.exe') {
+            $bytes = [IO.File]::ReadAllBytes((Resolve-Path $(if ($binary -eq 'cli/limita.exe') { '../cli/target/release/limita.exe' } else { "target/release/$binary" })))
             if ($binary -eq 'limita.exe') {
               # Tauri patches this marker while bundling, then restores the build output.
               $marker = '__TAURI_BUNDLE_TYPE_VAR_UNK'

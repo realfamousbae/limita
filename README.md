@@ -44,7 +44,8 @@ Limita shows AI subscription limits, API balances and spending from the macOS me
 - **Balances.** Codex limit resets and credits (credits and USD, $1 = 25 credits). Claude usage credits and cloud session credits are rows like the limits, as in Claude's settings: the percentage and the bar show what is spent, and the dollars right of the bar what is left (e.g. "$163 OF $250 LEFT"). Cloud credits are a grant that ends, so their row says when they expire, or when it will disappear once all are spent, and goes away on that date. A balance a service does not report is hidden, and so are usage credits that are turned off.
 - **Readable at a glance.** Claude shows what is **used**, Codex what is **left**, and the dashboard labels which is which. Each service's dot follows its 5-hour limit: green, yellow from 70 % used (30 % left), red from 90 %; stale data keeps its colour, dimmed. Percentages stay plain white, and the dashboard counts down to each reset to the minute. If a live update fails, the reason is shown right in the dashboard.
 - **Activity.** **ACTIVITY** at the bottom right of the dashboard drops down token charts for Claude and Codex and token or spending charts for API connections, each under its own card; on macOS the button stays in place and the graph opens below it. **WEEK** shows the last 7 days, **MONTH** the last 5 weeks as a calendar, **ALL** as many recent weeks as fit the column; weeks start on Monday. In **ALL**, square cells keep their size as the window changes width. Above the Claude and Codex graphs: total tokens, favorite model (e.g. "Opus 5.5", "Sol 6"), peak hour, input, output and cache reads. Hover a day (or click it) to see its date and a chip with its tokens in thousands. Each request is counted once, even when resumed sessions copy it into several transcripts, so totals can be lower than Claude Code's `/stats`. Claude Code deletes transcripts after 30 days by default, so Limita keeps the daily totals it has seen in `activity.json`.
-- **Commits next to tokens.** On macOS, connect **Git** in **Settings → Providers** and **ACTIVITY** gains a **GIT** view: a commit calendar with commits, lines, tokens, active days, your best streak and your busiest projects for **WEEK**, **MONTH** or **ALL**. Hover a day to see the same for that day. The numbers come from [lcommit-recap](https://github.com/realfamousbae/lcommit-recap). See [Git](#git).
+- **Commits next to tokens.** On macOS, connect **Git** in **Settings → Providers** and **ACTIVITY** gains a **GIT** view: a commit calendar with commits, lines, tokens, active days, your best streak and your busiest projects for **WEEK**, **MONTH** or **ALL**. Hover a day to see the same for that day. See [Git](#git).
+- **Limita in the terminal.** Type `limita` for an interactive recap of your local repositories with your AI tokens. See [Limita in the terminal](#limita-in-the-terminal).
 - **Prime time.** During a service's peak hours, when usage limits run out faster, the dashboard header shows a burning-gauge badge: "CLAUDE PEAK HOURS" with one service connected, the name in bold when only one of two connected services is in peak hours, "PEAK HOURS FOR ALL PROVIDERS" when every connected service is. DeepSeek has no peak hours, so with it connected the badge names the others, e.g. "CLAUDE & CODEX PEAK HOURS". The badge sits in the middle of the header. Claude: weekdays 5–11 AM Pacific time; Codex: weekdays 12:00–18:00 UTC. Both are shown in your local time.
 - **Limit resets.** Each column says when the service last reset limits for everyone, e.g. **RESET FOR EVERYONE · 5 HOURS AGO**, or **BANKED RESET · USE BY OCT 22** for a reset you apply yourself; click the line for the announcement. Limita also notices when your own weekly limit starts over early, and when Codex gives you a new limit reset to redeem. New resets come as a system notification; on macOS, click it for the dashboard. **Limit resets** in **Settings → General** turns them off. A line stays for 48 hours, a banked reset for as long as it can be applied. The first launch only records what is there, so an old reset is never announced. Global resets come from [codex-reset.com](https://codex-reset.com) and [claude-resets.com](https://claude-resets.com), credited under each line; see [Data sources](#data-sources).
 - **Opens where you can see it.** Starting Limita from Launchpad, Finder or the Start menu, or opening it again while it runs, shows the dashboard right away. Started at login, it waits in the menu bar or tray.
@@ -65,9 +66,9 @@ Limita on macOS, with example data. The dashboard shows Claude and Codex limits,
 
 ## Install
 
-1. Download `Limita-<version>.dmg` from [Releases](https://github.com/realfamousbae/limita/releases/latest). Take the latest release; anything from 0.13.0 on updates itself from then on, while older versions can't and are not worth installing.
-2. Open it and drag **Limita** into **Applications**.
-3. The build is not notarized yet, so macOS blocks the first launch. On macOS 14, right-click **Limita** in Applications → **Open** → **Open**. On macOS 15 or later, open Limita once, close the warning, then click **System Settings → Privacy & Security → Open Anyway** and confirm with your password. If that doesn't work, see [If macOS won't open Limita](#if-macos-wont-open-limita).
+1. Download `Limita-<version>.pkg` from [Releases](https://github.com/realfamousbae/limita/releases/latest). The `.dmg` next to it is what installed copies update themselves from.
+2. Open it. The installer is not notarized yet, so macOS blocks it. On macOS 14, right-click the file → **Open** → **Open**. On macOS 15 or later, close the warning, then click **System Settings → Privacy & Security → Open Anyway** and confirm with your password. If that doesn't work, see [If macOS won't open Limita](#if-macos-wont-open-limita).
+3. Follow the steps. The installer puts **Limita** in Applications, adds the [`limita` command](#limita-in-the-terminal) for the terminal and opens the app.
 
 Limita lives in the menu bar only; it has no Dock icon.
 
@@ -75,7 +76,13 @@ On the first Claude refresh, macOS asks whether Limita may read `Claude Code-cre
 
 ### If macOS won't open Limita
 
-If there is no **Open Anyway** button, or macOS says Limita "is damaged and can't be opened", remove the download quarantine from Limita alone and open it again:
+If there is no **Open Anyway** button, or macOS says the installer "is damaged and can't be opened", remove the download quarantine from that file alone and open it again:
+
+```bash
+xattr -d com.apple.quarantine ~/Downloads/Limita-*.pkg
+```
+
+If it is the installed app that macOS blocks, do the same for the app:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Limita.app
@@ -87,7 +94,7 @@ As a last resort, you can turn off Gatekeeper, the check that blocks the app, fo
 
 1. Run `sudo spctl --master-disable`.
 2. On macOS 15 or later this only unlocks a setting: open **System Settings → Privacy & Security** and set **Allow applications from** to **Anywhere**.
-3. Open Limita once.
+3. Open the installer or Limita once.
 4. Turn the check back on with `sudo spctl --master-enable`. Limita should keep opening; if macOS blocks it again, use the `xattr` command above.
 
 ## Updates
@@ -101,7 +108,7 @@ Updates are installed only after their signature checks out:
 
 The private keys are not in this repository. Updates come only from this repository's releases, over HTTPS. Since 0.24.1 the Mac app reads them from github.com itself rather than GitHub's API, which allows only 60 requests an hour per address without a login and so could answer "403" on a shared network or VPN.
 
-If Limita runs from a folder it cannot write to (or straight from the DMG), the button opens the release page instead. The first version with the button is 0.13.0: from an older version, install the latest release by hand once. On macOS, every new build asks again for access to `Claude Code-credentials` in the Keychain, and to Limita's own DeepSeek key if you connected DeepSeek, as a manual reinstall does; choose **Always Allow**.
+The `limita` command is part of the app, so an update brings both. If Limita runs from a folder it cannot write to, the button opens the release page instead. The first version with the button is 0.13.0: from an older version, install the latest release by hand once. On macOS, every new build asks again for access to `Claude Code-credentials` in the Keychain, and to Limita's own DeepSeek key if you connected DeepSeek, as a manual reinstall does; choose **Always Allow**.
 
 ## iTerm2
 
@@ -149,18 +156,28 @@ startup**.
 
 ## Git
 
-The **GIT** view shows what you committed next to what you spent on tokens. It uses [lcommit-recap](https://github.com/realfamousbae/lcommit-recap), a separate terminal app, and is off until you connect it. macOS only for now.
+The **GIT** view shows what you committed next to what you spent on tokens. It is off until you connect it. macOS only for now.
 
-1. Install a version of lcommit-recap with the `export` command, run `lcommit-recap` in a terminal and choose your project folders and Git addresses there.
-2. In Limita open **Settings → Providers** and click **Connect** next to **Git**, at the top. macOS may ask for access to lcommit-recap's Keychain item, or to a folder such as Documents that holds your projects.
+1. In **Settings → Providers** click **Open in Terminal** under **Git**, at the top, and choose your project folders and Git addresses there. Close it when you are done.
+2. Click **Connect** next to **Git**. macOS may ask for access to the **Limita CLI** Keychain item, or to a folder such as Documents that holds your projects.
 3. Open **ACTIVITY** in the dashboard and choose **GIT**.
 
-- Commits are read when the panel is open, at most every 5 minutes, and on **Refresh**. While lcommit-recap itself is open in a terminal its storage is locked, so Limita keeps the last numbers and says when they are from.
-- Your own commits count, without merges, for up to 26 weeks. Authors, folders and excluded files follow the settings of lcommit-recap.
-- Tokens belong to the project whose folder the Claude Code or Codex session ran in; the rest is under **Other**. The split covers only session logs that still exist, and Claude Code deletes its own after 30 days by default.
+- Commits are read when the panel is open, at most every 5 minutes, and on **Refresh**. While `limita` is open in a terminal its storage is locked, so the dashboard keeps the last numbers and says when they are from.
+- Your own commits count, without merges, for up to 26 weeks. Authors, folders and excluded files follow the settings you made in the terminal.
+- Tokens belong to the project whose folder the Claude Code or Codex session ran in; sessions elsewhere are under **Other**. **No project data** is what was spent on days whose session logs are gone: Claude Code deletes its own after 30 days by default.
 - The view puts commits and tokens of the same day side by side. It does not say which code an AI wrote.
 
-It works the other way too: lcommit-recap can show your AI tokens in its recap, read from Limita's `activity.json`.
+## Limita in the terminal
+
+```sh
+limita
+```
+
+opens an interactive recap of your local repositories: a calendar, projects, languages, records and diffs, with your AI tokens for the same period. [`cli/README.md`](cli/README.md) covers its keys, filters and privacy ([на русском](cli/README.ru.md)).
+
+The command ships inside the app and works on macOS and Windows. The installer puts it on your `PATH`; open a new terminal window after installing. On a Mac that updated with the **⤓** button from a version without the command, click **Add limita Command…** in **Settings → Providers** once.
+
+It replaces lcommit-recap. The first start copies your folders, profiles and settings from it.
 
 ## DeepSeek
 
@@ -242,14 +259,14 @@ If the clock runs ahead, a 5-hour window that is still open looks reset: the 5-h
 - Limita sends usage and billing requests to the providers you connect and checks GitHub for updates. It talks to `claude-resets.com` and `codex-reset.com` for the reset trackers, only for connected services. These requests carry nothing about you or your usage.
 - The DeepSeek API key stays in your Keychain (the Credential Manager on Windows) and is only sent to `api.deepseek.com`. The balance history, `deepseek-balance.json` in `~/Library/Application Support/Limita/` (`%APPDATA%\Limita\` on Windows), holds dated balances and nothing else.
 - Limita stores its API keys and provider session credentials in Keychain or Windows Credential Manager. Its local spending history contains daily totals and model breakdowns. Disconnect removes the selected API connection and its local history. Claude and Codex activity is aggregated locally from session logs. Limita does not upload prompt or response text.
-- With Git connected, Limita runs lcommit-recap on this Mac and passes it the working folders found in your session logs. It gets back daily counts and short repository names, without paths, addresses, commit titles or code. Limita keeps them in memory only.
+- With Git connected, Limita runs its own `limita` command on this Mac and passes it the working folders found in your session logs. It gets back daily counts and short repository names, without paths, addresses, commit titles or code. Limita keeps them in memory only.
 - The Claude status-line cache (`~/Library/Application Support/Limita/claude-status.json`) holds only the two windows and a timestamp.
 - For the iTerm2 plugin, the app writes what the dashboard shows to `~/Library/Application Support/Limita/snapshot.json`: percentages, reset times, the DeepSeek balance and status, nothing else. The file is removed when Limita quits.
 
 ## Build from source
 
 The macOS app lives in `macos/`; the Windows app in [`windows/`](windows/README.md).
-Requires macOS 14+, Xcode 15+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Requires macOS 14+, Xcode 15+, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and [Rust](https://rustup.rs) for the `limita` command in `cli/`. A Release build is universal: `rustup target add aarch64-apple-darwin x86_64-apple-darwin`.
 
 ```bash
 cd macos
@@ -260,7 +277,7 @@ xcodebuild -project Limita.xcodeproj -scheme Limita -configuration Release build
 
 `macos/Limita.xcodeproj` is generated from `macos/project.yml`. Run `xcodegen generate` after adding or removing files.
 
-`macos/scripts/make-dmg.sh` builds a Release copy and packages it as `macos/build/Limita-<version>.dmg` with the drag-to-install window, and signs it for the updater with `macos/scripts/sign-update.sh` (the key is read from `~/.limita-signing/macos-ed25519.key` or `LIMITA_SIGNING_KEY`). To try plans you do not have, `scripts/fake-api.py` serves made-up limits, balances and spending, and `LIMITA_LCOMMIT_CLI=<path to scripts/fake-lcommit>` gives made-up commits. See [Provider subscriptions and API billing](#provider-subscriptions-and-api-billing). To try an update locally, serve a release JSON shaped like GitHub's and start Limita with `LIMITA_UPDATE_FEED=<its URL>`; `LIMITA_UPDATE_INSTALL=1` installs it without a click. Its background is rendered from `assets/design/dmg-background-source.webp` by `macos/scripts/dmg-background.py` (needs Pillow); rerun that after changing the layout. The prime-time badge animation, `prime-time.webp` for both apps, is built from `assets/design/prime-time-source.webm` by `scripts/prime-time-sprite.sh` (needs ffmpeg and cwebp). Artwork both apps use (that animation, the status glyph, the service logos) lives once in `assets/shared/`; `scripts/sync-assets.sh` copies it to the asset catalog and the Windows folders, and `--check` verifies the copies, including the status glyph and app icons used by the site. Run `scripts/render-brand-icons.sh` on macOS to regenerate the icons from `assets/design/limita-mark.svg`. It requires `rsvg-convert`, ImageMagick and `iconutil`.
+`macos/scripts/make-pkg.sh` builds a Release copy and packages it as `macos/build/Limita-<version>.pkg`, the installer for new users. `macos/scripts/make-dmg.sh` packages the same app as `macos/build/Limita-<version>.dmg`, which installed copies update from, and signs it with `macos/scripts/sign-update.sh` (the key is read from `~/.limita-signing/macos-ed25519.key` or `LIMITA_SIGNING_KEY`). To try plans you do not have, `scripts/fake-api.py` serves made-up limits, balances and spending, and `LIMITA_CLI=<path to scripts/fake-cli>` gives made-up commits. See [Provider subscriptions and API billing](#provider-subscriptions-and-api-billing). To try an update locally, serve a release JSON shaped like GitHub's and start Limita with `LIMITA_UPDATE_FEED=<its URL>`; `LIMITA_UPDATE_INSTALL=1` installs it without a click. The prime-time badge animation, `prime-time.webp` for both apps, is built from `assets/design/prime-time-source.webm` by `scripts/prime-time-sprite.sh` (needs ffmpeg and cwebp). Artwork both apps use (that animation, the status glyph, the service logos) lives once in `assets/shared/`; `scripts/sync-assets.sh` copies it to the asset catalog and the Windows folders, and `--check` verifies the copies, including the status glyph and app icons used by the site. Run `scripts/render-brand-icons.sh` on macOS to regenerate the icons from `assets/design/limita-mark.svg`. It requires `rsvg-convert`, ImageMagick and `iconutil`.
 
 Live-update failures are logged: `log show --predicate 'subsystem == "com.limita.app"' --last 1h`.
 
@@ -274,8 +291,9 @@ macos/
 │   └── Resources/  app icon, menu-bar icon, bundled font
 ├── Tests/LimitaTests/
 ├── integrations/   the iTerm2 status-bar plugin
-├── scripts/        DMG packaging and update signing
-└── dmg/            DMG background
+├── scripts/        the `limita` build phase, packaging and update signing
+└── installer/      texts and script of the PKG
+cli/                the `limita` command (Rust), bundled with both apps
 windows/            the Windows app (Tauri + Rust)
 assets/             artwork shared by both apps (shared/) and its sources (design/)
 scripts/            asset sync, prime-time sprite
@@ -293,6 +311,7 @@ release.
 1. Download `Limita_<version>_x64-setup.exe` from the latest of the [Releases](https://github.com/realfamousbae/limita/releases/latest); as on macOS, 0.13.0 and later update themselves.
 2. Run it; it installs for your user, no administrator rights needed. The installer is not
    signed yet: on the SmartScreen warning choose **More info → Run anyway**.
+3. For the [recap in the terminal](#limita-in-the-terminal), open a new terminal window and run `limita`, or choose **Limita CLI** in the Start menu.
 
 Provider connections, spending charts, Settings and rebindable shortcuts are available on Windows. The Windows
 app is built with Tauri and Rust in [`windows/`](windows/README.md), which
