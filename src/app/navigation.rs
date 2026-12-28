@@ -3,7 +3,7 @@ use std::time::Instant;
 use crossterm::event::KeyCode;
 use jiff::ToSpan;
 
-use super::{App, Focus, METRICS, RECORDS, Record, STORY_PAGES};
+use super::{App, Focus, METRICS, RECORDS, Record};
 use crate::menu::{Page, Subset};
 
 const TAB_COUNT: i32 = 4;
@@ -33,7 +33,7 @@ impl App {
             KeyCode::Left | KeyCode::Backspace => Some(index.saturating_sub(1)),
             KeyCode::Right | KeyCode::Enter | KeyCode::Char(' ') => {
                 let next = index + 1;
-                (next < STORY_PAGES).then_some(next)
+                (next < self.story_pages()).then_some(next)
             }
             KeyCode::Esc | KeyCode::Char('q') => None,
             _ => {

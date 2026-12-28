@@ -18,6 +18,7 @@ impl Chapter {
             3 => peak_hour(app),
             4 => top_project(app, width),
             5 => Some(change_volume(app, width)),
+            6 => ai_tokens(app),
             _ => None,
         }
     }
@@ -158,6 +159,38 @@ fn weekday_name(app: &App, index: usize) -> &'static str {
     ];
 
     app.t(RU[index], EN[index])
+}
+
+fn ai_tokens(app: &App) -> Option<Chapter> {
+    let usage = app.ai_usage()?;
+    let (count, unit) = match usage.tokens {
+        1_000_000.. => (
+            (usage.tokens + 500_000) / 1_000_000,
+            app.t("млн токенов", "million tokens"),
+        ),
+        1_000.. => (
+            (usage.tokens + 500) / 1_000,
+            app.t("тыс. токенов", "thousand tokens"),
+        ),
+        tokens => (tokens, app.t("токенов", "tokens")),
+    };
+
+    let mut detail = Vec::new();
+    if let Some(model) = usage.model {
+        detail.push(model);
+    }
+    if let Some(hour) = usage.peak_hour {
+        detail.push(format!("{} {hour:02}:00", app.t("пик", "peak")));
+    }
+
+    let source = app.t("Данные Limita от", "Limita data as of");
+    Some(Chapter {
+        heading: app.t("Работа с ИИ за тот же период", "AI use in the same period"),
+        number: count.to_string(),
+        unit: unit.into(),
+        detail: detail.join("   /   "),
+        note: format!("{source} {}", usage.updated),
+    })
 }
 
 fn long_date(app: &App, day: Date) -> String {

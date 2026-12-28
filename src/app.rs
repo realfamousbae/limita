@@ -10,6 +10,7 @@ use jiff::civil::{Date, DateTime};
 use jiff::tz::TimeZone;
 use jiff::{Timestamp, Zoned};
 
+use crate::limita::{self, Activity, Usage};
 use crate::menu::{Dialog, Edit, Page};
 use crate::model::*;
 use crate::{stats, updates::Updater, vault::Vault, viewer::Viewer};
@@ -93,7 +94,7 @@ pub const METRICS: [Metric; 6] = [
     Metric::PeakDays,
 ];
 
-pub const STORY_PAGES: usize = 6;
+const GIT_STORIES: usize = 6;
 
 pub fn analysis_columns(width: u16) -> usize {
     match width {
@@ -140,6 +141,8 @@ pub struct App {
     pub filter: Filter,
     pub author: Author,
     pub report: Report,
+    activity_path: Option<PathBuf>, // none in a memory-only session
+    pub activity: Option<Activity>,
 
     pub progress: Progress,
     pub preview: Vec<Repo>,
@@ -198,6 +201,8 @@ impl App {
             },
             author: Author::Mine,
             report: Report::default(),
+            activity_path: limita::default_path().filter(|_| !memory),
+            activity: None,
 
             progress: Progress::default(),
             preview: Vec::new(),
@@ -250,6 +255,26 @@ impl App {
 
     pub fn project(&self, index: usize) -> String {
         self.data[index].repo.name()
+    }
+
+    pub fn load_activity(&mut self) {
+        let path = self.activity_path.as_deref();
+        self.activity = path
+            .filter(|_| !self.settings.limita_disabled)
+            .and_then(Activity::load);
+    }
+
+    /// Limita's history covers everything the user did on this computer. It cannot be
+    /// narrowed down to a project or an author, so a narrower filter hides it.
+    pub fn ai_usage(&self) -> Option<Usage> {
+        let everything =
+            self.filter.scope == Scope::All && self.author == Author::from_settings(&self.settings);
+        let activity = self.activity.as_ref().filter(|_| everything)?;
+        activity.usage(self.filter.period.span())
+    }
+
+    pub fn story_pages(&self) -> usize {
+        GIT_STORIES + usize::from(self.ai_usage().is_some())
     }
 
     pub fn animating(&self) -> bool {

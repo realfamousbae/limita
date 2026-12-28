@@ -32,6 +32,7 @@ The last command installs into Cargo's binary directory. A source build can noti
 | `src/menu.rs`, `src/menu/` | First run, settings drafts, input validation and detail pages |
 | `src/git.rs`, `src/git/history.rs`, `src/git/patch.rs` | Repository discovery, incremental history, reflog and bounded patch streaming |
 | `src/stats.rs`, `src/stats/` | Author filters, deduplication, calendar periods, file and language statistics |
+| `src/export.rs`, `src/limita.rs` | JSON totals for other local tools, AI token history read from Limita |
 | `src/patch.rs`, `src/viewer.rs` | Diff row mapping, cancellation, search and scrolling |
 | `src/ui/charts.rs`, `src/ui/activity/` | Dashboard layout and activity calendar |
 | `src/ui/explore/`, `src/ui/story/`, `src/ui/diff/` | Projects, analysis, device history, recap chapters and patch rows |

@@ -67,6 +67,7 @@ impl App {
 
             Setting::Language => settings.english = !settings.english,
             Setting::Motion => settings.reduced_motion = !settings.reduced_motion,
+            Setting::Limita => settings.limita_disabled = !settings.limita_disabled,
             Setting::Files => settings.all_files = !settings.all_files,
             Setting::Theme => settings.theme = settings.theme.next_mode(),
             Setting::AutomaticUpdates => settings.updates.disabled = !settings.updates.disabled,
@@ -100,6 +101,7 @@ impl App {
             self.author = Author::from_settings(&settings);
         }
 
+        self.load_activity();
         self.menus.clear();
         self.preview.clear();
         if rescan {

@@ -4,7 +4,6 @@ mod digits;
 use ratatui::widgets::Clear;
 
 use super::*;
-use crate::app::STORY_PAGES;
 use content::Chapter;
 use digits::Digits;
 
@@ -24,13 +23,12 @@ pub(super) fn draw(frame: &mut Frame, app: &App, area: Rect, ink: Ink) {
         return;
     };
 
-    let colors: [Color; STORY_PAGES] = [
-        ink.accent, ink.good, ink.hot, ink.heat, ink.accent, ink.good,
-    ];
-    let accent = colors[index];
-    header(frame, app, bounds, ink, index);
-    progress(frame, bounds, ink, accent, index);
-    footer(frame, app, bounds, ink, index == STORY_PAGES - 1);
+    let colors = [ink.accent, ink.good, ink.hot, ink.heat];
+    let accent = colors[index % colors.len()];
+    let pages = app.story_pages();
+    header(frame, app, bounds, ink, index, pages);
+    progress(frame, bounds, ink, accent, index, pages);
+    footer(frame, app, bounds, ink, index == pages - 1);
 
     let elapsed_ms = if app.animating() {
         app.reveal.elapsed().as_millis().min(REVEAL_MS)
@@ -111,13 +109,13 @@ fn draw_chapter(
     }
 }
 
-fn header(frame: &mut Frame, app: &App, area: Rect, ink: Ink, index: usize) {
+fn header(frame: &mut Frame, app: &App, area: Rect, ink: Ink, index: usize, pages: usize) {
     let title = match app.filter.period.span() {
         Some(span) => date_range(span),
         None => app.t("Всё время", "All time").to_owned(),
     };
     let brand = "●─╮ lcommit-recap";
-    let counter = format!("{} / {STORY_PAGES}", index + 1);
+    let counter = format!("{} / {pages}", index + 1);
 
     let header = Rect::new(area.x, area.y, area.width, 1);
     let width = usize::from(area.width);
@@ -134,11 +132,11 @@ fn header(frame: &mut Frame, app: &App, area: Rect, ink: Ink, index: usize) {
     frame.render_widget(position, header);
 }
 
-fn progress(frame: &mut Frame, area: Rect, ink: Ink, accent: Color, selected: usize) {
+fn progress(frame: &mut Frame, area: Rect, ink: Ink, accent: Color, selected: usize, pages: usize) {
     let width = usize::from(area.width);
-    let edge = |slide: usize| (width + 1) * slide / STORY_PAGES;
+    let edge = |slide: usize| (width + 1) * slide / pages;
 
-    for index in 0..STORY_PAGES {
+    for index in 0..pages {
         let x = edge(index);
         let length = edge(index + 1) - x - 1;
         let segment = Rect::new(area.x + x as u16, area.y + 1, length as u16, 1);

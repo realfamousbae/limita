@@ -681,3 +681,38 @@ fn preview_limit_is_positive_editable_and_resettable() {
     key(&mut app, KeyCode::Enter);
     assert_eq!(app.settings.diff_limit(), 5000);
 }
+
+#[test]
+fn limita_adds_a_story_and_a_line_only_for_the_whole_picture() {
+    let mut app = example();
+    assert_eq!(app.story_pages(), 6);
+    app.activity = Some(crate::limita::sample());
+    assert_eq!(app.story_pages(), 7);
+
+    for (width, height) in DASHBOARD_SIZES {
+        for (english, unit) in [(false, "млн токенов"), (true, "million tokens")] {
+            app.settings.english = english;
+            app.story = Some(6);
+            let output = screen(&app, width, height);
+            assert!(
+                output.contains("7 / 7") && output.contains(unit),
+                "{output}"
+            );
+            assert!(output.contains("Opus 5.5") && output.contains("2024-12-28"));
+            key(&mut app, KeyCode::Right);
+            assert!(app.story.is_none());
+            check_analysis_navigation(&mut app, width, height);
+        }
+    }
+    type_text(&mut app, "3");
+    assert!(screen(&app, 120, 40).contains("3 500 000"));
+
+    app.filter.scope = Scope::Folder("/demo".into());
+    app.recalculate(true);
+    assert_eq!(app.story_pages(), 6);
+    app.filter.scope = Scope::All;
+    app.author = Author::All;
+    app.recalculate(true);
+    assert_eq!(app.story_pages(), 6);
+    assert!(!screen(&app, 120, 40).contains("3 500 000"));
+}

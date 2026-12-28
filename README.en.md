@@ -89,6 +89,13 @@ The illustrations and animation use fictional data. Version 0.4.1 appears only a
 - Merge commits count separately. Commit size is the sum of lines added and deleted. File paths and extensions determine languages, and each language’s share reflects the number of lines changed. Binary files count toward file change frequency. You can turn off the [exclusions for dependencies and build output](src/stats/files.rs).
 - **On this device** shows the remaining HEAD reflog entries for checkouts, resets and completed rebases. The author filter here matches the person who performed the operation. Older entries can expire. Press **I** to see repositories with partial history and any read errors.
 
+## Together with Limita
+
+[Limita](https://github.com/realfamousbae/limita) shows Claude Code and Codex limits and tokens. The two apps complement each other, and each works without the other.
+
+- If this computer has Limita history, the recap gains a seventh story and the analysis tab a line with tokens, favorite model and peak hour. The history covers the whole computer, so it appears only with the **All repositories** and **My profiles** filters. Turn it off in **S → Data**.
+- `lcommit-recap export --json` gives Limita numbers for the last 26 weeks: commits and lines per day, and short repository names. Paths, email addresses, commit subjects and hashes are never printed. Choose folders in a normal session first. While the recap is open in a terminal, storage is busy and the command exits with code 4.
+
 ## Privacy
 
 ```sh
@@ -97,7 +104,7 @@ lcommit-recap --memory           # Skip the credential store and database
 lcommit-recap --offline --memory # Apply both restrictions
 ```
 
-lcommit-recap reads Git history locally. It never runs `git fetch`, uploads statistics, requires tokens or reads private SSH keys. Diffs and commit subjects stay in memory only while you view them.
+lcommit-recap reads Git history locally. It never runs `git fetch`, uploads statistics, requires tokens or reads private SSH keys. Diffs and commit subjects stay in memory only while you view them. Limita’s `activity.json` is only read, and never opened with `--memory`.
 
 SQLCipher encrypts profiles, paths, author email addresses, commit metadata, counts and settings. The encryption key lives in macOS Keychain, Linux Secret Service or Windows Credential Manager. If storage is unavailable, the session runs in memory. An open terminal can show code and author email addresses.
 

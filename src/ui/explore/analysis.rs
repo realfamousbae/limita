@@ -3,6 +3,7 @@ use std::ops::Range;
 
 use super::*;
 use crate::app::{METRICS, Metric, analysis_columns};
+use crate::limita::Usage;
 use crate::model::Report;
 
 #[derive(Clone, Copy)]
@@ -11,13 +12,39 @@ enum TimeAxis {
     Weekday,
 }
 
+// Below this every row goes to the charts.
+const AI_MIN_ROWS: u16 = 14;
+
+fn ai_summary(app: &App, usage: &Usage) -> String {
+    let mut parts = vec![format!(
+        "{} {}",
+        app.t("ИИ-токены", "AI tokens"),
+        number(usage.tokens)
+    )];
+    if let Some(model) = &usage.model {
+        parts.push(model.clone());
+    }
+    if let Some(hour) = usage.peak_hour {
+        parts.push(format!("{} {hour:02}:00", app.t("Пик", "Peak")));
+    }
+    parts.push(format!("Limita {}", usage.updated));
+    parts.join("   ")
+}
+
 pub(super) fn draw(frame: &mut Frame, app: &App, area: Rect, ink: Ink) {
     let count = METRICS.len();
     let selected = app.selected.min(count - 1);
     let counter = position(selected, count);
     analysis_header(frame, app, area, ink, &counter);
 
-    let grid = area.inner(Margin::new(0, 1));
+    let mut grid = area.inner(Margin::new(0, 1));
+    if area.height >= AI_MIN_ROWS
+        && let Some(usage) = app.ai_usage()
+    {
+        line(frame, area, 1, ai_summary(app, &usage), ink.accent);
+        grid.y += 1;
+        grid.height -= 1;
+    }
     for (index, tile) in metric_tiles(grid, count, selected) {
         let metric = METRICS[index];
         let title = format!("{}  {}", index + 1, metric_label(app, metric));

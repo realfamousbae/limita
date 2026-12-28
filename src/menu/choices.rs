@@ -4,7 +4,7 @@ use std::path::Path;
 use jiff::Zoned;
 
 use super::*;
-use crate::stats;
+use crate::{limita, stats};
 
 pub fn short_path(path: &Path) -> String {
     let path = display_path(path);
@@ -85,7 +85,9 @@ impl Dialog {
             Cmd::Change(Setting::AutomaticUpdates) | Cmd::ShowUpdates => {
                 Some(app.t("Обновления", "Updates"))
             }
-            Cmd::Go(Page::Confirm(_)) => Some(app.t("Данные", "Data")),
+            Cmd::Change(Setting::Limita) | Cmd::Go(Page::Confirm(_)) => {
+                Some(app.t("Данные", "Data"))
+            }
             _ => None,
         }
     }
@@ -149,6 +151,15 @@ impl App {
         let updates = format!("{label}   {}", self.update_status());
         menu.add(updates, Cmd::Change(Setting::AutomaticUpdates));
         menu.add(self.t("Проверить сейчас…", "Check now…"), Cmd::ShowUpdates);
+
+        if limita::default_path().is_some() {
+            let limita = if self.settings.limita_disabled {
+                self.t("Токены ИИ из Limita   Выкл.", "AI tokens from Limita   Off")
+            } else {
+                self.t("Токены ИИ из Limita   Вкл.", "AI tokens from Limita   On")
+            };
+            menu.add(limita, Cmd::Change(Setting::Limita));
+        }
 
         menu.add(
             self.t("Очистить кэш…", "Clear cache…"),

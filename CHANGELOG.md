@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add `lcommit-recap export --json`: daily commit and line counts with short repository names, for Limita and other local tools.
+- Show AI tokens from Limita in the recap stories and the analysis tab. The switch is in Settings.
+- Wait up to three seconds for busy storage at startup instead of opening with empty settings.
+
 ## 0.4.0 · First public release
 
 - Ship a universal macOS PKG, a Windows x64 MSI, a Linux amd64 DEB and four portable archives.

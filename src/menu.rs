@@ -92,6 +92,7 @@ enum Setting {
     Language,
     AutomaticUpdates,
     Motion,
+    Limita,
     Files,
     Theme,
 }

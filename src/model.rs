@@ -77,6 +77,8 @@ pub struct Settings {
     pub all_files: bool,
     pub reduced_motion: bool,
     #[serde(default)]
+    pub limita_disabled: bool,
+    #[serde(default)]
     pub theme: Theme,
     #[serde(default)]
     pub palette: Palette,

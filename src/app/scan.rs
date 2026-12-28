@@ -89,6 +89,7 @@ impl App {
     }
 
     pub fn refresh(&mut self) {
+        self.load_activity();
         let roots = self.settings.roots.clone();
         let excluded = self.settings.excluded.clone();
         let cache = self.data.clone();

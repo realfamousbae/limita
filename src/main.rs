@@ -2,6 +2,7 @@ mod app;
 mod export;
 mod git;
 mod keys;
+mod limita;
 mod menu;
 mod model;
 mod patch;
