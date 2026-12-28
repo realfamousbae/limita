@@ -61,7 +61,7 @@ struct ExpandedView: View {
         .onAppear {
             reconcileProviders()
             if model.keyboardPresented { firstControlFocused = true }
-            store.activity.refresh(store.enabledServices, ifOlderThan: 60)
+            store.refreshActivity(ifOlderThan: 60)
         }
         .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
             guard press.modifiers.intersection([.control, .command, .option, .shift]).isEmpty,
@@ -98,7 +98,7 @@ struct ExpandedView: View {
     }
 
     private var hasActivityCharts: Bool {
-        store.enabledServices.contains { $0.kind == .balance || !$0.usesProviderConnection }
+        store.git.isConnected || store.enabledServices.contains { $0.kind == .balance || !$0.usesProviderConnection }
     }
 
     private var visibleCount: Int {
@@ -156,10 +156,17 @@ struct ExpandedView: View {
     private func providers(now: Date) -> some View {
         let all = store.enabledServices
         let showsGraphs = hasActivityCharts && store.activity.isExpanded
+        let showsGit = store.git.isConnected && store.activity.showsGit
         if visibleCount == all.count {
             dashboardLimits(all, now: now)
             if hasActivityCharts { ActivityControls(store: store) }
-            if showsGraphs { ActivitySection(store: store, services: all) }
+            if showsGraphs {
+                if showsGit {
+                    GitSection(store: store, width: model.dashboardWidth)
+                } else {
+                    ActivitySection(store: store, services: all)
+                }
+            }
         } else {
             let width = max(1, model.dashboardWidth - 2 * Self.navigationWidth)
             let stride = (width + 1) / CGFloat(visibleCount)
@@ -174,7 +181,10 @@ struct ExpandedView: View {
                             .frame(width: trackWidth)
                     }
                     if hasActivityCharts { ActivityControls(store: store) }
-                    if showsGraphs {
+                    if showsGraphs && showsGit {
+                        // Covers every provider, so it stays put while the cards slide.
+                        GitSection(store: store, width: width)
+                    } else if showsGraphs {
                         providerViewport(width: width, offset: offset) {
                             ActivitySection(store: store, services: services)
                                 .frame(width: trackWidth)
@@ -1651,6 +1661,9 @@ enum DashboardStyle {
         default: Color(red: 0.42, green: 0.53, blue: 1)
         }
     }
+
+    /// Commits, apart from every service's colour.
+    static let git = Color(red: 0.35, green: 0.83, blue: 0.55)
 
     /// The 5-hour meter of a plan without a 5-hour limit, on either service.
     static let unlimited = Color(red: 0.69, green: 0.42, blue: 1)

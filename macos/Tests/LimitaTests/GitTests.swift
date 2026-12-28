@@ -1,0 +1,198 @@
+import XCTest
+@testable import Limita
+
+final class GitTests: XCTestCase {
+    private let utc = TimeZone(identifier: "UTC")!
+
+    private func temporaryDirectory() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("limita-git-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+
+    /// A client whose CLI is a shell script.
+    private func client(_ script: String, timeout: TimeInterval = 20) throws -> GitRecapClient {
+        let url = try temporaryDirectory().appendingPathComponent("lcommit-recap")
+        try Data("#!/bin/sh\n\(script)\n".utf8).write(to: url)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        return GitRecapClient(timeout: timeout, findExecutable: { url })
+    }
+
+    private func defaults() -> UserDefaults {
+        let name = "limita-git-\(UUID().uuidString)"
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+        return UserDefaults(suiteName: name)!
+    }
+
+    private static let answer = #"{"version":1,"generatedAt":"2026-12-28T11:00:00Z","partial":false,"days":{"2026-12-28":{"commits":7,"added":420,"deleted":95}},"projects":[{"id":3,"name":"app","days":{"2026-12-28":{"commits":7,"added":420,"deleted":95}}}],"directories":[3,null]}"#
+
+    func testClientSendsFoldersAndReadsTheAnswer() throws {
+        let log = try temporaryDirectory().appendingPathComponent("request")
+        let client = try client("[ \"$*\" = 'export --json' ] || exit 9\ncat > '\(log.path)'\necho '\(Self.answer)'")
+        let summary = try client.fetch(directories: ["/a", "/b"])
+        XCTAssertEqual(summary.days["2026-12-28"], GitDay(commits: 7, added: 420, deleted: 95))
+        XCTAssertEqual(summary.projects.map(\.name), ["app"])
+        XCTAssertEqual(summary.directories, [3, nil])
+        XCTAssertEqual(try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: log)), ["directories": ["/a", "/b"]])
+    }
+
+    func testClientTellsFailuresApart() throws {
+        func problem(_ script: String, timeout: TimeInterval = 20) throws -> GitProblem? {
+            do {
+                _ = try client(script, timeout: timeout).fetch(directories: [String](repeating: "/folder", count: 20_000))
+                return nil
+            } catch { return error as? GitProblem }
+        }
+        // 2 also covers old versions, which exit without reading their input.
+        XCTAssertEqual(try problem("exit 2"), .outdated)
+        XCTAssertEqual(try problem("cat > /dev/null; exit 3"), .notConfigured)
+        XCTAssertEqual(try problem("cat > /dev/null; exit 4"), .busy)
+        XCTAssertEqual(try problem("exit 1"), .failed)
+        XCTAssertEqual(try problem("cat > /dev/null; echo nonsense"), .failed)
+        XCTAssertEqual(try problem("cat > /dev/null; echo '{\"version\":2}'"), .unsupported)
+        XCTAssertEqual(try problem("cat > /dev/null; echo '\(Self.answer)'"), .failed, "an answer for other folders")
+        XCTAssertEqual(try problem("exec sleep 30", timeout: 0.3), .timedOut)
+        XCTAssertThrowsError(try GitRecapClient(findExecutable: { nil }).fetch(directories: [])) {
+            XCTAssertEqual($0 as? GitProblem, .notInstalled)
+        }
+    }
+
+    func testReportCountsThePeriodAndMatchesTokensToProjects() throws {
+        func day(_ commits: Int) -> GitDay { GitDay(commits: commits, added: commits * 10, deleted: commits) }
+        let days = ["2026-12-27": day(2), "2026-12-26": day(1), "2026-12-24": day(4), "2026-10-01": day(50)]
+        let summary = GitSummary(
+            version: 1, generatedAt: Date(), partial: false, days: days,
+            projects: [
+                .init(id: 0, name: "app", days: ["2026-12-27": day(2), "2026-12-24": day(4)]),
+                .init(id: 1, name: "site", days: ["2026-12-26": day(1)]),
+                .init(id: 2, name: "tokens-only", days: [:]),
+                .init(id: 3, name: "old", days: ["2026-10-01": day(50)]),
+            ],
+            directories: [0, 0, 2, nil]
+        )
+        let tokens = [
+            "/app": ["2026-12-27": 100, "2026-10-01": 9], "/app/src": ["2026-12-26": 20],
+            "/t": ["2026-12-27": 5], "/tmp": ["2026-12-27": 7], "/new": ["2026-12-27": 1],
+        ]
+        var calendar = Calendar.activity
+        calendar.timeZone = utc
+        // Monday, nothing committed yet: the streak through Sunday still stands.
+        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-28T11:00:00Z"))
+        let report = GitReport(
+            summary: summary, requested: ["/app", "/app/src", "/t", "/tmp"], tokens: tokens,
+            period: (22...28).map { "2026-12-\($0)" }, now: now, calendar: calendar
+        )
+        XCTAssertEqual(report.today, GitDay())
+        XCTAssertEqual(report.thisWeek, GitDay())
+        XCTAssertEqual(report.streak, 2)
+        XCTAssertEqual(report.total, day(7))
+        XCTAssertEqual(report.projects.map(\.name), ["app", "site", "tokens-only"])
+        XCTAssertEqual(report.projects.map(\.tokens), [120, 0, 5])
+        XCTAssertEqual(report.otherTokens, 8, "a folder without a project, and one not asked about yet")
+        XCTAssertEqual(report.hiddenProjects, 0)
+
+        let sunday = GitReport(summary: summary, requested: [], tokens: [:], period: [], now: now - 86_400, calendar: calendar)
+        XCTAssertEqual(sunday.today.commits, 2)
+        XCTAssertEqual(sunday.thisWeek.commits, 7)
+    }
+
+    func testTokensByFolderAreCountedOnceAndStayOutOfTheHistoryFile() throws {
+        let home = try temporaryDirectory()
+        let project = home.appendingPathComponent(".claude/projects/-p")
+        let sessions = home.appendingPathComponent(".codex/sessions")
+        for url in [project, sessions] { try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true) }
+        func reply(_ id: Int, _ folder: String) -> String {
+            #"{"type":"assistant","cwd":"\#(folder)","requestId":"r\#(id)","timestamp":"2026-10-16T10:00:00Z","message":{"id":"m\#(id)","model":"claude-opus-5-5","usage":{"input_tokens":10,"output_tokens":1}}}"#
+        }
+        try Data([reply(1, "/secret/a"), reply(2, "/secret/b")].joined(separator: "\n").utf8)
+            .write(to: project.appendingPathComponent("a.jsonl"))
+        // A resumed session copies the first reply.
+        try Data([reply(1, "/secret/a"), reply(3, "/secret/a")].joined(separator: "\n").utf8)
+            .write(to: project.appendingPathComponent("b.jsonl"))
+        func total(_ tokens: Int) -> String {
+            #"{"timestamp":"2026-10-17T10:00:00Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":\#(tokens),"output_tokens":0}}}}"#
+        }
+        let codex = [
+            #"{"timestamp":"2026-10-17T09:00:00Z","type":"session_meta","payload":{"id":"c","cwd":"/secret/a"}}"#, total(100),
+            #"{"timestamp":"2026-10-17T10:00:00Z","type":"turn_context","payload":{"model":"gpt-5.5","cwd":"/secret/c"}}"#, total(150),
+        ]
+        try Data(codex.joined(separator: "\n").utf8).write(to: sessions.appendingPathComponent("rollout-1.jsonl"))
+
+        let history = home.appendingPathComponent("activity.json")
+        let scan = ActivityReader(home: home, historyURL: history).scan([.claude, .codex], timeZone: utc)
+        XCTAssertEqual(scan.directories, [
+            "/secret/a": ["2026-10-16": 22, "2026-10-17": 100], "/secret/b": ["2026-10-16": 11],
+            "/secret/c": ["2026-10-17": 50],
+        ])
+        XCTAssertEqual(scan.days[.claude]?["2026-10-16"]?.tokens, 33)
+
+        // lcommit-recap reads this file: its shape is a contract between the two apps.
+        let saved = try Data(contentsOf: history)
+        XCTAssertFalse(String(decoding: saved, as: UTF8.self).contains("secret"))
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: saved) as? [String: [String: [String: Any]]])
+        let day = try XCTUnwrap(json["claude"]?["2026-10-16"])
+        XCTAssertEqual(Set(day.keys), ["tokens", "input", "output", "cacheWrite", "cacheRead", "messages", "models", "hours"])
+        XCTAssertEqual(day["tokens"] as? Int, 33)
+        XCTAssertEqual(day["models"] as? [String: Int], ["claude-opus-5-5": 33])
+        XCTAssertEqual((day["hours"] as? [Int])?.count, 24)
+    }
+
+    @MainActor
+    func testStoreRunsNothingUntilConnectedAndKeepsNumbersWhileBusy() async throws {
+        let folder = try temporaryDirectory()
+        let runs = folder.appendingPathComponent("runs")
+        let busy = folder.appendingPathComponent("busy")
+        let single = Self.answer.replacingOccurrences(of: "[3,null]", with: "[3]")
+        let client = try client("""
+            cat > /dev/null
+            echo run >> '\(runs.path)'
+            [ -e '\(busy.path)' ] && exit 4
+            echo '\(single)'
+            """)
+        func count() -> Int { (try? String(contentsOf: runs, encoding: .utf8))?.split(separator: "\n").count ?? 0 }
+        let settings = ServiceSettings(defaults: defaults())
+        let store = GitStore(settings: settings, client: client)
+        func settle() async throws {
+            for _ in 0..<500 where store.isRefreshing { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertFalse(store.isRefreshing)
+        }
+
+        store.refresh(directories: ["/a"], force: true)
+        XCTAssertFalse(store.isRefreshing)
+
+        store.connect(directories: ["/a"])
+        try await settle()
+        XCTAssertEqual(store.summary?.projects.first?.name, "app")
+        XCTAssertEqual(store.requested, ["/a"])
+        XCTAssertTrue(GitStore(settings: settings, client: client).isConnected)
+
+        store.refresh(directories: ["/a"])
+        XCTAssertFalse(store.isRefreshing, "asked a moment ago")
+        store.refresh(directories: ["/b"])
+        XCTAssertTrue(store.isRefreshing, "a folder it was not asked about")
+        try await settle()
+        XCTAssertEqual(count(), 2)
+
+        try Data().write(to: busy)
+        store.refresh(directories: ["/b"], force: true)
+        try await settle()
+        XCTAssertEqual(store.problem, .busy)
+        XCTAssertNotNil(store.summary)
+
+        store.refresh(directories: ["/b"], force: true)
+        store.disconnect()
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertNil(store.summary)
+        XCTAssertNil(store.problem, "an answer after disconnecting is dropped")
+        XCTAssertFalse(settings.gitConnected)
+    }
+
+    @MainActor
+    func testShortNumbers() {
+        XCTAssertEqual(GitSection.short(950), "950")
+        XCTAssertEqual(GitSection.short(12_340), "12.3K")
+        XCTAssertEqual(GitSection.short(4_500_000), "4.5M")
+        XCTAssertEqual(GitSection.commits(1), "1 commit")
+    }
+}

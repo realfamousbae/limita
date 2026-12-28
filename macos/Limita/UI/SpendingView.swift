@@ -52,7 +52,7 @@ struct SpendingColumn: View {
                         .caption()
                         .lineLimit(2, reservesSpace: true)
                 } else {
-                    ActivityCalendar(grid: grid, service: service, chipText: { day in
+                    ActivityCalendar(grid: grid, accent: DashboardStyle.accent(for: service), chipText: { day in
                         totals[day.key].map { history.text($0, measure) } ?? "No data"
                     }, dayDetails: mode != .money ? { day in
                         breakdown(amounts[day.key], history: history)

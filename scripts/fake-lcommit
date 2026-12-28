@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Fake `lcommit-recap export --json` with made-up commits.
+
+    LIMITA_LCOMMIT_CLI=$PWD/scripts/fake-lcommit path/to/Limita.app/Contents/MacOS/Limita
+
+LIMITA_FAKE_GIT picks the answer: ok (default), partial, outdated, setup, busy or slow.
+Folders are matched to the fake projects in turn; every fourth belongs to none.
+"""
+import json
+import os
+import sys
+import time
+from datetime import date, datetime, timedelta, timezone
+
+NAMES = ["aurora", "harbor-api", "a-project-with-a-rather-long-name", "notes", "pixel", "tiny"]
+EXIT = {"outdated": 2, "setup": 3, "busy": 4}
+
+
+def totals(seed, day):
+    commits = (day.toordinal() * 7 + seed * 5) % 11 - 4 - seed
+    if day.weekday() == 6 or commits <= 0:
+        return None
+    return {"commits": commits, "added": commits * 57 + seed, "deleted": commits * 21}
+
+
+def main():
+    mode = os.environ.get("LIMITA_FAKE_GIT", "ok")
+    if sys.argv[1:] != ["export", "--json"]:
+        return 2
+    if mode in EXIT:
+        return EXIT[mode]
+    if mode == "slow":
+        time.sleep(120)
+
+    asked = json.loads(sys.stdin.read() or "{}").get("directories", [])
+    calendar = [date.today() - timedelta(days=back) for back in range(26 * 7)]
+    projects, days = [], {}
+    for seed, name in enumerate(NAMES):
+        own = {day.isoformat(): total for day in calendar if (total := totals(seed, day))}
+        projects.append({"id": seed, "name": name, "days": own})
+        for day, total in own.items():
+            everyone = days.setdefault(day, dict.fromkeys(total, 0))
+            for key, value in total.items():
+                everyone[key] += value
+
+    json.dump({
+        "version": 1,
+        "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "partial": mode == "partial",
+        "days": days,
+        "projects": projects,
+        "directories": [None if i % 4 == 3 else i % len(NAMES) for i in range(len(asked))],
+    }, sys.stdout)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

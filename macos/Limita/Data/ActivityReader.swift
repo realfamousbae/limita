@@ -98,6 +98,8 @@ struct ActivityEvent: Equatable, Sendable {
     var model: String?
     var usage = TokenUsage()
     var isMessage = false
+    /// The session's working folder. Kept in memory only, never in `activity.json`.
+    var directory: String?
 
     var tokens: Int { usage.total }
 }
@@ -116,6 +118,18 @@ struct ActivityEvent: Equatable, Sendable {
 /// `activity.json` and only ever raised, never lowered because their files are gone.
 final class ActivityReader: @unchecked Sendable {
     typealias Days = [DayKey: DayStats]
+    /// Tokens per working folder and day, from the logs that still exist.
+    typealias DirectoryTokens = [String: [DayKey: Int]]
+
+    struct Scan: Sendable {
+        var days: [Service: Days] = [:]
+        var directories: DirectoryTokens = [:]
+    }
+
+    struct CodexFile {
+        var days: Days = [:]
+        var directories: DirectoryTokens = [:]
+    }
 
     private let claudeProjects: URL
     private let codexDirectories: [URL]
@@ -123,7 +137,7 @@ final class ActivityReader: @unchecked Sendable {
     private let lock = NSLock()
     /// Parsed files, so a scan only reads what changed since the last one.
     private var claudeFiles: [String: CachedFile<[String: ActivityEvent]>] = [:]
-    private var codexFiles: [String: CachedFile<Days>] = [:]
+    private var codexFiles: [String: CachedFile<CodexFile>] = [:]
 
     init(
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
@@ -147,22 +161,29 @@ final class ActivityReader: @unchecked Sendable {
     /// Scans the logs of `services`, merges them into the saved history and returns it.
     /// Slow on first run (every log is parsed); call it off the main thread.
     func read(_ services: [Service], timeZone: TimeZone = .current) -> [Service: Days] {
+        scan(services, timeZone: timeZone).days
+    }
+
+    /// `read`, and where the tokens were spent.
+    func scan(_ services: [Service], timeZone: TimeZone = .current) -> Scan {
         lock.lock()
         defer { lock.unlock() }
         let clock = LocalClock(timeZone: timeZone)
         var history = loadHistory()
+        var directories: DirectoryTokens = [:]
         for service in services {
             let scanned: Days
             switch service {
-            case .claude: scanned = scanClaude(clock)
-            case .codex: scanned = scanCodex(clock)
+            case .claude: scanned = scanClaude(clock, directories: &directories)
+            case .codex: scanned = scanCodex(clock, directories: &directories)
             // No local logs: DeepSeek is called by whatever tool holds the key.
             default: continue
             }
             history[service.rawValue] = Self.merge(history[service.rawValue] ?? [:], scanned, codex: service == .codex)
         }
         saveHistory(history)
-        return Dictionary(uniqueKeysWithValues: services.map { ($0, history[$0.rawValue] ?? [:]) })
+        let days = Dictionary(uniqueKeysWithValues: services.map { ($0, history[$0.rawValue] ?? [:]) })
+        return Scan(days: days, directories: directories)
     }
 
     static func merge(_ saved: Days, _ scanned: Days, codex: Bool = false) -> Days {
@@ -195,7 +216,7 @@ final class ActivityReader: @unchecked Sendable {
 
     // MARK: - Claude Code
 
-    private func scanClaude(_ clock: LocalClock) -> Days {
+    private func scanClaude(_ clock: LocalClock, directories: inout DirectoryTokens) -> Days {
         let files = Self.jsonlFiles(in: claudeProjects) { _ in true }
         claudeFiles = Self.refresh(claudeFiles, files: files) { Self.claudeEvents(in: $0, clock: clock) }
         var events: [String: ActivityEvent] = [:]
@@ -205,6 +226,9 @@ final class ActivityReader: @unchecked Sendable {
         var days: Days = [:]
         for event in events.values {
             days[event.day, default: DayStats()].add(event)
+            if let directory = event.directory, event.tokens > 0 {
+                directories[directory, default: [:]][event.day, default: 0] += event.tokens
+            }
         }
         return days
     }
@@ -212,6 +236,8 @@ final class ActivityReader: @unchecked Sendable {
     /// Events in one transcript: requests by `message.id` + `requestId`, prompts by `uuid`.
     static func claudeEvents(in data: Data, clock: LocalClock) -> [String: ActivityEvent] {
         var events: [String: ActivityEvent] = [:]
+        // Lines in a row share the folder, so they share one string too.
+        var directory: String?
         forEachLine(in: data, containing: #""type":"#) { object in
             guard let type = object["type"] as? String, type == "assistant" || type == "user",
                   let message = object["message"] as? [String: Any],
@@ -229,9 +255,10 @@ final class ActivityReader: @unchecked Sendable {
                     cacheWrite: count("cache_creation_input_tokens"),
                     cacheRead: count("cache_read_input_tokens")
                 )
+                if let folder = object["cwd"] as? String, folder != directory { directory = folder }
                 let model = (message["model"] as? String).flatMap { $0.hasPrefix("<") ? nil : $0 }
                 let id = "a|\(message["id"] as? String ?? "")|\(object["requestId"] as? String ?? object["uuid"] as? String ?? "")"
-                events[id] = ActivityEvent(day: day, hour: hour, model: model, usage: tokens, isMessage: true)
+                events[id] = ActivityEvent(day: day, hour: hour, model: model, usage: tokens, isMessage: true, directory: directory)
             } else if isPrompt(object, message: message), let uuid = object["uuid"] as? String {
                 events["u|\(uuid)"] = ActivityEvent(day: day, hour: hour, isMessage: true)
             }
@@ -254,16 +281,19 @@ final class ActivityReader: @unchecked Sendable {
 
     // MARK: - Codex
 
-    private func scanCodex(_ clock: LocalClock) -> Days {
+    private func scanCodex(_ clock: LocalClock, directories: inout DirectoryTokens) -> Days {
         let files = codexDirectories.flatMap { directory in
             Self.jsonlFiles(in: directory) { $0.lastPathComponent.hasPrefix("rollout-") }
         }
         codexFiles = Self.refresh(codexFiles, files: files) { data in
-            Self.codexDays(in: data, clock: clock)
+            Self.codexFile(in: data, clock: clock)
         }
         var days: Days = [:]
         for file in codexFiles.values {
-            days.merge(file.value) { first, second in
+            for (directory, tokens) in file.value.directories {
+                directories[directory, default: [:]].merge(tokens, uniquingKeysWith: +)
+            }
+            days.merge(file.value.days) { first, second in
                 var sum = first
                 sum.tokens += second.tokens
                 sum.input += second.input
@@ -283,7 +313,13 @@ final class ActivityReader: @unchecked Sendable {
     /// of each `token_count` event; repeated events with the same total add nothing.
     /// Cached reads and writes are included in Codex input, so separate them here.
     static func codexDays(in data: Data, clock: LocalClock) -> Days {
+        codexFile(in: data, clock: clock).days
+    }
+
+    static func codexFile(in data: Data, clock: LocalClock) -> CodexFile {
         var days: Days = [:]
+        var directories: DirectoryTokens = [:]
+        var directory: String?
         var previous = TokenUsage()
         var model: String?
         var modernMessages: [(ActivityEvent, String?)] = []
@@ -292,6 +328,9 @@ final class ActivityReader: @unchecked Sendable {
         forEachLine(in: data, containing: #""payload""#) { object in
             guard let payload = object["payload"] as? [String: Any] else { return }
             let type = object["type"] as? String
+            if type == "session_meta" || type == "turn_context", let folder = payload["cwd"] as? String {
+                directory = folder
+            }
             if type == "turn_context" {
                 if let name = payload["model"] as? String { model = name }
                 return
@@ -332,6 +371,7 @@ final class ActivityReader: @unchecked Sendable {
                 event.usage = total.total >= previous.total ? total.minus(previous) : total
                 previous = total
                 guard event.tokens > 0 else { return }
+                if let directory { directories[directory, default: [:]][day, default: 0] += event.tokens }
             default:
                 return
             }
@@ -351,7 +391,7 @@ final class ActivityReader: @unchecked Sendable {
                 days[event.day, default: DayStats()].add(event)
             }
         }
-        return days
+        return CodexFile(days: days, directories: directories)
     }
 
     // MARK: - Files

@@ -238,8 +238,12 @@ enum CLILocator {
     }
 
     static func find(_ name: String) -> URL? {
+        find(name, alsoIn: [])
+    }
+
+    static func find(_ name: String, alsoIn extra: [String]) -> URL? {
         let fileManager = FileManager.default
-        for directory in searchDirectories {
+        for directory in searchDirectories + extra {
             let path = "\(directory)/\(name)"
             if fileManager.isExecutableFile(atPath: path) {
                 return URL(fileURLWithPath: path)

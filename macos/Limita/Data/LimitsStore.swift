@@ -139,6 +139,8 @@ final class LimitsStore {
     }
     /// Tokens per day for the activity panel under the dashboard.
     let activity: ActivityStore
+    /// Commits from lcommit-recap, shown next to the tokens.
+    let git: GitStore
     var spendingModes: [Service: SpendingMode] = [:]
     private(set) var spending: [Service: SpendHistory] = [:]
     @ObservationIgnored private var providerGeneration: [Service: UUID] = [:]
@@ -186,6 +188,7 @@ final class LimitsStore {
         configurator: ClaudeStatusLineConfigurator = ClaudeStatusLineConfigurator(),
         settings: ServiceSettings = ServiceSettings(),
         activity: ActivityStore? = nil,
+        git: GitStore? = nil,
         updater: AppUpdater? = nil,
         resets: ResetWatcher? = nil,
         detectInstalled: () -> Set<Service> = { ProviderClient.isDemo ? [] : ServiceSettings.detectInstalled() }
@@ -203,6 +206,7 @@ final class LimitsStore {
         self.configurator = configurator
         self.settings = settings
         self.activity = activity ?? ActivityStore()
+        self.git = git ?? GitStore(settings: settings)
         self.updater = updater ?? AppUpdater()
         self.resets = resets ?? ResetWatcher(defaults: settings.defaults)
         let enabled = settings.load {
@@ -222,6 +226,19 @@ final class LimitsStore {
         lowBalanceThreshold = settings.lowBalanceThreshold
         balanceAlertsEnabled = settings.balanceAlertsEnabled
         self.resets.trackedServices = { [weak self] in self?.enabledServices ?? [] }
+        self.activity.onScanned = { [weak self] in self?.refreshGit() }
+    }
+
+    /// Token logs and commits, while the activity panel is open.
+    func refreshActivity(ifOlderThan maxAge: TimeInterval = 0) {
+        activity.refresh(enabledServices, ifOlderThan: maxAge)
+        refreshGit(force: maxAge == 0)
+    }
+
+    /// Waits for the first log scan: it finds the folders lcommit-recap is asked about.
+    private func refreshGit(force: Bool = false) {
+        guard activity.isExpanded, activity.isLoaded else { return }
+        git.refresh(directories: Array(activity.directories.keys), force: force)
     }
 
     func isCollapsed(_ meter: String, of service: Service) -> Bool {
@@ -286,7 +303,7 @@ final class LimitsStore {
     /// or its last network attempt is older than its `liveInterval`. Disabled services are skipped.
     func refresh(live forceLive: Bool = false) {
         updateHolidaySeason()
-        if forceLive { activity.refresh(enabledServices) }
+        if forceLive { refreshActivity() }
         guard !isRefreshing else {
             // A manual refresh during a background local read must not be lost.
             if forceLive { pendingLive = true }

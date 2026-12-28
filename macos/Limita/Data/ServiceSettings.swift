@@ -27,6 +27,8 @@ struct ServiceSettings: @unchecked Sendable {
     static let lowBalanceKey = "deepseekLowBalance"
     static let balanceAlertsKey = "deepseekBalanceAlerts"
 
+    static let gitKey = "gitConnected"
+
     let defaults: UserDefaults
 
     /// Fake numbers must stay out of the real settings: the reset watcher remembers what it
@@ -63,6 +65,12 @@ struct ServiceSettings: @unchecked Sendable {
     var holidayDecorEnabled: Bool {
         get { defaults.object(forKey: Self.holidayDecorKey) as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: Self.holidayDecorKey) }
+    }
+
+    /// Whether Limita may run lcommit-recap. Off until the user connects Git.
+    var gitConnected: Bool {
+        get { defaults.bool(forKey: Self.gitKey) }
+        nonmutating set { defaults.set(newValue, forKey: Self.gitKey) }
     }
 
     var providersAtOnce: Int? {

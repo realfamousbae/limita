@@ -52,7 +52,7 @@ struct ActivitySection: View {
 }
 
 /// Both controls use the same capsule, typography and selection treatment.
-private struct ChartSwitch<Value: Hashable>: View {
+struct ChartSwitch<Value: Hashable>: View {
     let values: [Value]
     @Binding var selection: Value
     let label: String
@@ -120,6 +120,11 @@ struct ActivityControls: View {
                 ChartSwitch(values: ActivityPeriod.allCases, selection: Binding(
                     get: { store.activity.period }, set: { store.activity.period = $0 }
                 ), label: "Period", title: \.title)
+                if store.git.isConnected {
+                    ChartSwitch(values: [false, true], selection: Binding(
+                        get: { store.activity.showsGit }, set: { store.activity.showsGit = $0 }
+                    ), label: "Activity", title: { $0 ? "GIT" : "TOKENS" })
+                }
             }
             Spacer(minLength: 0)
             button(expanded: expanded)
@@ -132,7 +137,7 @@ struct ActivityControls: View {
     private func button(expanded: Bool) -> some View {
         Button {
             store.activity.isExpanded.toggle()
-            store.activity.refresh(store.enabledServices, ifOlderThan: 60)
+            store.refreshActivity(ifOlderThan: 60)
         } label: {
             HStack(spacing: 6) {
                 Text("ACTIVITY")
@@ -172,7 +177,7 @@ private struct ActivityColumn: View {
                     ("OUTPUT", TokenFormat.count(grid.summary.usage.output)),
                     ("CACHE READ", TokenFormat.count(grid.summary.usage.cacheRead)),
                 ])
-                ActivityCalendar(grid: grid, service: service) { width in
+                ActivityCalendar(grid: grid, accent: DashboardStyle.accent(for: service)) { width in
                     activity.setGraphWidth(width, for: service)
                 }
             } else {
@@ -186,7 +191,7 @@ private struct ActivityColumn: View {
 
 struct ActivityCalendar: View {
     let grid: ActivityGrid
-    let service: Service
+    let accent: Color
     var chipText: (ActivityGrid.Day) -> String = { TokenFormat.count($0.tokens) }
     var dayDetails: ((ActivityGrid.Day) -> String?)?
     let onWidthChange: (CGFloat) -> Void
@@ -195,14 +200,14 @@ struct ActivityCalendar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ActivityGraph(grid: grid, service: service, hovered: $hovered,
+            ActivityGraph(grid: grid, accent: accent, hovered: $hovered,
                           chipText: chipText, onWidthChange: onWidthChange)
             HStack(spacing: 8) {
                 Text(hovered.map(Self.dateText) ?? "")
                     .caption()
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                Legend(service: service)
+                Legend(accent: accent)
             }
             if let dayDetails {
                 Text(hovered.flatMap(dayDetails) ?? " ")
@@ -257,7 +262,7 @@ struct SummaryTiles: View {
 /// use fixed square cells for weeks; the number of weeks follows the column width.
 private struct ActivityGraph: View {
     let grid: ActivityGrid
-    let service: Service
+    let accent: Color
     @Binding var hovered: ActivityGrid.Day?
     let chipText: (ActivityGrid.Day) -> String
     let onWidthChange: (CGFloat) -> Void
@@ -319,7 +324,7 @@ private struct ActivityGraph: View {
         let stepX = stepX
         let stepY = stepY
         let size = CGSize(width: cellWidth, height: cellHeight)
-        let accent = DashboardStyle.accent(for: service)
+        let accent = accent
         let hoveredKey = hovered?.key
         return Canvas { context, _ in
             for (row, days) in grid.cells.enumerated() {
@@ -439,7 +444,7 @@ private struct ActivityGraph: View {
                         .fill(Color(white: 0.16))
                         .overlay(
                             RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .stroke(DashboardStyle.accent(for: service).opacity(0.6), lineWidth: 1)
+                                .stroke(accent.opacity(0.6), lineWidth: 1)
                         )
                 )
                 .offset(x: x, y: y)
@@ -456,14 +461,14 @@ private struct ActivityGraph: View {
 }
 
 private struct Legend: View {
-    let service: Service
+    let accent: Color
 
     var body: some View {
         HStack(spacing: 3) {
             Text("LESS").caption(size: 8.5).padding(.trailing, 3)
             ForEach(0..<5, id: \.self) { level in
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(ActivityShade.color(level, accent: DashboardStyle.accent(for: service)))
+                    .fill(ActivityShade.color(level, accent: accent))
                     .frame(width: 10, height: 10)
             }
             Text("MORE").caption(size: 8.5).padding(.leading, 3)

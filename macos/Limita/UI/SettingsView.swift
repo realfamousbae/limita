@@ -136,8 +136,64 @@ private struct ProviderSettings: View {
                     }
                 }
             }
+            Section { GitSettings(store: store) }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Connects lcommit-recap. It is not a provider: it has no limits, only commits.
+private struct GitSettings: View {
+    let store: LimitsStore
+
+    var body: some View {
+        let git = store.git
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.triangle.branch")
+                .font(.system(size: 18, weight: .medium))
+                .frame(width: 32, height: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Git").font(.headline)
+                Text(status)
+                    .font(.callout)
+                    .foregroundStyle(git.problem == nil ? Color.secondary : Color.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            if git.isConnected {
+                Button("Disconnect") { git.disconnect() }
+            } else {
+                Button("Connect") { git.connect(directories: Array(store.activity.directories.keys)) }
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+        if git.isConnected, let problem = git.problem {
+            HStack {
+                switch problem {
+                case .notInstalled, .outdated:
+                    Link("Get lcommit-recap", destination: GitRecapClient.releases)
+                case .notConfigured:
+                    Button("Open lcommit-recap") { git.openInTerminal() }
+                default:
+                    EmptyView()
+                }
+                Spacer()
+                Button("Try Again") {
+                    git.refresh(directories: Array(store.activity.directories.keys), force: true)
+                }
+                .disabled(git.isRefreshing)
+            }
+        }
+    }
+
+    private var status: String {
+        let git = store.git
+        guard git.isConnected else {
+            return "Not connected. Shows commits next to tokens, using lcommit-recap on this Mac."
+        }
+        if let problem = git.problem { return problem.text }
+        if git.isRefreshing { return "Reading your repositories…" }
+        return git.summary == nil ? "Connected" : "Connected · open ACTIVITY and choose GIT"
     }
 }
 

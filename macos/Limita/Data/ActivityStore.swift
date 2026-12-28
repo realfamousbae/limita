@@ -9,6 +9,7 @@ import Observation
 final class ActivityStore {
     static let expandedKey = "activityExpanded"
     static let periodKey = "activityPeriod"
+    static let showsGitKey = "activityShowsGit"
 
     /// Saved, so the dashboard opens the way the user left it.
     var isExpanded: Bool {
@@ -25,6 +26,14 @@ final class ActivityStore {
             rebuild()
         }
     }
+    /// The Git view instead of the token graphs, once Git is connected. Saved too.
+    var showsGit: Bool {
+        didSet { if showsGit != oldValue { defaults.set(showsGit, forKey: Self.showsGitKey) } }
+    }
+    /// Tokens of all scanned services: per day, and per working folder and day.
+    private(set) var tokensByDay: [DayKey: Int] = [:]
+    private(set) var directories: ActivityReader.DirectoryTokens = [:]
+    @ObservationIgnored var onScanned: (() -> Void)?
     /// Built when the data or the period change, not on every render: hovering
     /// re-renders the graph many times a second.
     private(set) var grids: [Service: ActivityGrid] = [:]
@@ -51,6 +60,7 @@ final class ActivityStore {
         self.reader = reader
         self.defaults = defaults
         isExpanded = defaults.bool(forKey: Self.expandedKey)
+        showsGit = defaults.bool(forKey: Self.showsGitKey)
         period = defaults.string(forKey: Self.periodKey).flatMap(ActivityPeriod.init(rawValue:)) ?? .all
     }
 
@@ -62,11 +72,16 @@ final class ActivityStore {
         isScanning = true
         let reader = reader
         Task {
-            let result = await Task.detached(priority: .utility) { reader.read(services) }.value
-            days.merge(result) { _, new in new }
+            let result = await Task.detached(priority: .utility) { reader.scan(services) }.value
+            days.merge(result.days) { _, new in new }
+            tokensByDay = result.days.values.reduce(into: [:]) { sum, days in
+                sum.merge(days.mapValues(\.tokens), uniquingKeysWith: +)
+            }
+            directories = result.directories
             lastScan = Date()
             isScanning = false
             rebuild()
+            onScanned?()
         }
     }
 
