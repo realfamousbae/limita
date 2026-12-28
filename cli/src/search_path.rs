@@ -34,12 +34,14 @@ fn added(path: &str, folder: &str) -> Option<String> {
     if path.split(';').any(|entry| same(entry, folder)) {
         return None;
     }
-    let separator = if path.is_empty() || path.ends_with(';') {
-        ""
+    // Windows' own PATH ends with a separator. It stays, so that removing restores it.
+    Some(if path.is_empty() {
+        folder.to_owned()
+    } else if path.ends_with(';') {
+        format!("{path}{folder};")
     } else {
-        ";"
-    };
-    Some(format!("{path}{separator}{folder}"))
+        format!("{path};{folder}")
+    })
 }
 
 #[cfg(any(windows, test))]
@@ -74,7 +76,10 @@ mod tests {
         assert_eq!(removed(other, FOLDER), None);
 
         assert_eq!(added("", FOLDER).as_deref(), Some(FOLDER));
-        assert_eq!(added(r"C:\a;", r"C:\b").as_deref(), Some(r"C:\a;C:\b"));
+        for before in ["", r"C:\a", r"C:\a;", r"C:\a;;", ";"] {
+            let with = added(before, FOLDER).unwrap();
+            assert_eq!(removed(&with, FOLDER).as_deref(), Some(before));
+        }
         assert_eq!(removed(FOLDER, FOLDER).as_deref(), Some(""));
         assert_eq!(added(r#""c:\TOOLS\""#, r"C:\Tools"), None);
     }
