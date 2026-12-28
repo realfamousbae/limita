@@ -386,62 +386,64 @@ Apache License 2.0 from `openssl/LICENSE.txt`
 | [rustc_version 0.4.1](https://static.crates.io/crates/rustc_version/rustc_version-0.4.1.crate) | MIT OR Apache-2.0 | All | [3](#notice-3), [62](#notice-62) |
 | [rustix 1.1.6](https://static.crates.io/crates/rustix/rustix-1.1.6.crate) | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | macOS x64, macOS arm64 | [76](#notice-76), [3](#notice-3), [77](#notice-77), [2](#notice-2) |
 | [rustversion 1.0.23](https://static.crates.io/crates/rustversion/rustversion-1.0.23.crate) | MIT OR Apache-2.0 | All | [1](#notice-1), [2](#notice-2) |
-| [ryu 1.0.23](https://static.crates.io/crates/ryu/ryu-1.0.23.crate) | Apache-2.0 OR BSL-1.0 | All | [1](#notice-1), [78](#notice-78) |
-| [schannel 0.1.31](https://static.crates.io/crates/schannel/schannel-0.1.31.crate) | MIT | Windows x64 | [79](#notice-79) |
-| [scopeguard 1.2.0](https://static.crates.io/crates/scopeguard/scopeguard-1.2.0.crate) | MIT OR Apache-2.0 | All | [3](#notice-3), [80](#notice-80) |
-| [security-framework 3.7.0](https://static.crates.io/crates/security-framework/security-framework-3.7.0.crate) | MIT OR Apache-2.0 | macOS x64, macOS arm64 | [3](#notice-3), [81](#notice-81) |
-| [security-framework-sys 2.17.0](https://static.crates.io/crates/security-framework-sys/security-framework-sys-2.17.0.crate) | MIT OR Apache-2.0 | macOS x64, macOS arm64 | [3](#notice-3), [81](#notice-81) |
+| [ruzstd 0.9.1](https://static.crates.io/crates/ruzstd/ruzstd-0.9.1.crate) | MIT | All | [78](#notice-78) |
+| [ryu 1.0.23](https://static.crates.io/crates/ryu/ryu-1.0.23.crate) | Apache-2.0 OR BSL-1.0 | All | [1](#notice-1), [79](#notice-79) |
+| [schannel 0.1.31](https://static.crates.io/crates/schannel/schannel-0.1.31.crate) | MIT | Windows x64 | [80](#notice-80) |
+| [scopeguard 1.2.0](https://static.crates.io/crates/scopeguard/scopeguard-1.2.0.crate) | MIT OR Apache-2.0 | All | [3](#notice-3), [81](#notice-81) |
+| [security-framework 3.7.0](https://static.crates.io/crates/security-framework/security-framework-3.7.0.crate) | MIT OR Apache-2.0 | macOS x64, macOS arm64 | [3](#notice-3), [82](#notice-82) |
+| [security-framework-sys 2.17.0](https://static.crates.io/crates/security-framework-sys/security-framework-sys-2.17.0.crate) | MIT OR Apache-2.0 | macOS x64, macOS arm64 | [3](#notice-3), [82](#notice-82) |
 | [semver 1.0.28](https://static.crates.io/crates/semver/semver-1.0.28.crate) | MIT OR Apache-2.0 | All | [1](#notice-1), [2](#notice-2) |
 | [serde 1.0.230](https://static.crates.io/crates/serde/serde-1.0.230.crate) | MIT OR Apache-2.0 | All | [1](#notice-1), [2](#notice-2) |
 | [serde_core 1.0.230](https://static.crates.io/crates/serde_core/serde_core-1.0.230.crate) | MIT OR Apache-2.0 | All | [1](#notice-1), [2](#notice-2) |
 | [serde_derive 1.0.230](https://static.crates.io/crates/serde_derive/serde_derive-1.0.230.crate) | MIT OR Apache-2.0 | All | [1](#notice-1), [2](#notice-2) |
 | [serde_json 1.0.157](https://static.crates.io/crates/serde_json/serde_json-1.0.157.crate) | MIT OR Apache-2.0 | All | [1](#notice-1), [2](#notice-2) |
-| [sha2 0.10.9](https://static.crates.io/crates/sha2/sha2-0.10.9.crate) | MIT OR Apache-2.0 | All | [7](#notice-7), [82](#notice-82) |
-| [shlex 2.0.1](https://static.crates.io/crates/shlex/shlex-2.0.1.crate) | MIT OR Apache-2.0 | All | [83](#notice-83), [84](#notice-84) |
-| [signal-hook 0.3.18](https://static.crates.io/crates/signal-hook/signal-hook-0.3.18.crate) | Apache-2.0/MIT | macOS x64, macOS arm64 | [3](#notice-3), [85](#notice-85) |
-| [signal-hook-mio 0.2.5](https://static.crates.io/crates/signal-hook-mio/signal-hook-mio-0.2.5.crate) | MIT OR Apache-2.0 | macOS x64, macOS arm64 | [3](#notice-3), [85](#notice-85) |
-| [signal-hook-registry 1.4.9](https://static.crates.io/crates/signal-hook-registry/signal-hook-registry-1.4.9.crate) | MIT OR Apache-2.0 | macOS x64, macOS arm64 | [3](#notice-3), [85](#notice-85) |
-| [smallvec 1.16.7](https://static.crates.io/crates/smallvec/smallvec-1.16.7.crate) | MIT OR Apache-2.0 | All | [3](#notice-3), [86](#notice-86) |
-| [sqlcipher-src 421.0.0+sqlcipher-4.21.0-sqlite-3.54.1-libtomcrypt-1.18.2](https://static.crates.io/crates/sqlcipher-src/sqlcipher-src-421.0.0+sqlcipher-4.21.0-sqlite-3.54.1-libtomcrypt-1.18.2.crate) | MIT AND BSD-3-Clause AND blessing AND WTFPL | All | [87](#notice-87) |
-| [stable_deref_trait 1.2.1](https://static.crates.io/crates/stable_deref_trait/stable_deref_trait-1.2.1.crate) | MIT OR Apache-2.0 | All | [3](#notice-3), [88](#notice-88) |
-| [static_assertions 1.1.0](https://static.crates.io/crates/static_assertions/static_assertions-1.1.0.crate) | MIT OR Apache-2.0 | All | [89](#notice-89), [90](#notice-90) |
-| [strsim 0.11.1](https://static.crates.io/crates/strsim/strsim-0.11.1.crate) | MIT | All | [91](#notice-91) |
-| [strum 0.28.0](https://static.crates.io/crates/strum/strum-0.28.0.crate) | MIT | All | [92](#notice-92) |
-| [strum_macros 0.28.0](https://static.crates.io/crates/strum_macros/strum_macros-0.28.0.crate) | MIT | All | [92](#notice-92) |
+| [sha2 0.10.9](https://static.crates.io/crates/sha2/sha2-0.10.9.crate) | MIT OR Apache-2.0 | All | [7](#notice-7), [83](#notice-83) |
+| [shlex 2.0.1](https://static.crates.io/crates/shlex/shlex-2.0.1.crate) | MIT OR Apache-2.0 | All | [84](#notice-84), [85](#notice-85) |
+| [signal-hook 0.3.18](https://static.crates.io/crates/signal-hook/signal-hook-0.3.18.crate) | Apache-2.0/MIT | macOS x64, macOS arm64 | [3](#notice-3), [86](#notice-86) |
+| [signal-hook-mio 0.2.5](https://static.crates.io/crates/signal-hook-mio/signal-hook-mio-0.2.5.crate) | MIT OR Apache-2.0 | macOS x64, macOS arm64 | [3](#notice-3), [86](#notice-86) |
+| [signal-hook-registry 1.4.9](https://static.crates.io/crates/signal-hook-registry/signal-hook-registry-1.4.9.crate) | MIT OR Apache-2.0 | macOS x64, macOS arm64 | [3](#notice-3), [86](#notice-86) |
+| [smallvec 1.16.7](https://static.crates.io/crates/smallvec/smallvec-1.16.7.crate) | MIT OR Apache-2.0 | All | [3](#notice-3), [87](#notice-87) |
+| [sqlcipher-src 421.0.0+sqlcipher-4.21.0-sqlite-3.54.1-libtomcrypt-1.18.2](https://static.crates.io/crates/sqlcipher-src/sqlcipher-src-421.0.0+sqlcipher-4.21.0-sqlite-3.54.1-libtomcrypt-1.18.2.crate) | MIT AND BSD-3-Clause AND blessing AND WTFPL | All | [88](#notice-88) |
+| [stable_deref_trait 1.2.1](https://static.crates.io/crates/stable_deref_trait/stable_deref_trait-1.2.1.crate) | MIT OR Apache-2.0 | All | [3](#notice-3), [89](#notice-89) |
+| [static_assertions 1.1.0](https://static.crates.io/crates/static_assertions/static_assertions-1.1.0.crate) | MIT OR Apache-2.0 | All | [90](#notice-90), [91](#notice-91) |
+| [strsim 0.11.1](https://static.crates.io/crates/strsim/strsim-0.11.1.crate) | MIT | All | [92](#notice-92) |
+| [strum 0.28.0](https://static.crates.io/crates/strum/strum-0.28.0.crate) | MIT | All | [93](#notice-93) |
+| [strum_macros 0.28.0](https://static.crates.io/crates/strum_macros/strum_macros-0.28.0.crate) | MIT | All | [93](#notice-93) |
 | [syn 2.0.119](https://static.crates.io/crates/syn/syn-2.0.119.crate) | MIT OR Apache-2.0 | All | [1](#notice-1), [2](#notice-2) |
 | [syn 3.0.10](https://static.crates.io/crates/syn/syn-3.0.10.crate) | MIT OR Apache-2.0 | All | [1](#notice-1), [2](#notice-2) |
-| [synstructure 0.14.0](https://static.crates.io/crates/synstructure/synstructure-0.14.0.crate) | MIT | All | [93](#notice-93) |
-| [tempfile 3.27.0](https://static.crates.io/crates/tempfile/tempfile-3.27.0.crate) | MIT OR Apache-2.0 | All | [3](#notice-3), [94](#notice-94) |
+| [synstructure 0.14.0](https://static.crates.io/crates/synstructure/synstructure-0.14.0.crate) | MIT | All | [94](#notice-94) |
+| [tempfile 3.27.0](https://static.crates.io/crates/tempfile/tempfile-3.27.0.crate) | MIT OR Apache-2.0 | All | [3](#notice-3), [95](#notice-95) |
 | [thiserror 2.0.21](https://static.crates.io/crates/thiserror/thiserror-2.0.21.crate) | MIT OR Apache-2.0 | All | [1](#notice-1), [2](#notice-2) |
 | [thiserror-impl 2.0.21](https://static.crates.io/crates/thiserror-impl/thiserror-impl-2.0.21.crate) | MIT OR Apache-2.0 | All | [1](#notice-1), [2](#notice-2) |
-| [time 0.3.55](https://static.crates.io/crates/time/time-0.3.55.crate) | MIT OR Apache-2.0 | All | [66](#notice-66), [95](#notice-95) |
-| [time-core 0.1.9](https://static.crates.io/crates/time-core/time-core-0.1.9.crate) | MIT OR Apache-2.0 | All | [66](#notice-66), [95](#notice-95) |
+| [time 0.3.55](https://static.crates.io/crates/time/time-0.3.55.crate) | MIT OR Apache-2.0 | All | [66](#notice-66), [96](#notice-96) |
+| [time-core 0.1.9](https://static.crates.io/crates/time-core/time-core-0.1.9.crate) | MIT OR Apache-2.0 | All | [66](#notice-66), [96](#notice-96) |
 | [tinystr 0.8.5](https://static.crates.io/crates/tinystr/tinystr-0.8.5.crate) | Unicode-3.0 | All | [46](#notice-46) |
-| [typenum 1.20.1](https://static.crates.io/crates/typenum/typenum-1.20.1.crate) | MIT OR Apache-2.0 | All | [96](#notice-96), [97](#notice-97), [98](#notice-98) |
-| [unicode-ident 1.0.27](https://static.crates.io/crates/unicode-ident/unicode-ident-1.0.27.crate) | (MIT OR Apache-2.0) AND Unicode-3.0 | All | [1](#notice-1), [2](#notice-2), [99](#notice-99) |
-| [unicode-segmentation 1.14.0](https://static.crates.io/crates/unicode-segmentation/unicode-segmentation-1.14.0.crate) | MIT OR Apache-2.0 | All | [100](#notice-100), [3](#notice-3), [43](#notice-43) |
-| [unicode-truncate 2.0.1](https://static.crates.io/crates/unicode-truncate/unicode-truncate-2.0.1.crate) | MIT OR Apache-2.0 | All | [100](#notice-100), [3](#notice-3), [101](#notice-101) |
-| [unicode-width 0.2.3](https://static.crates.io/crates/unicode-width/unicode-width-0.2.3.crate) | MIT OR Apache-2.0 | All | [100](#notice-100), [3](#notice-3), [43](#notice-43) |
-| [ureq 2.12.1](https://static.crates.io/crates/ureq/ureq-2.12.1.crate) | MIT OR Apache-2.0 | All | [89](#notice-89), [102](#notice-102), [3](#notice-3), [103](#notice-103) |
+| [twox-hash 2.1.5](https://static.crates.io/crates/twox-hash/twox-hash-2.1.5.crate) | MIT | All | [97](#notice-97) |
+| [typenum 1.20.1](https://static.crates.io/crates/typenum/typenum-1.20.1.crate) | MIT OR Apache-2.0 | All | [98](#notice-98), [99](#notice-99), [100](#notice-100) |
+| [unicode-ident 1.0.27](https://static.crates.io/crates/unicode-ident/unicode-ident-1.0.27.crate) | (MIT OR Apache-2.0) AND Unicode-3.0 | All | [1](#notice-1), [2](#notice-2), [101](#notice-101) |
+| [unicode-segmentation 1.14.0](https://static.crates.io/crates/unicode-segmentation/unicode-segmentation-1.14.0.crate) | MIT OR Apache-2.0 | All | [102](#notice-102), [3](#notice-3), [43](#notice-43) |
+| [unicode-truncate 2.0.1](https://static.crates.io/crates/unicode-truncate/unicode-truncate-2.0.1.crate) | MIT OR Apache-2.0 | All | [102](#notice-102), [3](#notice-3), [103](#notice-103) |
+| [unicode-width 0.2.3](https://static.crates.io/crates/unicode-width/unicode-width-0.2.3.crate) | MIT OR Apache-2.0 | All | [102](#notice-102), [3](#notice-3), [43](#notice-43) |
+| [ureq 2.12.1](https://static.crates.io/crates/ureq/ureq-2.12.1.crate) | MIT OR Apache-2.0 | All | [90](#notice-90), [104](#notice-104), [3](#notice-3), [105](#notice-105) |
 | [url 2.5.9](https://static.crates.io/crates/url/url-2.5.9.crate) | MIT OR Apache-2.0 | All | [3](#notice-3), [48](#notice-48) |
-| [utf8_iter 1.1.0](https://static.crates.io/crates/utf8_iter/utf8_iter-1.1.0.crate) | Apache-2.0 OR MIT | All | [104](#notice-104), [89](#notice-89), [105](#notice-105) |
-| [utf_types 1.0.0](https://static.crates.io/crates/utf_types/utf_types-1.0.0.crate) | Apache-2.0 OR MIT | All | [106](#notice-106), [89](#notice-89), [105](#notice-105) |
-| [vcpkg 0.2.15](https://static.crates.io/crates/vcpkg/vcpkg-0.2.15.crate) | MIT/Apache-2.0 | All | [3](#notice-3), [107](#notice-107) |
-| [version_check 0.9.5](https://static.crates.io/crates/version_check/version_check-0.9.5.crate) | MIT/Apache-2.0 | All | [3](#notice-3), [108](#notice-108) |
-| [winapi 0.3.9](https://static.crates.io/crates/winapi/winapi-0.3.9.crate) | MIT/Apache-2.0 | Windows x64 | [31](#notice-31), [109](#notice-109) |
-| [windows-link 0.101.0](https://static.crates.io/crates/windows-link/windows-link-0.101.0.crate) | MIT OR Apache-2.0 | Windows x64 | [110](#notice-110), [111](#notice-111) |
-| [windows-link 0.2.1](https://static.crates.io/crates/windows-link/windows-link-0.2.1.crate) | MIT OR Apache-2.0 | Windows x64 | [110](#notice-110), [111](#notice-111) |
-| [windows-sys 0.101.0](https://static.crates.io/crates/windows-sys/windows-sys-0.101.0.crate) | MIT OR Apache-2.0 | Windows x64 | [110](#notice-110), [111](#notice-111) |
-| [windows-sys 0.59.0](https://static.crates.io/crates/windows-sys/windows-sys-0.59.0.crate) | MIT OR Apache-2.0 | Windows x64 | [110](#notice-110), [111](#notice-111) |
-| [windows-sys 0.61.2](https://static.crates.io/crates/windows-sys/windows-sys-0.61.2.crate) | MIT OR Apache-2.0 | Windows x64 | [110](#notice-110), [111](#notice-111) |
-| [windows-targets 0.52.6](https://static.crates.io/crates/windows-targets/windows-targets-0.52.6.crate) | MIT OR Apache-2.0 | Windows x64 | [110](#notice-110), [111](#notice-111) |
-| [windows_x86_64_msvc 0.52.6](https://static.crates.io/crates/windows_x86_64_msvc/windows_x86_64_msvc-0.52.6.crate) | MIT OR Apache-2.0 | Windows x64 | [110](#notice-110), [111](#notice-111) |
+| [utf8_iter 1.1.0](https://static.crates.io/crates/utf8_iter/utf8_iter-1.1.0.crate) | Apache-2.0 OR MIT | All | [106](#notice-106), [90](#notice-90), [107](#notice-107) |
+| [utf_types 1.0.0](https://static.crates.io/crates/utf_types/utf_types-1.0.0.crate) | Apache-2.0 OR MIT | All | [108](#notice-108), [90](#notice-90), [107](#notice-107) |
+| [vcpkg 0.2.15](https://static.crates.io/crates/vcpkg/vcpkg-0.2.15.crate) | MIT/Apache-2.0 | All | [3](#notice-3), [109](#notice-109) |
+| [version_check 0.9.5](https://static.crates.io/crates/version_check/version_check-0.9.5.crate) | MIT/Apache-2.0 | All | [3](#notice-3), [110](#notice-110) |
+| [winapi 0.3.9](https://static.crates.io/crates/winapi/winapi-0.3.9.crate) | MIT/Apache-2.0 | Windows x64 | [31](#notice-31), [111](#notice-111) |
+| [windows-link 0.101.0](https://static.crates.io/crates/windows-link/windows-link-0.101.0.crate) | MIT OR Apache-2.0 | Windows x64 | [112](#notice-112), [113](#notice-113) |
+| [windows-link 0.2.1](https://static.crates.io/crates/windows-link/windows-link-0.2.1.crate) | MIT OR Apache-2.0 | Windows x64 | [112](#notice-112), [113](#notice-113) |
+| [windows-sys 0.101.0](https://static.crates.io/crates/windows-sys/windows-sys-0.101.0.crate) | MIT OR Apache-2.0 | Windows x64 | [112](#notice-112), [113](#notice-113) |
+| [windows-sys 0.59.0](https://static.crates.io/crates/windows-sys/windows-sys-0.59.0.crate) | MIT OR Apache-2.0 | Windows x64 | [112](#notice-112), [113](#notice-113) |
+| [windows-sys 0.61.2](https://static.crates.io/crates/windows-sys/windows-sys-0.61.2.crate) | MIT OR Apache-2.0 | Windows x64 | [112](#notice-112), [113](#notice-113) |
+| [windows-targets 0.52.6](https://static.crates.io/crates/windows-targets/windows-targets-0.52.6.crate) | MIT OR Apache-2.0 | Windows x64 | [112](#notice-112), [113](#notice-113) |
+| [windows_x86_64_msvc 0.52.6](https://static.crates.io/crates/windows_x86_64_msvc/windows_x86_64_msvc-0.52.6.crate) | MIT OR Apache-2.0 | Windows x64 | [112](#notice-112), [113](#notice-113) |
 | [writeable 0.6.4](https://static.crates.io/crates/writeable/writeable-0.6.4.crate) | Unicode-3.0 | All | [46](#notice-46) |
 | [yoke 0.8.4](https://static.crates.io/crates/yoke/yoke-0.8.4.crate) | Unicode-3.0 | All | [46](#notice-46) |
 | [yoke-derive 0.8.4](https://static.crates.io/crates/yoke-derive/yoke-derive-0.8.4.crate) | Unicode-3.0 | All | [46](#notice-46) |
 | [zerofrom 0.1.8](https://static.crates.io/crates/zerofrom/zerofrom-0.1.8.crate) | Unicode-3.0 | All | [46](#notice-46) |
 | [zerofrom-derive 0.1.8](https://static.crates.io/crates/zerofrom-derive/zerofrom-derive-0.1.8.crate) | Unicode-3.0 | All | [46](#notice-46) |
-| [zeroize 1.9.2](https://static.crates.io/crates/zeroize/zeroize-1.9.2.crate) | Apache-2.0 OR MIT | All | [89](#notice-89), [112](#notice-112) |
+| [zeroize 1.9.2](https://static.crates.io/crates/zeroize/zeroize-1.9.2.crate) | Apache-2.0 OR MIT | All | [90](#notice-90), [114](#notice-114) |
 | [zerotrie 0.2.5](https://static.crates.io/crates/zerotrie/zerotrie-0.2.5.crate) | Unicode-3.0 | All | [46](#notice-46) |
 | [zerovec 0.11.9](https://static.crates.io/crates/zerovec/zerovec-0.11.9.crate) | Unicode-3.0 | All | [46](#notice-46) |
 | [zerovec-derive 0.11.7](https://static.crates.io/crates/zerovec-derive/zerovec-derive-0.11.7.crate) | Unicode-3.0 | All | [46](#notice-46) |
@@ -6323,6 +6325,34 @@ Software.
 
 ### Notice 78
 
+`ruzstd 0.9.1 / LICENSE`
+
+~~~~text
+MIT License
+
+Copyright (c) 2019 Moritz Borcherding
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
+### Notice 79
+
 `ryu 1.0.23 / LICENSE-BOOST`
 
 ~~~~text
@@ -6351,7 +6381,7 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 79
+### Notice 80
 
 `schannel 0.1.31 / LICENSE.md`
 
@@ -6366,7 +6396,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 80
+### Notice 81
 
 `scopeguard 1.2.0 / LICENSE-MIT`
 
@@ -6398,7 +6428,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 81
+### Notice 82
 
 `security-framework 3.7.0 / LICENSE-MIT`, `security-framework-sys 2.17.0 / LICENSE-MIT`
 
@@ -6425,7 +6455,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 82
+### Notice 83
 
 `sha2 0.10.9 / LICENSE-MIT`
 
@@ -6459,7 +6489,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 83
+### Notice 84
 
 `shlex 2.0.1 / LICENSE-APACHE`
 
@@ -6479,7 +6509,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-### Notice 84
+### Notice 85
 
 `shlex 2.0.1 / LICENSE-MIT`
 
@@ -6507,7 +6537,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### Notice 85
+### Notice 86
 
 `signal-hook 0.3.18 / LICENSE-MIT`, `signal-hook-mio 0.2.5 / LICENSE-MIT`, `signal-hook-registry 1.4.9 / LICENSE-MIT`
 
@@ -6539,7 +6569,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 86
+### Notice 87
 
 `smallvec 1.16.7 / LICENSE-MIT`
 
@@ -6571,7 +6601,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 87
+### Notice 88
 
 `sqlcipher-src 421.0.0+sqlcipher-4.21.0-sqlite-3.54.1-libtomcrypt-1.18.2 / LICENSE`
 
@@ -6599,7 +6629,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### Notice 88
+### Notice 89
 
 `stable_deref_trait 1.2.1 / LICENSE-MIT`
 
@@ -6631,7 +6661,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 89
+### Notice 90
 
 `static_assertions 1.1.0 / LICENSE-APACHE`, `ureq 2.12.1 / LICENSE-APACHE`, `utf8_iter 1.1.0 / LICENSE-APACHE`, `utf_types 1.0.0 / LICENSE-APACHE`, `zeroize 1.9.2 / LICENSE-APACHE`
 
@@ -6839,7 +6869,7 @@ DEALINGS IN THE SOFTWARE.
    limitations under the License.
 ~~~~
 
-### Notice 90
+### Notice 91
 
 `static_assertions 1.1.0 / LICENSE-MIT`
 
@@ -6867,7 +6897,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### Notice 91
+### Notice 92
 
 `strsim 0.11.1 / LICENSE`
 
@@ -6897,7 +6927,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### Notice 92
+### Notice 93
 
 `strum 0.28.0 / LICENSE`, `strum_macros 0.28.0 / LICENSE`
 
@@ -6925,7 +6955,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### Notice 93
+### Notice 94
 
 `synstructure 0.14.0 / LICENSE`
 
@@ -6939,7 +6969,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 94
+### Notice 95
 
 `tempfile 3.27.0 / LICENSE-MIT`
 
@@ -6971,7 +7001,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 95
+### Notice 96
 
 `time 0.3.55 / LICENSE-MIT`, `time-core 0.1.9 / LICENSE-MIT`
 
@@ -6997,7 +7027,35 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### Notice 96
+### Notice 97
+
+`twox-hash 2.1.5 / LICENSE.txt`
+
+~~~~text
+The MIT License (MIT)
+
+Copyright (c) 2015 Jake Goulding
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
+### Notice 98
 
 `typenum 1.20.1 / LICENSE`
 
@@ -7005,7 +7063,7 @@ SOFTWARE.
 MIT OR Apache-2.0
 ~~~~
 
-### Notice 97
+### Notice 99
 
 `typenum 1.20.1 / LICENSE-APACHE`
 
@@ -7213,7 +7271,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-### Notice 98
+### Notice 100
 
 `typenum 1.20.1 / LICENSE-MIT`
 
@@ -7241,7 +7299,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### Notice 99
+### Notice 101
 
 `unicode-ident 1.0.27 / LICENSE-UNICODE`
 
@@ -7287,7 +7345,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ~~~~
 
-### Notice 100
+### Notice 102
 
 `unicode-segmentation 1.14.0 / COPYRIGHT`, `unicode-truncate 2.0.1 / COPYRIGHT`, `unicode-width 0.2.3 / COPYRIGHT`
 
@@ -7301,7 +7359,7 @@ notice may not be copied, modified, or distributed except
 according to those terms.
 ~~~~
 
-### Notice 101
+### Notice 103
 
 `unicode-truncate 2.0.1 / LICENSE-MIT`
 
@@ -7333,7 +7391,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 102
+### Notice 104
 
 `ureq 2.12.1 / LICENSE-MIT`
 
@@ -7361,7 +7419,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### Notice 103
+### Notice 105
 
 `ureq 2.12.1 / src/chunked/LICENSE-MIT`
 
@@ -7390,7 +7448,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### Notice 104
+### Notice 106
 
 `utf8_iter 1.1.0 / COPYRIGHT`
 
@@ -7439,7 +7497,7 @@ licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or
 <LICENSE-MIT> or <http://opensource.org/licenses/MIT>, at your option.
 ~~~~
 
-### Notice 105
+### Notice 107
 
 `utf8_iter 1.1.0 / LICENSE-MIT`, `utf_types 1.0.0 / LICENSE-MIT`
 
@@ -7471,7 +7529,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 106
+### Notice 108
 
 `utf_types 1.0.0 / COPYRIGHT`
 
@@ -7498,7 +7556,7 @@ Test code is dedicated to the Public Domain when so designated (see
 the individual files for PD/CC0-dedicated sections).
 ~~~~
 
-### Notice 107
+### Notice 109
 
 `vcpkg 0.2.15 / LICENSE-MIT`
 
@@ -7530,7 +7588,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 108
+### Notice 110
 
 `version_check 0.9.5 / LICENSE-MIT`
 
@@ -7556,7 +7614,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### Notice 109
+### Notice 111
 
 `winapi 0.3.9 / LICENSE-MIT`
 
@@ -7582,7 +7640,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### Notice 110
+### Notice 112
 
 `windows-link 0.101.0 / license-apache-2.0`, `windows-link 0.2.1 / license-apache-2.0`, `windows-sys 0.101.0 / license-apache-2.0`, `windows-sys 0.59.0 / license-apache-2.0`, `windows-sys 0.61.2 / license-apache-2.0`, `windows-targets 0.52.6 / license-apache-2.0`, `windows_x86_64_msvc 0.52.6 / license-apache-2.0`
 
@@ -7790,7 +7848,7 @@ SOFTWARE.
    limitations under the License.
 ~~~~
 
-### Notice 111
+### Notice 113
 
 `windows-link 0.101.0 / license-mit`, `windows-link 0.2.1 / license-mit`, `windows-sys 0.101.0 / license-mit`, `windows-sys 0.59.0 / license-mit`, `windows-sys 0.61.2 / license-mit`, `windows-targets 0.52.6 / license-mit`, `windows_x86_64_msvc 0.52.6 / license-mit`
 
@@ -7818,7 +7876,7 @@ SOFTWARE.
     SOFTWARE
 ~~~~
 
-### Notice 112
+### Notice 114
 
 `zeroize 1.9.2 / LICENSE-MIT`
 

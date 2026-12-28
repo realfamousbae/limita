@@ -258,7 +258,7 @@ If the clock runs ahead, a 5-hour window that is still open looks reset: the 5-h
 - Limita requires no separate account and collects no analytics. Connected providers can require an API key, a CLI profile or a provider sign-in.
 - Limita sends usage and billing requests to the providers you connect and checks GitHub for updates. It talks to `claude-resets.com` and `codex-reset.com` for the reset trackers, only for connected services. These requests carry nothing about you or your usage.
 - The DeepSeek API key stays in your Keychain (the Credential Manager on Windows) and is only sent to `api.deepseek.com`. The balance history, `deepseek-balance.json` in `~/Library/Application Support/Limita/` (`%APPDATA%\Limita\` on Windows), holds dated balances and nothing else.
-- Limita stores its API keys and provider session credentials in Keychain or Windows Credential Manager. Its local spending history contains daily totals and model breakdowns. Disconnect removes the selected API connection and its local history. Claude and Codex activity is aggregated locally from session logs. Limita does not upload prompt or response text.
+- Limita stores its API keys and provider session credentials in Keychain or Windows Credential Manager. Its local spending history contains daily totals and model breakdowns. Disconnect removes the selected API connection and its local history. Claude and Codex activity is aggregated locally from the session logs in `~/.claude/projects` and `~/.codex`, so sessions in a container, a virtual machine or on another computer are not included. Limita does not upload prompt or response text.
 - With Git connected, Limita runs its own `limita` command on this Mac and passes it the working folders found in your session logs. It gets back daily counts and short repository names, without paths, addresses, commit titles or code. Limita keeps them in memory only.
 - The Claude status-line cache (`~/Library/Application Support/Limita/claude-status.json`) holds only the two windows and a timestamp.
 - For the iTerm2 plugin, the app writes what the dashboard shows to `~/Library/Application Support/Limita/snapshot.json`: percentages, reset times, the DeepSeek balance and status, nothing else. The file is removed when Limita quits.
@@ -291,6 +291,7 @@ macos/
 │   └── Resources/  app icon, menu-bar icon, bundled font
 ├── Tests/LimitaTests/
 ├── integrations/   the iTerm2 status-bar plugin
+├── Packages/CZstd/ decoder for Codex's compressed logs
 ├── scripts/        the `limita` build phase, packaging and update signing
 └── installer/      texts and script of the PKG
 cli/                the `limita` command (Rust), bundled with both apps

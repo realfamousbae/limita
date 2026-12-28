@@ -1505,8 +1505,127 @@ final class LimitaTests: XCTestCase {
         var old = day
         old.input += old.cacheWrite
         old.cacheWrite = 0
-        let restored = ActivityReader.merge(["2026-10-17": old], days, codex: true)["2026-10-17"]!
+        let scanned = ActivityReader.CodexFile(days: days, naive: days)
+        let restored = ActivityReader.merge(["2026-10-17": old], codex: scanned)["2026-10-17"]!
         XCTAssertEqual(restored.input + restored.output + restored.cacheRead + restored.cacheWrite, restored.tokens)
+    }
+
+    /// Made-up logs that the Rust tests read too: both apps must get the same numbers.
+    private func codexFixtures() throws -> URL {
+        let logs = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../../windows/core/tests/codex").standardizedFileURL
+        let home = try temporaryDirectory()
+        try FileManager.default.copyItem(at: logs, to: home.appendingPathComponent(".codex"))
+        return home
+    }
+
+    func testCodexForksDoNotCountTheirParentsAgain() throws {
+        let home = try codexFixtures()
+        let utc = TimeZone(identifier: "UTC")!
+        let history = home.appendingPathComponent("activity.json")
+        let scan = ActivityReader(home: home, historyURL: history).scan([.codex], timeZone: utc)
+        let days = try XCTUnwrap(scan.days[.codex])
+
+        // The 26th: 3,690 in the parent with its compaction, 4,010 in a fork that points at
+        // it, 120 in a subagent. The 27th: 330 and 500 in copied forks.
+        XCTAssertEqual(days.mapValues(\.tokens), ["2026-12-20": 1_000, "2026-12-26": 7_820, "2026-12-27": 830])
+        let day = try XCTUnwrap(days["2026-12-26"])
+        XCTAssertEqual([day.input, day.cacheRead, day.cacheWrite, day.output], [1_900, 5_600, 100, 220])
+        XCTAssertEqual(day.models, ["gpt-6-sol": 7_700, "gpt-6-terra": 120])
+        XCTAssertEqual([day.messages, day.hours[9], day.hours[11]], [4, 2, 2], "the copied message is the parent's")
+        XCTAssertEqual(days["2026-12-27"]?.messages, 1)
+        XCTAssertEqual(days["2026-12-20"]?.models, ["gpt-5.5": 1_000])
+        XCTAssertEqual(scan.directories, [
+            "/p": ["2026-12-26": 7_700, "2026-12-27": 330], "/p/sub": ["2026-12-26": 120],
+            "/old": ["2026-12-27": 500], "/z": ["2026-12-20": 1_000],
+        ])
+        XCTAssertTrue(try String(contentsOf: history, encoding: .utf8).contains(#""counting":1"#))
+
+        // Until Codex has removed the plain log, there are two of the same session. A damaged
+        // log and one that was cut off count nothing.
+        let archive = home.appendingPathComponent(".codex/archived_sessions")
+        let compressed = archive.appendingPathComponent("rollout-2026-12-20T07-00-00-compressed.jsonl.zst")
+        let whole = try Data(contentsOf: compressed)
+        try Data("not zstd".utf8).write(to: archive.appendingPathComponent("rollout-damaged.jsonl.zst"))
+        try whole.dropLast(20).write(to: archive.appendingPathComponent("rollout-cut.jsonl.zst"))
+        let again = ActivityReader(home: home, historyURL: home.appendingPathComponent("other.json"))
+        XCTAssertEqual(again.read([.codex], timeZone: utc)[.codex], days)
+        let total = #"{"timestamp":"2026-12-20T07:01:00Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":900,"output_tokens":100}}}}"#
+        try Data(total.utf8).write(to: compressed.deletingPathExtension())
+        XCTAssertEqual(again.read([.codex], timeZone: utc)[.codex]?["2026-12-20"]?.tokens, 1_000)
+    }
+
+    func testCodexDaysSavedWithTheOldCountingAreCorrectedOnce() throws {
+        let home = try codexFixtures()
+        let utc = TimeZone(identifier: "UTC")!
+        let history = home.appendingPathComponent("activity.json")
+        // Up to 0.30 these logs gave 13,580 and 7,130. A session deleted since had 1,000
+        // more, and nothing is left of the 1st.
+        try Data(#"{"codex":{"2026-12-01":42,"2026-12-26":14580,"2026-12-27":{"tokens":7130,"input":6000,"models":{"gpt-6-sol":7130}}}}"#.utf8).write(to: history)
+        let expected = ["2026-12-01": 42, "2026-12-20": 1_000, "2026-12-26": 8_820, "2026-12-27": 830]
+
+        let reader = ActivityReader(home: home, historyURL: history)
+        let days = reader.read([.codex], timeZone: utc)[.codex]
+        XCTAssertEqual(days?.mapValues(\.tokens), expected)
+        XCTAssertEqual(days?["2026-12-27"]?.models, ["gpt-6-sol": 830])
+
+        // From here on days are only raised again, also when their logs are gone.
+        try FileManager.default.removeItem(at: home.appendingPathComponent(".codex"))
+        for reader in [reader, ActivityReader(home: home, historyURL: history)] {
+            XCTAssertEqual(reader.read([.codex], timeZone: utc)[.codex]?.mapValues(\.tokens), expected)
+        }
+    }
+
+    func testKeepingTheHistoryReadsOnlyRecentLogs() throws {
+        let files = FileManager.default
+        let home = try temporaryDirectory()
+        let sessions = home.appendingPathComponent(".codex/sessions")
+        try files.createDirectory(at: sessions, withIntermediateDirectories: true)
+        let utc = TimeZone(identifier: "UTC")!
+        func write(_ name: String, day: String, tokens: Int) throws {
+            let url = sessions.appendingPathComponent(name)
+            let line = #"{"timestamp":"\#(day)T10:00:00Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":\#(tokens),"output_tokens":0}}}}"#
+            try Data(line.utf8).write(to: url)
+            let date = try XCTUnwrap(ISO8601DateFormatter.parseFlexible("\(day)T10:00:01Z"))
+            try files.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+        }
+        let history = home.appendingPathComponent("activity.json")
+        try Data(#"{"codex":{"2026-12-20":{"tokens":5,"counting":1},"2026-12-26":{"tokens":100,"counting":1}}}"#.utf8).write(to: history)
+        try write("rollout-old.jsonl", day: "2026-12-20", tokens: 70)
+        try write("rollout-last.jsonl", day: "2026-12-26", tokens: 300)
+        try write("rollout-new.jsonl", day: "2026-12-27", tokens: 40)
+
+        let reader = ActivityReader(home: home, historyURL: history)
+        func tokens(recentOnly: Bool) -> [String: Int]? {
+            reader.scan([.codex], timeZone: utc, recentOnly: recentOnly).days[.codex]?.mapValues(\.tokens)
+        }
+        XCTAssertEqual(tokens(recentOnly: true), ["2026-12-20": 5, "2026-12-26": 300, "2026-12-27": 40], "the old log is not read")
+        XCTAssertEqual(tokens(recentOnly: false), ["2026-12-20": 70, "2026-12-26": 300, "2026-12-27": 40])
+
+        // A log under a new name, as after compressing it, must not count twice.
+        try files.moveItem(at: sessions.appendingPathComponent("rollout-new.jsonl"), to: sessions.appendingPathComponent("rollout-renamed.jsonl"))
+        XCTAssertEqual(tokens(recentOnly: true)?["2026-12-27"], 40)
+    }
+
+    /// Real logs do not fit into one piece of the decoder, and neither do their longest lines.
+    func testLongCompressedLogs() throws {
+        let home = try temporaryDirectory()
+        let sessions = home.appendingPathComponent(".codex/sessions")
+        try FileManager.default.createDirectory(at: sessions, withIntermediateDirectories: true)
+        let output = (0..<400_000).map { String($0 &* 2_654_435_761 % 1_000_003) }.joined()
+        var lines = [#"{"timestamp":"2026-12-20T07:00:00Z","type":"response_item","payload":{"output":"\#(output)"}}"#]
+        for step in 1...3 {
+            lines.append(#"{"timestamp":"2026-12-20T07:0\#(step):00Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":\#(step * 100),"output_tokens":0}}}}"#)
+            lines.append(step == 2 ? #"{"payload":"\#(String(repeating: "x", count: 20 * 1024 * 1024))"}"# : lines[0])
+        }
+        let log = sessions.appendingPathComponent("rollout-long.jsonl")
+        try Data(lines.joined(separator: "\n").utf8).write(to: log)
+        let zstd = "/opt/homebrew/bin/zstd"
+        guard FileManager.default.isExecutableFile(atPath: zstd) else { throw XCTSkip("needs the zstd command") }
+        let process = try Process.run(URL(fileURLWithPath: zstd), arguments: ["-q", "--rm", log.path])
+        process.waitUntilExit()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: log.path))
+        let reader = ActivityReader(home: home, historyURL: home.appendingPathComponent("activity.json"))
+        XCTAssertEqual(reader.read([.codex], timeZone: TimeZone(identifier: "UTC")!)[.codex]?.mapValues(\.tokens), ["2026-12-20": 300])
     }
 
     // MARK: - Limit resets

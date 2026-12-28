@@ -7,10 +7,13 @@
 //!   request's `usage` and model; user lines are your prompts. Resumed and forked
 //!   sessions copy earlier lines into new files, so a request is counted once by
 //!   `message.id` + `requestId` and a prompt once by its `uuid`, whatever file it is in.
-//! - Codex: `token_count` events in `~/.codex/sessions/**/rollout-*.jsonl` carry the
-//!   session's running total; a day gets the growth of that total during it. Codex
-//!   includes cached reads and writes in input. Messages use legacy events or completed
-//!   items, and the model comes from `turn_context`.
+//! - Codex: a `token_usage_record` in `~/.codex/sessions/**/rollout-*.jsonl[.zst]` carries
+//!   one response's usage. Logs from before those records only have the session's running
+//!   total in `token_count` events; there a day gets the growth of that total. A forked
+//!   session starts from its parent's total, and its log can begin with a copy of the
+//!   parent's: neither counts again. Codex includes cached reads and writes in input.
+//!   Messages use legacy events or completed items, and the model comes from the record or
+//!   from `turn_context`.
 //!
 //! Claude Code deletes old transcripts (30 days by default), so the days are kept in
 //! `activity.json` and only ever raised, never lowered because their files are gone.
@@ -22,7 +25,7 @@ use sha2::{Digest, Sha256};
 use std::sync::Mutex;
 use std::time::SystemTime;
 
-use chrono::{Datelike, Duration, NaiveDate, TimeZone, Timelike};
+use chrono::{DateTime, Datelike, Duration, NaiveDate, TimeZone, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -76,7 +79,17 @@ pub struct DayStats {
     pub models: BTreeMap<String, u64>,
     /// Messages by local hour, 0...23.
     pub hours: Vec<u64>,
+    /// How a Codex day was counted, see `CODEX_COUNTING`. Absent from the file if 0.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub counting: u64,
 }
+
+fn is_zero(value: &u64) -> bool {
+    *value == 0
+}
+
+/// Up to 0.30 (0), a forked Codex session brought its parent's whole total along.
+const CODEX_COUNTING: u64 = 1;
 
 impl Default for DayStats {
     fn default() -> Self {
@@ -89,6 +102,7 @@ impl Default for DayStats {
             messages: 0,
             models: BTreeMap::new(),
             hours: vec![0; 24],
+            counting: 0,
         }
     }
 }
@@ -112,6 +126,7 @@ struct FullDay {
     messages: u64,
     models: BTreeMap<String, u64>,
     hours: Vec<u64>,
+    counting: u64,
 }
 
 impl From<StoredDay> for DayStats {
@@ -127,6 +142,7 @@ impl From<StoredDay> for DayStats {
                 messages: day.messages,
                 models: day.models,
                 hours: if day.hours.len() == 24 { day.hours } else { vec![0; 24] },
+                counting: day.counting,
             },
         }
     }
@@ -153,6 +169,29 @@ impl DayStats {
             messages: self.messages.max(other.messages),
             models,
             hours: self.hours.iter().zip(&other.hours).map(|(a, b)| *a.max(b)).collect(),
+            counting: self.counting.max(other.counting),
+        }
+    }
+
+    /// Takes back what `naive` counted too much. Whatever else the day holds, such as
+    /// sessions deleted since, stays. Nothing here may be less than in `naive`.
+    fn recounted(&self, naive: &DayStats, right: &DayStats) -> DayStats {
+        let fix = |saved: u64, naive: u64, right: u64| (saved + right).saturating_sub(naive);
+        let of = |models: &BTreeMap<String, u64>, model: &str| models.get(model).copied().unwrap_or(0);
+        let names: std::collections::BTreeSet<&String> = self.models.keys().chain(right.models.keys()).collect();
+        DayStats {
+            tokens: fix(self.tokens, naive.tokens, right.tokens),
+            input: fix(self.input, naive.input, right.input),
+            output: fix(self.output, naive.output, right.output),
+            cache_write: fix(self.cache_write, naive.cache_write, right.cache_write),
+            cache_read: fix(self.cache_read, naive.cache_read, right.cache_read),
+            messages: fix(self.messages, naive.messages, right.messages),
+            models: names.into_iter()
+                .map(|name| (name.clone(), fix(of(&self.models, name), of(&naive.models, name), of(&right.models, name))))
+                .filter(|(_, tokens)| *tokens > 0)
+                .collect(),
+            hours: (0..24).map(|hour| fix(self.hours[hour], naive.hours[hour], right.hours[hour])).collect(),
+            counting: self.counting,
         }
     }
 
@@ -211,7 +250,7 @@ pub struct ActivityReader {
 #[derive(Default)]
 struct Cache {
     claude: HashMap<PathBuf, Cached<HashMap<String, Event>>>,
-    codex: HashMap<PathBuf, Cached<Days>>,
+    codex: HashMap<PathBuf, Cached<CodexFile>>,
 }
 
 struct Cached<T> {
@@ -286,7 +325,10 @@ impl ActivityReader {
         let mut cache = self.cache.lock().unwrap_or_else(|p| p.into_inner());
         let mut history = self.load_history().unwrap_or_default();
         for &service in services {
-            let since = history.get(service.id()).and_then(|days| days.keys().next_back()).and_then(|day| start_of_day(day, tz));
+            let since = history.get(service.id())
+                .filter(|days| service != Service::Codex || !needs_recount(days))
+                .and_then(|days| days.keys().next_back())
+                .and_then(|day| start_of_day(day, tz));
             self.scan_into(&mut history, &mut cache, service, since, tz, active);
         }
         active().then_some(history)
@@ -296,26 +338,16 @@ impl ActivityReader {
         &self, history: &mut BTreeMap<String, Days>, cache: &mut Cache, service: Service,
         since: Option<SystemTime>, tz: &Tz, active: &dyn Fn() -> bool,
     ) {
-        let scanned = match service {
-            Service::Claude => scan_claude(cache, &self.claude_projects, since, tz, active),
-            Service::Codex => scan_codex(cache, &self.codex_dirs, since, tz, active),
-            // No local logs: DeepSeek is called by whatever tool holds the key.
-            _ => return,
-        };
+        // No local logs elsewhere: DeepSeek, for one, is called by whatever tool holds the key.
+        if !matches!(service, Service::Claude | Service::Codex) { return; }
         let saved = history.entry(service.id().to_string()).or_default();
-        if service == Service::Codex {
-            for (key, day) in &scanned {
-                if let Some(old) = saved.get_mut(key) {
-                    if day.tokens >= old.tokens && day.cache_write > old.cache_write {
-                        old.input = day.input;
-                        old.output = day.output;
-                        old.cache_read = day.cache_read;
-                        old.cache_write = day.cache_write;
-                    }
-                }
+        match service {
+            Service::Claude => merge(saved, &scan_claude(cache, &self.claude_projects, since, tz, active)),
+            _ => {
+                let scanned = scan_codex(cache, &self.codex_dirs, needs_recount(saved), since, tz, active);
+                merge_codex(saved, &scanned);
             }
         }
-        merge(saved, &scanned);
     }
 
     fn load_history(&self) -> Option<BTreeMap<String, Days>> {
@@ -348,6 +380,33 @@ fn day_and_hour<Tz: TimeZone>(timestamp: &str, tz: &Tz) -> Option<(String, u32)>
     Some((local.date_naive().format("%Y-%m-%d").to_string(), local.hour()))
 }
 
+/// Some days were saved by a version that counted forked sessions twice.
+fn needs_recount(saved: &Days) -> bool {
+    saved.values().any(|day| day.counting < CODEX_COUNTING)
+}
+
+fn merge_codex(saved: &mut Days, scanned: &CodexFile) {
+    for (key, day) in saved.iter_mut().filter(|(_, day)| day.counting < CODEX_COUNTING) {
+        if let Some(naive) = scanned.naive.as_ref().and_then(|days| days.get(key)) {
+            // First what that version would save today. Its own predecessors, in turn, took
+            // cache writes for input.
+            let mut before = day.merged(naive);
+            if naive.tokens >= day.tokens && naive.cache_write > day.cache_write {
+                (before.input, before.output) = (naive.input, naive.output);
+                (before.cache_read, before.cache_write) = (naive.cache_read, naive.cache_write);
+            }
+            *day = before.recounted(naive, scanned.days.get(key).unwrap_or(&DayStats::default()));
+        }
+        day.counting = CODEX_COUNTING;
+    }
+    // Days that held nothing but a copy.
+    saved.retain(|_, day| day.is_active());
+    merge(saved, &scanned.days);
+    for key in scanned.days.keys() {
+        if let Some(day) = saved.get_mut(key) { day.counting = CODEX_COUNTING; }
+    }
+}
+
 /// When a "2026-10-16" day begins. The hour is taken from the first one that exists, for
 /// time zones that change the clock at midnight.
 fn start_of_day<Tz: TimeZone>(day: &str, tz: &Tz) -> Option<SystemTime> {
@@ -358,7 +417,7 @@ fn start_of_day<Tz: TimeZone>(day: &str, tz: &Tz) -> Option<SystemTime> {
 // MARK: - Claude Code
 
 fn scan_claude<Tz: TimeZone>(cache: &mut Cache, root: &Path, since: Option<SystemTime>, tz: &Tz, active: &dyn Fn() -> bool) -> Days {
-    refresh(&mut cache.claude, jsonl_files(root, |_| true, since, active), active, |data| read_claude(data, tz, active));
+    refresh(&mut cache.claude, log_files(root, |path| path.extension().is_some_and(|e| e == "jsonl"), since, active), active, |data| read_claude(data, tz, active));
     let mut events: HashMap<&str, &Event> = HashMap::new();
     for file in cache.claude.values() {
         for (id, event) in &file.value {
@@ -432,61 +491,170 @@ fn is_prompt(object: &Value, message: &Value) -> bool {
 
 // MARK: - Codex
 
-fn scan_codex<Tz: TimeZone>(cache: &mut Cache, dirs: &[PathBuf], since: Option<SystemTime>, tz: &Tz, active: &dyn Fn() -> bool) -> Days {
-    let files = dirs
-        .iter()
-        .flat_map(|dir| {
-            jsonl_files(dir, |path| path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("rollout-")), since, active)
-        })
-        .collect();
-    refresh(&mut cache.codex, files, active, |data| read_codex(data, tz, active));
-    let mut days = Days::new();
-    for file in cache.codex.values() {
-        for (key, day) in &file.value {
-            days.entry(key.clone()).or_default().sum(day);
-        }
-    }
-    days
+/// What one session's log holds, or all of them together.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CodexFile {
+    pub days: Days,
+    /// The same log counted like up to 0.30, to find out by how much a saved day is off.
+    pub naive: Option<Days>,
 }
 
-/// One rollout is one session. Tokens are the growth of its running total by the day
-/// of each `token_count` event; repeated events with the same total add nothing.
+fn scan_codex<Tz: TimeZone>(
+    cache: &mut Cache, dirs: &[PathBuf], recount: bool, since: Option<SystemTime>, tz: &Tz, active: &dyn Fn() -> bool,
+) -> CodexFile {
+    let is_rollout = |path: &Path| {
+        path.file_name().and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with("rollout-") && (n.ends_with(".jsonl") || n.ends_with(".jsonl.zst")))
+    };
+    let mut files: Vec<FileInfo> = dirs.iter().flat_map(|dir| log_files(dir, is_rollout, since, active)).collect();
+    // Codex swaps the plain log for the compressed one; for a moment there are both.
+    let plain: std::collections::HashSet<PathBuf> = files.iter().filter(|f| !is_compressed(&f.path)).map(|f| f.path.clone()).collect();
+    files.retain(|file| !is_compressed(&file.path) || !plain.contains(&file.path.with_extension("")));
+
+    if recount {
+        cache.codex.retain(|_, file| file.value.naive.is_some());
+    }
+    refresh(&mut cache.codex, files, active, |data| read_codex(data, recount, tz, active));
+    let mut all = CodexFile { days: Days::new(), naive: recount.then(Days::new) };
+    let add = |sum: &mut Days, days: &Days| {
+        for (key, day) in days {
+            sum.entry(key.clone()).or_default().sum(day);
+        }
+    };
+    for file in cache.codex.values() {
+        add(&mut all.days, &file.value.days);
+        if let (Some(sum), Some(days)) = (all.naive.as_mut(), file.value.naive.as_ref()) { add(sum, days); }
+    }
+    all
+}
+
+/// The days of one session's log.
 pub fn codex_days<Tz: TimeZone>(data: &[u8], tz: &Tz) -> Days {
-    read_codex(data, tz, &|| true).unwrap_or_default()
+    read_codex(data, false, tz, &|| true).unwrap_or_default().days
 }
 
 fn message_key(role: &str, text: &str) -> [u8; 32] {
     Sha256::new().chain_update(role.as_bytes()).chain_update(text.as_bytes()).finalize().into()
 }
 
-fn read_codex<Tz: TimeZone>(data: impl BufRead, tz: &Tz, active: &dyn Fn() -> bool) -> io::Result<Days> {
-    let mut days = Days::new();
-    let mut previous = TokenUsage::default();
-    let mut model: Option<String> = None;
-    let mut modern_counts: HashMap<[u8; 32], usize> = HashMap::new();
-    let mut legacy_messages: Vec<(Event, Option<[u8; 32]>)> = Vec::new();
-    let mut item_ids = std::collections::HashSet::new();
+fn read_codex<Tz: TimeZone>(data: impl BufRead, naive: bool, tz: &Tz, active: &dyn Fn() -> bool) -> io::Result<CodexFile> {
+    let mut counter = CodexCounter::default();
+    let mut old = naive.then(|| CodexCounter { naive: true, ..CodexCounter::default() });
     for_each_line(data, active, b"\"payload\"", |object| {
+        counter.read(object, tz);
+        if let Some(old) = &mut old { old.read(object, tz); }
+    })?;
+    Ok(CodexFile { days: counter.finish(), naive: old.map(CodexCounter::finish) })
+}
+
+/// Older Codex versions do not mark where a copied log ends. They write the copy in one go
+/// when the fork starts, and stamp every line with that time.
+const COPY_SECONDS: i64 = 10;
+
+/// Counts one session's log, line by line.
+#[derive(Default)]
+struct CodexCounter {
+    /// Like up to 0.30: only running totals, and no regard for forks.
+    naive: bool,
+    days: Days,
+    model: Option<String>,
+    /// From the first header; a copied log brings its own header along.
+    id: Option<String>,
+    /// While the lines are a copy of the parent's log: until when they can be, at most.
+    copied_until: Option<DateTime<Utc>>,
+    /// The last running total. Unknown at the start of a fork, which goes on from its parent's.
+    total: Option<TokenUsage>,
+    /// The growth of the total since is already counted, response by response.
+    recorded: bool,
+    modern_counts: HashMap<[u8; 32], usize>,
+    legacy_messages: Vec<(Event, Option<[u8; 32]>)>,
+    item_ids: std::collections::HashSet<String>,
+}
+
+fn codex_usage(usage: &Value) -> TokenUsage {
+    let count = |key: &str| usage[key].as_u64().unwrap_or(0);
+    let cached = count("cached_input_tokens");
+    let written = count("cache_write_input_tokens");
+    TokenUsage {
+        input: count("input_tokens").saturating_sub(cached).saturating_sub(written),
+        output: count("output_tokens"),
+        cache_write: written,
+        cache_read: cached,
+    }
+}
+
+impl CodexCounter {
+    fn read<Tz: TimeZone>(&mut self, object: &Value, tz: &Tz) {
         let payload = &object["payload"];
-        match object["type"].as_str() {
-            Some("turn_context") => {
-                if let Some(name) = payload["model"].as_str() {
-                    model = Some(name.to_string());
-                }
-                return;
+        let kind = object["type"].as_str();
+        if kind == Some("turn_context") {
+            if let Some(name) = payload["model"].as_str() {
+                self.model = Some(name.to_string());
             }
-            Some("event_msg") => {}
-            _ => return,
+            return;
         }
-        let Some((day, hour)) = object["timestamp"].as_str().and_then(|t| day_and_hour(t, tz)) else { return };
-        let mut event = Event { day, hour, model: model.clone(), usage: TokenUsage::default(), is_message: false };
+        let Some(time) = object["timestamp"].as_str().and_then(parse_flexible) else { return };
+        if self.copied_until.is_some_and(|until| time > until) {
+            self.copied_until = None;
+        }
+        match kind {
+            Some("session_meta") => self.read_header(payload, time),
+            Some("token_usage_record") if !self.naive => self.read_record(payload, time, tz),
+            Some("event_msg") => self.read_event(payload, time, tz),
+            _ => {}
+        }
+    }
+
+    fn event<Tz: TimeZone>(&self, time: DateTime<Utc>, tz: &Tz) -> Event {
+        let local = time.with_timezone(tz);
+        Event {
+            day: local.date_naive().format("%Y-%m-%d").to_string(), hour: local.hour(),
+            model: self.model.clone(), usage: TokenUsage::default(), is_message: false,
+        }
+    }
+
+    fn count(&mut self, event: &Event) {
+        self.days.entry(event.day.clone()).or_default().add(event);
+    }
+
+    fn read_header(&mut self, payload: &Value, time: DateTime<Utc>) {
+        if self.naive || self.id.is_some() { return; }
+        self.id = Some(payload["id"].as_str().unwrap_or_default().to_string());
+        let is_fork = payload["forked_from_id"].is_string();
+        // With a base, the parent's part stays in the parent's log.
+        let has_base = payload["history_base"].is_object();
+        if is_fork && !has_base {
+            self.copied_until = Some(time + Duration::seconds(COPY_SECONDS));
+        }
+        if !is_fork && !has_base {
+            self.total = Some(TokenUsage::default());
+        }
+    }
+
+    /// One response, written just before the running total that includes it. Some requests,
+    /// like those that compact the context, only appear here.
+    fn read_record<Tz: TimeZone>(&mut self, payload: &Value, time: DateTime<Utc>, tz: &Tz) {
+        self.recorded = true;
+        let owner = payload["thread_id"].as_str();
+        if self.copied_until.is_some() || owner.is_some() && owner != self.id.as_deref() { return; }
+        let mut event = self.event(time, tz);
+        event.usage = codex_usage(&payload["usage"]);
+        if let Some(model) = payload["model"].as_str() { event.model = Some(model.to_string()); }
+        if event.usage.total() > 0 { self.count(&event); }
+    }
+
+    fn read_event<Tz: TimeZone>(&mut self, payload: &Value, time: DateTime<Utc>, tz: &Tz) {
         match payload["type"].as_str() {
+            // A fork's own settings follow right after the copy.
+            Some("thread_settings_applied") => {
+                if self.id.is_some() && payload["thread_id"].as_str() == self.id.as_deref() { self.copied_until = None; }
+            }
+            Some("token_count") => self.read_total(&payload["info"]["total_token_usage"], time, tz),
+            _ if self.copied_until.is_some() => {}
             Some(kind @ ("user_message" | "agent_message")) => {
-                event.is_message = true;
                 let role = if kind == "user_message" { "user" } else { "agent" };
                 let key = payload["message"].as_str().map(|text| message_key(role, text));
-                legacy_messages.push((event, key));
-                return;
+                self.legacy_messages.push((Event { is_message: true, ..self.event(time, tz) }, key));
             }
             Some("item_completed") => {
                 let item = &payload["item"];
@@ -496,48 +664,39 @@ fn read_codex<Tz: TimeZone>(data: impl BufRead, tz: &Tz, active: &dyn Fn() -> bo
                     _ => return,
                 };
                 if let Some(id) = item["id"].as_str() {
-                    if !item_ids.insert(id.to_string()) { return; }
+                    if !self.item_ids.insert(id.to_string()) { return; }
                 }
-                event.is_message = true;
                 let text: String = item["content"].as_array().into_iter().flatten()
                     .filter_map(|part| part["text"].as_str()).collect();
-                let key = (!text.is_empty()).then(|| message_key(role, &text));
-                days.entry(event.day.clone()).or_default().add(&event);
-                if let Some(key) = key { *modern_counts.entry(key).or_default() += 1; }
-                return;
+                self.count(&Event { is_message: true, ..self.event(time, tz) });
+                if !text.is_empty() { *self.modern_counts.entry(message_key(role, &text)).or_default() += 1; }
             }
-            Some("token_count") => {
-                let usage = &payload["info"]["total_token_usage"];
-                if !usage.is_object() {
-                    return;
-                }
-                let count = |key: &str| usage[key].as_u64().unwrap_or(0);
-                let cached = count("cached_input_tokens");
-                let written = count("cache_write_input_tokens");
-                let total = TokenUsage {
-                    input: count("input_tokens").saturating_sub(cached).saturating_sub(written),
-                    output: count("output_tokens"),
-                    cache_write: written,
-                    cache_read: cached,
-                };
-                // A smaller total means the count started over.
-                event.usage = if total.total() >= previous.total() { total.minus(&previous) } else { total };
-                previous = total;
-                if event.usage.total() == 0 {
-                    return;
-                }
-            }
-            _ => return,
+            _ => {}
         }
-        days.entry(event.day.clone()).or_default().add(&event);
-    })?;
-    // Match old and new representations one occurrence at a time.
-    for (event, key) in legacy_messages {
-        let duplicate = key.and_then(|key| modern_counts.get_mut(&key))
-            .is_some_and(|count| { if *count > 0 { *count -= 1; true } else { false } });
-        if !duplicate { days.entry(event.day.clone()).or_default().add(&event); }
     }
-    Ok(days)
+
+    fn read_total<Tz: TimeZone>(&mut self, usage: &Value, time: DateTime<Utc>, tz: &Tz) {
+        if !usage.is_object() { return; }
+        let total = codex_usage(usage);
+        // Logs without a header are read as if nothing came before them.
+        let known = self.total.or((self.naive || self.id.is_none()).then(TokenUsage::default));
+        let recorded = std::mem::take(&mut self.recorded);
+        self.total = Some(total);
+        let Some(previous) = known.filter(|_| !recorded && self.copied_until.is_none()) else { return };
+        // A smaller total means the count started over.
+        let usage = if total.total() >= previous.total() { total.minus(&previous) } else { total };
+        if usage.total() > 0 { self.count(&Event { usage, ..self.event(time, tz) }); }
+    }
+
+    fn finish(mut self) -> Days {
+        // Match old and new representations one occurrence at a time.
+        for (event, key) in std::mem::take(&mut self.legacy_messages) {
+            let duplicate = key.and_then(|key| self.modern_counts.get_mut(&key))
+                .is_some_and(|count| { if *count > 0 { *count -= 1; true } else { false } });
+            if !duplicate { self.count(&event); }
+        }
+        self.days
+    }
 }
 
 // MARK: - Files
@@ -548,7 +707,7 @@ struct FileInfo {
     modified: Option<SystemTime>,
 }
 
-fn jsonl_files(root: &Path, include: impl Fn(&Path) -> bool + Copy, since: Option<SystemTime>, active: &dyn Fn() -> bool) -> Vec<FileInfo> {
+fn log_files(root: &Path, include: impl Fn(&Path) -> bool + Copy, since: Option<SystemTime>, active: &dyn Fn() -> bool) -> Vec<FileInfo> {
     let mut files = Vec::new();
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
@@ -560,7 +719,7 @@ fn jsonl_files(root: &Path, include: impl Fn(&Path) -> bool + Copy, since: Optio
             let Ok(meta) = entry.metadata() else { continue };
             if meta.is_dir() {
                 stack.push(path);
-            } else if meta.is_file() && path.extension().is_some_and(|e| e == "jsonl") && include(&path) {
+            } else if meta.is_file() && include(&path) {
                 let modified = meta.modified().ok();
                 if since.zip(modified).is_some_and(|(since, modified)| modified < since) { continue; }
                 files.push(FileInfo { path, size: meta.len(), modified });
@@ -570,8 +729,19 @@ fn jsonl_files(root: &Path, include: impl Fn(&Path) -> bool + Copy, since: Optio
     files
 }
 
+fn is_compressed(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e == "zst")
+}
+
+fn open_log(path: &Path) -> io::Result<Box<dyn BufRead>> {
+    let file = BufReader::with_capacity(64 * 1024, std::fs::File::open(path)?);
+    if !is_compressed(path) { return Ok(Box::new(file)); }
+    let decoder = ruzstd::decoding::StreamingDecoder::new(file).map_err(io::Error::other)?;
+    Ok(Box::new(BufReader::with_capacity(64 * 1024, decoder)))
+}
+
 /// Keeps cached results of unchanged files, parses the rest and forgets deleted ones.
-fn refresh<T>(cache: &mut HashMap<PathBuf, Cached<T>>, files: Vec<FileInfo>, active: &dyn Fn() -> bool, parse: impl Fn(BufReader<std::fs::File>) -> io::Result<T>) {
+fn refresh<T>(cache: &mut HashMap<PathBuf, Cached<T>>, files: Vec<FileInfo>, active: &dyn Fn() -> bool, parse: impl Fn(Box<dyn BufRead>) -> io::Result<T>) {
     let mut next = HashMap::with_capacity(files.len());
     for file in files {
         if !active() { break; }
@@ -580,7 +750,7 @@ fn refresh<T>(cache: &mut HashMap<PathBuf, Cached<T>>, files: Vec<FileInfo>, act
                 next.insert(file.path, cached);
             }
             _ => {
-                if let Ok(value) = std::fs::File::open(&file.path).and_then(|f| parse(BufReader::with_capacity(64 * 1024, f))) {
+                if let Ok(value) = open_log(&file.path).and_then(&parse) {
                     next.insert(file.path, Cached { size: file.size, modified: file.modified, value });
                 }
             }
@@ -1249,6 +1419,76 @@ mod tests {
         assert_eq!(day.merged(day).cache_write, 40);
     }
 
+
+    /// Made-up logs that the macOS tests read too: both apps must get the same numbers.
+    fn codex_fixtures(home: &Path) {
+        fn copy(from: &Path, to: &Path) {
+            std::fs::create_dir_all(to).unwrap();
+            for entry in std::fs::read_dir(from).unwrap().flatten() {
+                let target = to.join(entry.file_name());
+                if entry.path().is_dir() { copy(&entry.path(), &target) } else { std::fs::copy(entry.path(), target).map(drop).unwrap() }
+            }
+        }
+        copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/codex"), &home.join(".codex"));
+    }
+
+    fn totals(days: &Days) -> Vec<(&str, u64)> {
+        days.iter().map(|(key, day)| (key.as_str(), day.tokens)).collect()
+    }
+
+    #[test]
+    fn codex_forks_do_not_count_their_parents_again() {
+        let home = tempfile::tempdir().unwrap();
+        codex_fixtures(home.path());
+        let history = home.path().join("activity.json");
+        let reader = ActivityReader::new(home.path(), history.clone());
+        let days = &reader.read(&[Service::Codex], &Utc)[&Service::Codex];
+
+        // The 26th: 3,690 in the parent with its compaction, 4,010 in a fork that points at
+        // it, 120 in a subagent. The 27th: 330 and 500 in copied forks.
+        assert_eq!(totals(days), [("2026-12-20", 1_000), ("2026-12-26", 7_820), ("2026-12-27", 830)]);
+        let day = &days["2026-12-26"];
+        assert_eq!((day.input, day.cache_read, day.cache_write, day.output), (1_900, 5_600, 100, 220));
+        assert_eq!(day.models, [("gpt-6-sol".to_string(), 7_700), ("gpt-6-terra".to_string(), 120)].into());
+        assert_eq!((day.messages, day.hours[9], day.hours[11]), (4, 2, 2), "the copied message is the parent's");
+        assert_eq!(days["2026-12-27"].messages, 1);
+        assert_eq!(days["2026-12-20"].models, [("gpt-5.5".to_string(), 1_000)].into());
+        assert!(std::fs::read_to_string(&history).unwrap().contains(r#""counting":1"#));
+
+        // Until Codex has removed the plain log, there are two of the same session.
+        let archive = home.path().join(".codex/archived_sessions");
+        let plain = archive.join("rollout-2026-12-20T07-00-00-compressed.jsonl");
+        std::fs::write(&plain, std::io::read_to_string(open_log(&plain.with_extension("jsonl.zst")).unwrap()).unwrap()).unwrap();
+        std::fs::write(archive.join("rollout-damaged.jsonl.zst"), b"not zstd").unwrap();
+        let fresh = ActivityReader::new(home.path(), home.path().join("other.json"));
+        assert_eq!(totals(&fresh.read(&[Service::Codex], &Utc)[&Service::Codex]), totals(days));
+    }
+
+    #[test]
+    fn codex_days_saved_with_the_old_counting_are_corrected_once() {
+        let home = tempfile::tempdir().unwrap();
+        codex_fixtures(home.path());
+        let history = home.path().join("activity.json");
+        // Up to 0.30 these logs gave 13,580 and 7,130. A session deleted since had 1,000 more,
+        // and nothing is left of the 1st. The 28th held nothing but a copy.
+        std::fs::write(&history, r#"{"codex":{"2026-12-01":42,"2026-12-26":14580,"2026-12-27":{"tokens":7130,"input":6000,"models":{"gpt-6-sol":7130}}}}"#).unwrap();
+        let expected = [("2026-12-01", 42), ("2026-12-20", 1_000), ("2026-12-26", 8_820), ("2026-12-27", 830)];
+
+        let reader = ActivityReader::new(home.path(), history.clone());
+        let viewer = reader.read_only(&[Service::Codex], &Utc, &|| true).unwrap();
+        assert_eq!(totals(&viewer["codex"]), expected);
+        assert!(!std::fs::read_to_string(&history).unwrap().contains("counting"), "a viewer leaves the file alone");
+
+        let days = &reader.read(&[Service::Codex], &Utc)[&Service::Codex];
+        assert_eq!(totals(days), expected);
+        assert_eq!(days["2026-12-27"].models, [("gpt-6-sol".to_string(), 830)].into());
+
+        // From here on days are only raised again, also when their logs are gone.
+        std::fs::remove_dir_all(home.path().join(".codex")).unwrap();
+        for reader in [&reader, &ActivityReader::new(home.path(), history.clone())] {
+            assert_eq!(totals(&reader.read(&[Service::Codex], &Utc)[&Service::Codex]), expected);
+        }
+    }
 
     #[test]
     fn oversized_and_partial_lines_do_not_poison_later_events() {

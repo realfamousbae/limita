@@ -15,6 +15,18 @@ The Windows app bundles the same font and license in `windows/app/public/fonts/`
 
 The font is used unmodified and is not sold separately; Limita's own code is MIT-licensed.
 
+## Zstandard
+
+The macOS app decodes Codex's compressed logs with [Zstandard](https://github.com/facebook/zstd)
+1.5.7, © Meta Platforms, Inc. and affiliates, under the BSD license. The license ships inside the
+app (`Limita.app/Contents/Resources/LICENSE-zstd.txt`) and is in this repository at
+[`macos/Packages/CZstd/LICENSE-zstd.txt`](macos/Packages/CZstd/LICENSE-zstd.txt).
+
+## The `limita` command
+
+[`cli/THIRD_PARTY_NOTICES.md`](cli/THIRD_PARTY_NOTICES.md) lists its Rust packages. It ships with
+both apps.
+
 ## Service logos
 
 The Claude, Codex and DeepSeek logos shown next to each service are trademarks of

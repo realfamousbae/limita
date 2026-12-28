@@ -188,7 +188,11 @@ final class GitTests: XCTestCase {
         XCTAssertFalse(store.isLoaded, "the panel's own refresh still needs the panel")
 
         store.keepHistory([.codex])
+        // Opened while that is under way: the panel gets its own, complete scan after it.
+        store.isExpanded = true
+        store.refresh([.codex])
         for _ in 0..<500 where !store.isLoaded { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(store.isLoaded)
         XCTAssertTrue(FileManager.default.fileExists(atPath: history.path))
 
         try FileManager.default.removeItem(at: history)

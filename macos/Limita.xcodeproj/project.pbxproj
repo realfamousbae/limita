@@ -14,6 +14,7 @@
 		17CE4507AA53914460DD3F57 /* GlobalHotKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FF86EB399F4E61DA9966D19 /* GlobalHotKey.swift */; };
 		198D43F3F9A2905D654DFD2C /* MiniPillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4EF6C8CCC714A70DC1BA4B0 /* MiniPillView.swift */; };
 		1ECB8764D7AD21C120CB9330 /* LimitaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFEC67C0B6E1EDDF35098A9A /* LimitaTests.swift */; };
+		229CD2F45027FA7E079AFE1A /* CZstd in Frameworks */ = {isa = PBXBuildFile; productRef = 294871B5561252D4B988EF4B /* CZstd */; };
 		25A7D14A1E6C53F4B4D69E92 /* DateParsing.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE4D46FD1D7B60B7CE213162 /* DateParsing.swift */; };
 		290391FAED86D5EA2F2FCA41 /* ProviderClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5DF049511EA59B1DD214FB1 /* ProviderClient.swift */; };
 		2B6E424FDA30FB3EA1FD8731 /* ClaudeStatusLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D265E71959CEAE29EED96271 /* ClaudeStatusLine.swift */; };
@@ -44,6 +45,7 @@
 		A49CD5F94660A7BD2962BC5F /* GitSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57494DFC796BE4A62C3E7E55 /* GitSection.swift */; };
 		AF46712E64C6C22BFF5FF4A9 /* ActivityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C499975CDEDC0FE2BA7B5AB /* ActivityStore.swift */; };
 		BAC747EEA9CBBB26B49438AD /* ActivityGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A5DF05A81A9A4696930DFF7 /* ActivityGrid.swift */; };
+		BC9D05BD147CF1C3694B9C1C /* LICENSE-zstd.txt in Resources */ = {isa = PBXBuildFile; fileRef = E667FEAE27FEAB236F3B4736 /* LICENSE-zstd.txt */; };
 		C0E87B7D549C94F8610649EE /* ExpandedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AEC302EB596BCC32079CE7A /* ExpandedView.swift */; };
 		C52279ABD99B4FE0D06EBA47 /* ClaudeLiveClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = E92BA3B28C2A304530DD3B4F /* ClaudeLiveClient.swift */; };
 		C93CA9E9360F694DA3238374 /* HolidaySeason.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F0E5DB10D67268C5D6556BE /* HolidaySeason.swift */; };
@@ -116,9 +118,11 @@
 		DADC5EAEDBA151AA15A121E9 /* ClaudeLimitsReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeLimitsReader.swift; sourceTree = "<group>"; };
 		DC4594B9BA5DC82DDAE23517 /* LimitsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LimitsStore.swift; sourceTree = "<group>"; };
 		DFEC67C0B6E1EDDF35098A9A /* LimitaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LimitaTests.swift; sourceTree = "<group>"; };
+		E149622C7AE20612D70BC5B2 /* CZstd */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CZstd; path = Packages/CZstd; sourceTree = SOURCE_ROOT; };
 		E4EF6C8CCC714A70DC1BA4B0 /* MiniPillView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPillView.swift; sourceTree = "<group>"; };
 		E5DF049511EA59B1DD214FB1 /* ProviderClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderClient.swift; sourceTree = "<group>"; };
 		E6295DA81A65D70795B72DA9 /* CodexLimitsReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexLimitsReader.swift; sourceTree = "<group>"; };
+		E667FEAE27FEAB236F3B4736 /* LICENSE-zstd.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSE-zstd.txt"; sourceTree = "<group>"; };
 		E92BA3B28C2A304530DD3B4F /* ClaudeLiveClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeLiveClient.swift; sourceTree = "<group>"; };
 		EE4D46FD1D7B60B7CE213162 /* DateParsing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateParsing.swift; sourceTree = "<group>"; };
 		F17056D8730C101CB2795C3D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -126,6 +130,17 @@
 		FB855E0A3AA6159DF89C1FB3 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		FE59703CA2833AFEF473FA2F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		3F0189676BBC0CC7543C4874 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				229CD2F45027FA7E079AFE1A /* CZstd in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		03D9EFC499B66064BF741A99 /* Products */ = {
@@ -135,6 +150,15 @@
 				A80FCA4381FCE7D920A56645 /* LimitaTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		28718D84430515A3CFD1DF26 /* CZstd */ = {
+			isa = PBXGroup;
+			children = (
+				E667FEAE27FEAB236F3B4736 /* LICENSE-zstd.txt */,
+			);
+			name = CZstd;
+			path = Packages/CZstd;
 			sourceTree = "<group>";
 		};
 		2E5BE84BD99B5020ABC5EDED /* App */ = {
@@ -204,8 +228,10 @@
 		806CBFA75D75C9FDB326240C = {
 			isa = PBXGroup;
 			children = (
+				28718D84430515A3CFD1DF26 /* CZstd */,
 				F252A1D915E5AACE86783687 /* Limita */,
 				4CB52F06EA96651D6EB86BF6 /* LimitaTests */,
+				ECE172343FEC9EE895004E08 /* Packages */,
 				03D9EFC499B66064BF741A99 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -248,6 +274,14 @@
 			path = Fonts;
 			sourceTree = "<group>";
 		};
+		ECE172343FEC9EE895004E08 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				E149622C7AE20612D70BC5B2 /* CZstd */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
 		F252A1D915E5AACE86783687 /* Limita */ = {
 			isa = PBXGroup;
 			children = (
@@ -270,6 +304,7 @@
 			buildPhases = (
 				3508059F6D1296A937C7D4C7 /* Sources */,
 				A60195356CD66B40E9D1C642 /* Resources */,
+				3F0189676BBC0CC7543C4874 /* Frameworks */,
 				A8AA1EDCB5F6AD8FCBB1721E /* Build the limita command */,
 			);
 			buildRules = (
@@ -278,6 +313,7 @@
 			);
 			name = Limita;
 			packageProductDependencies = (
+				294871B5561252D4B988EF4B /* CZstd */,
 			);
 			productName = Limita;
 			productReference = 1EDD6F89AE8BABCC152E6C77 /* Limita.app */;
@@ -324,6 +360,9 @@
 			);
 			mainGroup = 806CBFA75D75C9FDB326240C;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				6B84C30E2F9F198D9442C5EA /* XCLocalSwiftPackageReference "Packages/CZstd" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 03D9EFC499B66064BF741A99 /* Products */;
 			projectDirPath = "";
@@ -342,6 +381,7 @@
 			files = (
 				8AB2ABAC99330343E63C1C01 /* Assets.xcassets in Resources */,
 				0F6140F276439F54E5A82FCB /* JetBrainsMonoNerdFontMono-Regular.ttf in Resources */,
+				BC9D05BD147CF1C3694B9C1C /* LICENSE-zstd.txt in Resources */,
 				9D48F030088BAAA022768269 /* OFL.txt in Resources */,
 				F60759552ED111810A78574A /* prime-time.webp in Resources */,
 			);
@@ -671,6 +711,20 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		6B84C30E2F9F198D9442C5EA /* XCLocalSwiftPackageReference "Packages/CZstd" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/CZstd;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		294871B5561252D4B988EF4B /* CZstd */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CZstd;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = C77BB9E840AEF78F0366A8DB /* Project object */;
 }

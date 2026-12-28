@@ -46,7 +46,10 @@ final class ActivityStore {
     @ObservationIgnored private let reader: ActivityReader
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var lastScan: Date?
+    @ObservationIgnored private var lastKept: Date?
     @ObservationIgnored private var isScanning = false
+    /// What the panel asked for while the history was being kept.
+    @ObservationIgnored private var waiting: [Service]?
     @ObservationIgnored private var widths: [Service: Int] = [:]
 
     func setGraphWidth(_ width: CGFloat, for service: Service) {
@@ -73,14 +76,28 @@ final class ActivityStore {
         scan(services, ifOlderThan: maxAge)
     }
 
-    /// Saves the days to the history even if the panel is never opened.
+    /// Saves the days to the history even if the panel is never opened. Reads only what is
+    /// new, so nothing is shown from it: the panel also needs the tokens by folder.
     func keepHistory(_ services: [Service]) {
-        scan(services, ifOlderThan: Self.historyInterval)
+        guard !isScanning, !services.isEmpty else { return }
+        let last = [lastScan, lastKept].compactMap { $0 }.max()
+        if let last, Date().timeIntervalSince(last) < Self.historyInterval { return }
+        isScanning = true
+        let reader = reader
+        Task {
+            await Task.detached(priority: .utility) { _ = reader.scan(services, recentOnly: true) }.value
+            lastKept = Date()
+            isScanning = false
+            // The panel was opened meanwhile.
+            if let services = waiting { refresh(services) }
+        }
     }
 
     private func scan(_ services: [Service], ifOlderThan maxAge: TimeInterval) {
-        guard !isScanning, !services.isEmpty else { return }
+        guard !services.isEmpty else { return }
         if let lastScan, Date().timeIntervalSince(lastScan) < maxAge { return }
+        guard !isScanning else { waiting = services; return }
+        waiting = nil
         isScanning = true
         let reader = reader
         Task {
@@ -92,6 +109,7 @@ final class ActivityStore {
             directories = result.directories
             lastScan = Date()
             isScanning = false
+            waiting = nil
             rebuild()
             onScanned?()
         }

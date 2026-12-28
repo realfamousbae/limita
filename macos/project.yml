@@ -15,12 +15,20 @@ settings:
       ENABLE_CODE_COVERAGE: NO
       CLANG_COVERAGE_MAPPING: NO
 
+packages:
+  CZstd:
+    path: Packages/CZstd
+
 targets:
   Limita:
     type: application
     platform: macOS
     sources:
       - Limita
+      - path: Packages/CZstd/LICENSE-zstd.txt
+        buildPhase: resources
+    dependencies:
+      - package: CZstd
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.limita.app

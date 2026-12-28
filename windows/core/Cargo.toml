@@ -14,6 +14,8 @@ ureq = { version = "2", default-features = false, features = ["native-tls"] }
 native-tls = "0.2"
 tempfile = "3"
 sha2 = "0.10"
+# Codex compresses its older logs. Decodes only, in Rust, so Windows needs no C compiler.
+ruzstd = "0.9"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [
