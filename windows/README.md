@@ -66,6 +66,13 @@ the tray icon from the dashboard and the iTerm2 integration.
 | Notifications | limit resets and a low or exhausted DeepSeek balance come as Windows notifications, whose activation opens the running dashboard |
 | Codex CLI | an npm install (`%APPDATA%\npm\codex.cmd`) is started through its native `codex.exe`; the process tree is killed if it hangs |
 
+## The two console programs
+
+`cli\limita.exe` in the install folder is the [`limita` command](../README.md#limita-in-the-terminal). It has a folder
+of its own because the app is `limita.exe` too. The installer adds that folder to your `PATH` and
+**Limita CLI** to the Start menu; uninstalling removes both and leaves your recap settings in
+`%LOCALAPPDATA%\Limita CLI`. To remove those, choose **Erase application data…** in `limita` first.
+
 ## Checking a machine
 
 `limita-cli.exe` sits next to `Limita.exe` in the install folder
@@ -111,13 +118,14 @@ cover an offscreen WebView2 benchmark and a separate idle measurement.
 ```text
 windows/
 ├── core/   limita-core: sources, store and view model — all logic, no UI, tested anywhere
-├── cli/    limita-cli: status-line capture, --dump, --remove-hook
+├── cli/    limita-cli: status-line capture, --dump, --remove-hook (the `limita` command is in ../cli)
 └── app/    Tauri app: src-tauri/ (tray, panel, hover pill, Settings window, shortcuts)
             and src/ (the webview UI: main.ts for the panel, settings.ts for Settings)
 ```
 
 The webview only renders what `core/src/view.rs` produces, so wording, thresholds and
-formatting are unit-tested in Rust. `npm run sidecar` builds `limita-cli` into
-`app/src-tauri/binaries/`, where the installer picks it up.
+formatting are unit-tested in Rust. `npm run sidecar` builds `limita-cli`, and on
+Windows the `limita` command from `../cli`, into `app/src-tauri/binaries/`, where the installer
+picks them up. The command needs Perl and a C compiler for its bundled OpenSSL and SQLCipher.
 
 CI (`.github/workflows/windows.yml`) checks versions, runs Rust, provider and UI tests and checks an NSIS upgrade on a hosted Windows runner.

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "binaries/cli/limita.exe": "cli/limita.exe",
+      "../../../cli/THIRD_PARTY_NOTICES.md": "cli/THIRD_PARTY_NOTICES.md"
+    },
+    "windows": {
+      "nsis": {
+        "installerHooks": "installer-hooks.nsh"
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ mod keys;
 mod menu;
 mod model;
 mod patch;
+mod search_path;
 mod stats;
 mod tokens;
 mod ui;
@@ -61,6 +62,13 @@ fn parse_options() -> Option<Options> {
 fn main() -> io::Result<ExitCode> {
     if std::env::args_os().skip(1).eq(["export", "--json"]) {
         return Ok(export::run());
+    }
+
+    if std::env::args_os().skip(1).eq(["path", "add"]) {
+        return Ok(search_path::run(true));
+    }
+    if std::env::args_os().skip(1).eq(["path", "remove"]) {
+        return Ok(search_path::run(false));
     }
 
     let Some(options) = parse_options() else {
