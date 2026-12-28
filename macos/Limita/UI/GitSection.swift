@@ -188,9 +188,9 @@ struct GitSection: View {
             Text(note).caption().lineLimit(3).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button {
-                store.git.openInTerminal()
+                store.terminal.open()
             } label: {
-                Text("OPEN IN TERMINAL")
+                Text(store.terminal.title.uppercased())
                     .font(.app(DashboardStyle.captionSize))
                     .tracking(DashboardStyle.captionTracking)
                     .foregroundStyle(DashboardStyle.caption)
@@ -202,6 +202,7 @@ struct GitSection: View {
             }
             .buttonStyle(DashboardButtonStyle())
             .disabled(store.git.problem == .notInstalled)
+            .onAppear { store.terminal.reload() }
         }
     }
 

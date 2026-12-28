@@ -77,15 +77,7 @@ struct ExpandedView: View {
         .frame(maxWidth: .infinity)
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(.white)
-        .background {
-            let shape = RoundedRectangle(cornerRadius: DashboardStyle.cornerRadius, style: .continuous)
-            shape.fill(Color.black)
-            if store.showsHolidayDecor { Snowfall().clipShape(shape) }
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: DashboardStyle.cornerRadius, style: .continuous)
-                .stroke(Color.white.opacity(0.06), lineWidth: 1)
-        }
+        .dashboardSurface(isSnowing: store.showsHolidayDecor)
         // Lies on the outside of the top edge; the panel keeps room for it above the dashboard.
         .overlay(alignment: .top) {
             if store.showsHolidayDecor {
@@ -258,13 +250,13 @@ struct ExpandedView: View {
     static let headerSpacing: CGFloat = 9
     static let headerPadding: CGFloat = 18
     static let headerButtonSize: CGFloat = 27
-    private static let appGlyphSize: CGFloat = 28
-    private static let appNameSize: CGFloat = 13
-    private static let appNameTracking: CGFloat = 1.2
+    fileprivate static let appGlyphSize: CGFloat = 28
+    fileprivate static let appNameSize: CGFloat = 13
+    fileprivate static let appNameTracking: CGFloat = 1.2
     private static let appCaption = "AI USAGE MONITOR"
 
-    private static let versionSize: CGFloat = 8
-    private static let versionGap: CGFloat = 5
+    fileprivate static let versionSize: CGFloat = 8
+    fileprivate static let versionGap: CGFloat = 5
     /// "v0.6.0" next to the app name, so a screenshot tells which version it is. Empty
     /// when the bundle has no version (e.g. `swift test`).
     static let versionText: String = {
@@ -304,31 +296,7 @@ struct ExpandedView: View {
     /// middle of the panel, whatever the two sides' widths.
     private var header: some View {
         HStack(spacing: Self.headerSpacing) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(Color.white.opacity(0.10))
-                Image("StatusIcon")
-                    .resizable()
-                    .renderingMode(.template)
-                    .frame(width: 16, height: 16)
-            }
-            .frame(width: Self.appGlyphSize, height: Self.appGlyphSize)
-
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(alignment: .firstTextBaseline, spacing: Self.versionGap) {
-                    Text("LIMITA")
-                        .font(.app(Self.appNameSize))
-                        .tracking(Self.appNameTracking)
-                    if !Self.versionText.isEmpty {
-                        Text(Self.versionText)
-                            .font(.app(Self.versionSize))
-                            .tracking(DashboardStyle.captionTracking)
-                            .foregroundStyle(DashboardStyle.faintCaption)
-                    }
-                }
-                Text(Self.appCaption)
-                    .caption()
-            }
+            AppTitle(caption: Self.appCaption)
 
             Spacer(minLength: 0)
 
@@ -1505,22 +1473,9 @@ private struct ConnectPrompt: View {
                         store.connect(service)
                     }
                 } label: {
-                    HStack(spacing: 10) {
+                    DashboardRow(title: "Connect \(service.productName)", symbol: "plus") {
                         ServiceBadge(service: service, size: 26)
-                        Text("Connect \(service.productName)")
-                            .font(.app(DashboardStyle.valueSize))
-                        Spacer(minLength: 0)
-                        Image(systemName: "plus")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.6))
                     }
-                    .padding(.horizontal, 10)
-                    .frame(height: 40)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color.white.opacity(0.07))
-                    )
-                    .contentShape(Rectangle())
                 }
                 .buttonStyle(DashboardButtonStyle())
             }
@@ -1697,6 +1652,81 @@ enum DashboardStyle {
         case .critical: .red
         case nil: .white.opacity(0.32)
         }
+    }
+}
+
+/// The glyph, "LIMITA", its version and a line under them, at the left of a header.
+struct AppTitle: View {
+    let caption: String
+
+    var body: some View {
+        HStack(spacing: ExpandedView.headerSpacing) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(Color.white.opacity(0.10))
+                Image("StatusIcon")
+                    .resizable()
+                    .renderingMode(.template)
+                    .frame(width: 16, height: 16)
+            }
+            .frame(width: ExpandedView.appGlyphSize, height: ExpandedView.appGlyphSize)
+
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(alignment: .firstTextBaseline, spacing: ExpandedView.versionGap) {
+                    Text("LIMITA")
+                        .font(.app(ExpandedView.appNameSize))
+                        .tracking(ExpandedView.appNameTracking)
+                    if !ExpandedView.versionText.isEmpty {
+                        Text(ExpandedView.versionText)
+                            .font(.app(ExpandedView.versionSize))
+                            .tracking(DashboardStyle.captionTracking)
+                            .foregroundStyle(DashboardStyle.faintCaption)
+                    }
+                }
+                Text(caption)
+                    .caption()
+            }
+        }
+    }
+}
+
+/// A choice on the dark surface: icon, title and a symbol for what a click does.
+struct DashboardRow<Icon: View>: View {
+    let title: String
+    let symbol: String
+    var isHighlighted = false
+    @ViewBuilder let icon: Icon
+
+    var body: some View {
+        HStack(spacing: 10) {
+            icon
+            Text(title)
+                .font(.app(DashboardStyle.valueSize))
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Image(systemName: symbol)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(.white.opacity(0.6))
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 40)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.white.opacity(isHighlighted ? 0.16 : 0.07))
+        )
+        .contentShape(Rectangle())
+    }
+}
+
+extension View {
+    /// The black, rounded surface of the dashboard and of windows that go with it.
+    func dashboardSurface(isSnowing: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: DashboardStyle.cornerRadius, style: .continuous)
+        return background {
+            shape.fill(Color.black)
+            if isSnowing { Snowfall().clipShape(shape) }
+        }
+        .overlay { shape.stroke(Color.white.opacity(0.06), lineWidth: 1) }
     }
 }
 

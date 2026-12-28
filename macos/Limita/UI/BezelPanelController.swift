@@ -457,6 +457,13 @@ final class BezelPanelController {
         transition(to: .hidden, animated: animated)
     }
 
+    /// Makes room for another window of Limita, which gets the keyboard instead of the app
+    /// that had it before. A floating dashboard stays where the user put it.
+    func giveWay() {
+        previousApplication = nil
+        if !floating { hide() }
+    }
+
     private func releaseKeyboard(restore: Bool) {
         let target = previousApplication
         previousApplication = nil

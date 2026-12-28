@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 import Observation
 
 /// Commits from the `limita` command. Nothing runs until the user connects Git in Settings, and
@@ -77,11 +77,5 @@ final class GitStore {
                 problem = error as? GitProblem ?? .failed
             }
         }
-    }
-
-    /// Opens `limita` in the app that runs command-line tools, Terminal by default.
-    func openInTerminal() {
-        guard let executable = client.findExecutable() else { return }
-        NSWorkspace.shared.open(executable)
     }
 }

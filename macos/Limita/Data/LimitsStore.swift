@@ -141,6 +141,8 @@ final class LimitsStore {
     let activity: ActivityStore
     /// Commits from the `limita` command, shown next to the tokens.
     let git: GitStore
+    /// Opens the `limita` command in the user's terminal.
+    let terminal: TerminalLauncher
     var spendingModes: [Service: SpendingMode] = [:]
     private(set) var spending: [Service: SpendHistory] = [:]
     @ObservationIgnored private var providerGeneration: [Service: UUID] = [:]
@@ -189,6 +191,7 @@ final class LimitsStore {
         settings: ServiceSettings = ServiceSettings(),
         activity: ActivityStore? = nil,
         git: GitStore? = nil,
+        terminal: TerminalLauncher? = nil,
         updater: AppUpdater? = nil,
         resets: ResetWatcher? = nil,
         detectInstalled: () -> Set<Service> = { ProviderClient.isDemo ? [] : ServiceSettings.detectInstalled() }
@@ -207,6 +210,7 @@ final class LimitsStore {
         self.settings = settings
         self.activity = activity ?? ActivityStore()
         self.git = git ?? GitStore(settings: settings)
+        self.terminal = terminal ?? TerminalLauncher(settings: settings)
         self.updater = updater ?? AppUpdater()
         self.resets = resets ?? ResetWatcher(defaults: settings.defaults)
         let enabled = settings.load {

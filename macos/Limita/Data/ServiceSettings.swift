@@ -28,6 +28,7 @@ struct ServiceSettings: @unchecked Sendable {
     static let balanceAlertsKey = "deepseekBalanceAlerts"
 
     static let gitKey = "gitConnected"
+    static let terminalKey = "terminalApp"
 
     let defaults: UserDefaults
 
@@ -71,6 +72,12 @@ struct ServiceSettings: @unchecked Sendable {
     var gitConnected: Bool {
         get { defaults.bool(forKey: Self.gitKey) }
         nonmutating set { defaults.set(newValue, forKey: Self.gitKey) }
+    }
+
+    /// Bundle identifier of the app `limita` opens in. `nil` until the user chose one.
+    var terminalApp: String? {
+        get { defaults.string(forKey: Self.terminalKey) }
+        nonmutating set { defaults.set(newValue, forKey: Self.terminalKey) }
     }
 
     var providersAtOnce: Int? {

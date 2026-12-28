@@ -175,6 +175,8 @@ limita
 
 opens an interactive recap of your local repositories: a calendar, projects, languages, records and diffs, with your AI tokens for the same period. [`cli/README.md`](cli/README.md) covers its keys, filters and privacy ([на русском](cli/README.ru.md)).
 
+On macOS you can also open it from Limita: **Open in Terminal** in the **GIT** view or in **Settings → Providers**. The first time, Limita asks which of your terminals to use: Ghostty, iTerm, Warp, kitty, WezTerm, Alacritty, macOS's own Terminal or any other that can run programs. Change the choice next to that button in Settings. Some terminals ask for permission before they run it.
+
 The command ships inside the app and works on macOS and Windows. The installer puts it on your `PATH`; open a new terminal window after installing. On a Mac that updated with the **⤓** button from a version without the command, click **Add limita Command…** in **Settings → Providers** once.
 
 It replaces lcommit-recap. The first start copies your folders, profiles and settings from it.

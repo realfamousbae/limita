@@ -170,7 +170,7 @@ private struct GitSettings: View {
         if git.isConnected, let problem = git.problem {
             HStack {
                 if problem == .notConfigured {
-                    Button("Choose Folders in Terminal") { git.openInTerminal() }
+                    Button("Choose Folders in \(store.terminal.app?.name ?? "Terminal")") { store.terminal.open() }
                 }
                 Spacer()
                 Button("Try Again") {
@@ -179,7 +179,7 @@ private struct GitSettings: View {
                 .disabled(git.isRefreshing)
             }
         }
-        CommandSettings(open: git.openInTerminal)
+        CommandSettings(terminal: store.terminal)
     }
 
     private var status: String {
@@ -195,7 +195,7 @@ private struct GitSettings: View {
 
 /// The same commits, and more, as a command in the terminal.
 private struct CommandSettings: View {
-    let open: () -> Void
+    let terminal: TerminalLauncher
 
     @State private var status = TerminalCommand().status
     @State private var isAdding = false
@@ -215,10 +215,22 @@ private struct CommandSettings: View {
                 if status == .missing {
                     Button("Add limita Command…") { add() }.disabled(isAdding)
                 }
-                Button("Open in Terminal", action: open)
+                Button(terminal.title) { terminal.open() }
             }
+            .onAppear { terminal.reload() }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 status = TerminalCommand().status
+                terminal.reload()
+            }
+            // With a single terminal there is nothing to choose.
+            if terminal.apps.count > 1 {
+                Picker("Open in", selection: Binding { terminal.app?.id } set: { terminal.chosenID = $0 }) {
+                    ForEach(terminal.apps) { app in
+                        Text(app.name).tag(Optional(app.id))
+                    }
+                    Divider()
+                    Text("Ask next time").tag(String?.none)
+                }
             }
         }
     }

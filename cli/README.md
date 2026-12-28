@@ -20,7 +20,7 @@ The command comes with the Limita app for macOS and Windows and is updated toget
 limita
 ```
 
-You need Git on your `PATH` and a terminal at least 40 columns wide and 12 rows tall. At 80×24, the full year and both lower panels fit on one screen. You can also open it from Limita: **Settings → Providers → Open in Terminal**.
+You need Git on your `PATH` and a terminal at least 40 columns wide and 12 rows tall. At 80×24, the full year and both lower panels fit on one screen. You can also open it from Limita on macOS: **Settings → Providers → Open in Terminal**. The first time, it asks which terminal to use.
 
 If you used lcommit-recap before, close it first. On the first start, `limita` copies its folders, profiles and settings, and macOS may ask for access to its Keychain item. The old data stays where it is, so you can uninstall lcommit-recap whenever you like.
 

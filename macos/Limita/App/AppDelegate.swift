@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private let hotKeys = HotKeyCenter()
     private var settingsController: SettingsWindowController?
+    private var terminalPicker: TerminalPickerController?
     private var showLimitsMenuItem: NSMenuItem?
     private let menu = NSMenu()
 
@@ -25,6 +26,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsController = SettingsWindowController(store: store, hotKeys: hotKeys)
         store.onOpenSettings = { [weak self] tab in
             self?.openSettings(tab: tab)
+        }
+        terminalPicker = TerminalPickerController(store: store)
+        store.terminal.onAsk = { [weak self] in
+            self?.askForTerminal()
         }
         store.onHoverEnabledChange = { [weak self] enabled in
             self?.panelController?.setHoverEnabled(enabled)
@@ -173,9 +178,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func openSettings(tab: SettingsTab?) {
-        // The dashboard would cover the window unless it floats where the user put it.
-        if !store.floatingEnabled { panelController?.hide() }
+        panelController?.giveWay()
         settingsController?.show(tab: tab)
+    }
+
+    private func askForTerminal() {
+        panelController?.giveWay()
+        terminalPicker?.show()
     }
 
     @objc private func quitApp() {
